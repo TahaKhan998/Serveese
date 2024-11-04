@@ -3,12 +3,13 @@ import { getAuth } from "firebase/auth";
 import { getFirestore } from "firebase/firestore";
 
 const firebaseConfig = {
-  apiKey: process.env.NEXT_PUBLIC_FIREBASE_API_KEY,
-  authDomain: process.env.NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN,
-  projectId: process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID,
-  storageBucket: process.env.NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET,
-  messagingSenderId: process.env.NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID,
-  appId: process.env.NEXT_PUBLIC_FIREBASE_APP_ID,
+  apiKey: "AIzaSyDOEFlJqVRQmSD4hp4c4EIIMaRHV1_pw-4",
+  authDomain: "servease-6ce49.firebaseapp.com",
+  projectId: "servease-6ce49",
+  storageBucket: "servease-6ce49.firebasestorage.app",
+  messagingSenderId: "875624104010",
+  appId: "1:875624104010:web:7b1755c2b14d3f270a26b3",
+  measurementId: "G-BVR97L2473"
 };
 
 const app = !getApps().length ? initializeApp(firebaseConfig) : getApp();
