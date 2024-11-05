@@ -237,7 +237,7 @@ export const MainLayout = ({ children }: { children: React.ReactNode }) => {
                 id="status"
                 value={personStatus}
                 onChange={handleChange}
-                input={<OutlinedInput label="Status" />}
+                input={<OutlinedInput label="Status"/>}
               >
                 {status.map((stat) => (
                   <MenuItem
