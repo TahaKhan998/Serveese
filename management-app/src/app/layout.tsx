@@ -28,7 +28,7 @@ export default function RootLayout({
 }) {
   return (
     <html lang="en">
-      <body>
+      <body className="bg-[#EFF2FB]">
         <ThemeProvider theme={theme}>
           <UserAuthContextProvider>
             <MainLayout>

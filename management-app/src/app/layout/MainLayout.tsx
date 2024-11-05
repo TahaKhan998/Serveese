@@ -11,16 +11,64 @@ import Divider from '@mui/material/Divider';
 import IconButton from '@mui/material/IconButton';
 import MenuIcon from '@mui/icons-material/Menu';
 import ChevronLeftIcon from '@mui/icons-material/ChevronLeft';
-import ChevronRightIcon from '@mui/icons-material/ChevronRight';
 import ListItem from '@mui/material/ListItem';
 import ListItemButton from '@mui/material/ListItemButton';
 import ListItemIcon from '@mui/material/ListItemIcon';
 import ListItemText from '@mui/material/ListItemText';
-import InboxIcon from '@mui/icons-material/MoveToInbox';
-import MailIcon from '@mui/icons-material/Mail';
-
+import HomeIcon from '@mui/icons-material/Home';
+import FilterFramesIcon from '@mui/icons-material/FilterFrames';
+import MenuBookIcon from '@mui/icons-material/MenuBook';
+import AddToPhotosIcon from '@mui/icons-material/AddToPhotos';
+import CategoryIcon from '@mui/icons-material/Category';
+import InsightsIcon from '@mui/icons-material/Insights';
+import SettingsIcon from '@mui/icons-material/Settings';
+import LogoutIcon from '@mui/icons-material/Logout';
+import OutlinedInput from '@mui/material/OutlinedInput';
+import InputLabel from '@mui/material/InputLabel';
+import MenuItem from '@mui/material/MenuItem';
+import FormControl from '@mui/material/FormControl';
+import Select, { SelectChangeEvent } from '@mui/material/Select';
 
 const drawerWidth = 240;
+
+const icons = [
+  <HomeIcon />,
+  <FilterFramesIcon />,
+  <MenuBookIcon />,
+  <AddToPhotosIcon />,
+  <CategoryIcon />,
+];
+
+const icons2 = [
+  <InsightsIcon />,
+  <SettingsIcon />,
+  <LogoutIcon />,
+];
+
+const status = [
+  'Working',
+  'Occupied',
+  'Break',
+  'Off',
+];
+
+const ITEM_HEIGHT = 48;
+const ITEM_PADDING_TOP = 8;
+const MenuProps = {
+  PaperProps: {
+    style: {
+      maxHeight: ITEM_HEIGHT * 4.5 + ITEM_PADDING_TOP,
+    },
+  },
+};
+
+function getStyles(name: string, personStatus: string[], theme: Theme) {
+  return {
+    fontWeight: personStatus.includes(name)
+      ? theme.typography.fontWeightMedium
+      : theme.typography.fontWeightRegular,
+  };
+}
 
 const openedMixin = (theme: Theme): CSSObject => ({
   width: drawerWidth,
@@ -64,6 +112,10 @@ const AppBar = styled(MuiAppBar, {
     easing: theme.transitions.easing.sharp,
     duration: theme.transitions.duration.leavingScreen,
   }),
+  minHeight: '100px',  // Set your desired height
+  '& .MuiToolbar-root': {
+    minHeight: '100px',  // Match Toolbar height to AppBar height
+  },
   variants: [
     {
       props: ({ open }) => open,
@@ -85,19 +137,34 @@ const Drawer = styled(MuiDrawer, { shouldForwardProp: (prop) => prop !== 'open' 
     flexShrink: 0,
     whiteSpace: 'nowrap',
     boxSizing: 'border-box',
+    // Add marginTop to ensure it sits below the AppBar
+    paddingTop: '100px',
+    height: `100%`,  // Adjust the height to account for the AppBar
     variants: [
       {
         props: ({ open }) => open,
         style: {
           ...openedMixin(theme),
-          '& .MuiDrawer-paper': openedMixin(theme),
+          '& .MuiDrawer-paper': {
+            ...openedMixin(theme),
+            paddingTop: '0px',  // Apply the same marginTop to the paper
+            height: `100%`,  // Adjust height
+            borderBottomRightRadius: '120px',
+
+          },
         },
       },
       {
         props: ({ open }) => !open,
         style: {
           ...closedMixin(theme),
-          '& .MuiDrawer-paper': closedMixin(theme),
+          '& .MuiDrawer-paper': {
+            ...closedMixin(theme),
+            paddingTop: '100px',
+            height: `100%`,
+            borderBottomRightRadius: '120px',
+
+          },
         },
       },
     ],
@@ -106,7 +173,8 @@ const Drawer = styled(MuiDrawer, { shouldForwardProp: (prop) => prop !== 'open' 
 
 export const MainLayout = ({ children }: { children: React.ReactNode }) => {
   const theme = useTheme();
-  const [open, setOpen] = React.useState(false);
+  const [open, setOpen] = React.useState(true);
+  const [personStatus, setPersonStatus] = React.useState<string>('');
   
   const handleDrawerOpen = () => {
     setOpen(true);
@@ -115,40 +183,105 @@ export const MainLayout = ({ children }: { children: React.ReactNode }) => {
   const handleDrawerClose = () => {
     setOpen(false);
   };
+ 
+  const handleChange = (event: SelectChangeEvent<string>) => {
+    setPersonStatus(event.target.value);
+  };
 
   return (
     <Box sx={{ display: 'flex' }}>
       <CssBaseline />
       <AppBar position="fixed" open={open}>
-        <Toolbar>
-          <IconButton
-            color="inherit"
-            aria-label="open drawer"
-            onClick={handleDrawerOpen}
-            edge="start"
-            sx={[
-              {
-                marginRight: 5,
-              },
-              open && { display: 'none' },
-            ]}
-          >
-            <MenuIcon />
-          </IconButton>
-          <Typography variant="h6" noWrap component="div">
-            Mini variant drawer
-          </Typography>
+        <Toolbar sx={{ display: 'flex', justifyContent: 'space-between' }}>
+          <div style={{display: 'flex', flexDirection: 'row', justifyContent: 'space-evenly'}}>
+            <IconButton
+                color="inherit"
+                aria-label="open drawer"
+                onClick={handleDrawerOpen}
+                edge="start"
+                sx={[
+                  {
+                    marginRight: 5,
+                    width: 70
+                  },
+                  open ?  {display: 'none'} : {display: 'flex'}
+                ]}
+              >
+                <MenuIcon />
+                
+            </IconButton>
+            <IconButton
+                color="inherit"
+                aria-label="open drawer"
+                onClick={handleDrawerClose}
+                edge="start"
+                sx={[
+                  {
+                    marginRight: 5,
+                    width: 70
+                  },
+                  !open ?  {display: 'none'} : {display: 'flex'}
+                ]}
+              >
+                <ChevronLeftIcon />
+              </IconButton>
+            <Typography className='text-purple-800' variant="h2" component="div">
+              Dashboard
+            </Typography>
+          </div>
+          <div style={{ display: 'flex', alignItems: 'center' }}>
+            <FormControl sx={{ m: 1, width: 250, marginRight: 8 }}>
+              <InputLabel id="status-label">Status</InputLabel>
+              <Select
+                labelId="status-label"
+                id="status"
+                value={personStatus}
+                onChange={handleChange}
+                input={<OutlinedInput label="Status" />}
+              >
+                {status.map((stat) => (
+                  <MenuItem
+                    key={stat}
+                    value={stat}
+                    style={{
+                      fontWeight: personStatus === stat
+                        ? theme.typography.fontWeightMedium
+                        : theme.typography.fontWeightRegular,
+                    }}
+                  >
+                    {stat}
+                  </MenuItem>
+                ))}
+              </Select>
+            </FormControl>
+            <img
+              src="https://i.pravatar.cc/300"
+              alt="Profile"
+              style={{ width: '80px', height: '80px', borderRadius: '50%', marginRight: '20px' }}
+            />
+            <Typography variant="h4" component="div">
+              Welcome, Admin
+            </Typography>
+          </div>
         </Toolbar>
       </AppBar>
       <Drawer variant="permanent" open={open}>
-        <DrawerHeader>
-          <IconButton onClick={handleDrawerClose}>
-            {theme.direction === 'rtl' ? <ChevronRightIcon /> : <ChevronLeftIcon />}
-          </IconButton>
+        <DrawerHeader sx={{justifyContent: 'center'}}>
+          <img 
+            src="../logo_vertical.jpeg"
+            alt="Logo"
+            style={{ display: open ? 'none' : 'flex', borderRadius: 25, height: 'auto', transition: 'width 0.0s' }}
+          />
+          <img 
+            src="../logo_horizontal.jpeg"
+            alt="Logo"
+            style={{ display: open ? 'flex' : 'none', marginTop: 20, marginBottom: 20, borderRadius: 25, width: '70%', height: 'auto', transition: 'width 0.0s' }}
+          />
         </DrawerHeader>
         <Divider />
+        <Box sx={{ display: 'flex', flexDirection: 'column', height: '80%', justifyContent: 'space-between' }}>
         <List>
-          {['Orders', 'Menu', 'Addons', 'Customers'].map((text, index) => (
+          {['Home', 'Orders','Menu', 'Addons', 'Categories'].map((text, index) => (
             <ListItem key={text} disablePadding sx={{ display: 'block' }}>
               <ListItemButton
                 sx={[
@@ -180,7 +313,7 @@ export const MainLayout = ({ children }: { children: React.ReactNode }) => {
                         },
                   ]}
                 >
-                  {index % 2 === 0 ? <InboxIcon /> : <MailIcon />}
+                  {icons[index]}
                 </ListItemIcon>
                 <ListItemText
                   primary={text}
@@ -198,9 +331,8 @@ export const MainLayout = ({ children }: { children: React.ReactNode }) => {
             </ListItem>
           ))}
         </List>
-        <Divider />
-        <List>
-          {['Test1', 'Test2', 'Test3'].map((text, index) => (
+        <List> 
+          {['Analytics', 'Settings', 'Logout'].map((text, index) => (
             <ListItem key={text} disablePadding sx={{ display: 'block' }}>
               <ListItemButton
                 sx={[
@@ -232,7 +364,7 @@ export const MainLayout = ({ children }: { children: React.ReactNode }) => {
                         },
                   ]}
                 >
-                  {index % 2 === 0 ? <InboxIcon /> : <MailIcon />}
+                  {icons2[index]}
                 </ListItemIcon>
                 <ListItemText
                   primary={text}
@@ -250,8 +382,9 @@ export const MainLayout = ({ children }: { children: React.ReactNode }) => {
             </ListItem>
           ))}
         </List>
+      </Box>
       </Drawer>
-      <Box component="main" sx={{ flexGrow: 1, p: 3 }}>
+      <Box component="main" className='pt-16' sx={{ flexGrow: 1, p: 3}}>
         <DrawerHeader />
         {children}
       </Box>
