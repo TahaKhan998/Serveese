@@ -3,6 +3,7 @@
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect } from "react";
 import { useUserAuth } from "@/contexts/UserAuthContext";
+import GradientCircularProgress from "./LoadingSpinner";
 
 interface ProtectedRouteProps {
   children: React.ReactNode;
@@ -25,7 +26,7 @@ const ProtectedRoute: React.FC<ProtectedRouteProps> = ({ children }) => {
 
 
   if (!isLoaded) {
-    return <div>Loading...</div>; // replace this with loading spinner
+    return <GradientCircularProgress/>;
   }
 
   if (!user && pathname !== "/login") {

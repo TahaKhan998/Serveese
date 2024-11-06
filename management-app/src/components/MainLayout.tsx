@@ -28,6 +28,8 @@ import InputLabel from '@mui/material/InputLabel';
 import MenuItem from '@mui/material/MenuItem';
 import FormControl from '@mui/material/FormControl';
 import Select, { SelectChangeEvent } from '@mui/material/Select';
+import { useUserAuth } from '@/contexts/UserAuthContext';
+import { useRouter } from "next/navigation";
 
 const drawerWidth = 240;
 
@@ -96,7 +98,6 @@ const DrawerHeader = styled('div')(({ theme }) => ({
   alignItems: 'center',
   justifyContent: 'flex-end',
   padding: theme.spacing(0, 1),
-  // necessary for content to be below app bar
   ...theme.mixins.toolbar,
 }));
 
@@ -112,9 +113,9 @@ const AppBar = styled(MuiAppBar, {
     easing: theme.transitions.easing.sharp,
     duration: theme.transitions.duration.leavingScreen,
   }),
-  minHeight: '100px',  // Set your desired height
+  minHeight: '100px',
   '& .MuiToolbar-root': {
-    minHeight: '100px',  // Match Toolbar height to AppBar height
+    minHeight: '100px',
   },
   variants: [
     {
@@ -137,9 +138,8 @@ const Drawer = styled(MuiDrawer, { shouldForwardProp: (prop) => prop !== 'open' 
     flexShrink: 0,
     whiteSpace: 'nowrap',
     boxSizing: 'border-box',
-    // Add marginTop to ensure it sits below the AppBar
     paddingTop: '100px',
-    height: `100%`,  // Adjust the height to account for the AppBar
+    height: `100%`, 
     variants: [
       {
         props: ({ open }) => open,
@@ -147,8 +147,8 @@ const Drawer = styled(MuiDrawer, { shouldForwardProp: (prop) => prop !== 'open' 
           ...openedMixin(theme),
           '& .MuiDrawer-paper': {
             ...openedMixin(theme),
-            paddingTop: '0px',  // Apply the same marginTop to the paper
-            height: `100%`,  // Adjust height
+            paddingTop: '0px',
+            height: `100%`,
             borderBottomRightRadius: '120px',
 
           },
@@ -175,6 +175,17 @@ export const MainLayout = ({ children }: { children: React.ReactNode }) => {
   const theme = useTheme();
   const [open, setOpen] = React.useState(true);
   const [personStatus, setPersonStatus] = React.useState<string>('');
+  const { logOut } = useUserAuth();
+  const router = useRouter();
+
+  const handleLogout = async () => {
+    try {
+      await logOut();
+      router.push("/login");
+    } catch (error) {
+      console.error("Failed to log out:", error);
+    }
+  };
   
   const handleDrawerOpen = () => {
     setOpen(true);
@@ -348,6 +359,7 @@ export const MainLayout = ({ children }: { children: React.ReactNode }) => {
                         justifyContent: 'center',
                       },
                 ]}
+                onClick={text === "Logout" ? handleLogout : undefined}
               >
                 <ListItemIcon
                   sx={[
@@ -384,7 +396,7 @@ export const MainLayout = ({ children }: { children: React.ReactNode }) => {
         </List>
       </Box>
       </Drawer>
-      <Box component="main" className='pt-16' sx={{ flexGrow: 1, p: 3}}>
+      <Box component="main" className='mt-16' sx={{ flexGrow: 1, p: 3}}>
         <DrawerHeader />
         {children}
       </Box>

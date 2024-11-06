@@ -1,12 +1,30 @@
-import localFont from "next/font/local";
+"use client";
 import "./globals.css";
 import { ThemeProvider } from '@mui/material/styles';
 import theme from "./theme";
-import { MainLayout } from "./layout/MainLayout";
-import { UserAuthContextProvider } from "@/contexts/UserAuthContext";
+import { MainLayout } from "../components/MainLayout";
+import { UserAuthContextProvider, useUserAuth } from "@/contexts/UserAuthContext";
 import ProtectedRoute from "@/components/ProtectedRoute";
+import React from "react";
+import GradientCircularProgress from "@/components/LoadingSpinner";
+import LogIn from "./login/page";
 
+// Component to render authenticated content
+function AuthenticatedContent({ children }: { children: React.ReactNode }) {
+  const { user, isLoaded } = useUserAuth();
 
+  if (!isLoaded) {
+    return <GradientCircularProgress/>
+  }
+
+  return user ? (
+    <ProtectedRoute>
+      <MainLayout>{children}</MainLayout>
+    </ProtectedRoute>
+  ) : (
+    <LogIn/>
+  );
+}
 
 export default function RootLayout({
   children,
@@ -18,15 +36,10 @@ export default function RootLayout({
       <body className="bg-[#EFF2FB]">
         <ThemeProvider theme={theme}>
           <UserAuthContextProvider>
-          <ProtectedRoute>
-            <MainLayout>
-              {children}
-            </MainLayout>
-          </ProtectedRoute>
+            <AuthenticatedContent>{children}</AuthenticatedContent>
           </UserAuthContextProvider>
         </ThemeProvider>
       </body>
     </html>
   );
 }
-
