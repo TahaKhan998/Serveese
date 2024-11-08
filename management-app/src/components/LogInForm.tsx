@@ -1,90 +1,134 @@
 "use client";
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { useUserAuth } from "../contexts/UserAuthContext";
 import TextField from '@mui/material/TextField';
-import { MuiOtpInput } from 'mui-one-time-password-input'
-
+import Snackbar from '@mui/material/Snackbar';
+import Alert from '@mui/material/Alert';
+import { MuiOtpInput } from 'mui-one-time-password-input';
 
 const LogInForm: React.FC = () => {
   const [loginForm, setLoginForm] = useState<boolean>(true);
   const [forgetPassword, setForgetPassword] = useState<boolean>(false);
   const [resetPassword, setResetPassword] = useState<boolean>(false);
+  const [timeLeft, setTimeLeft] = useState(120);
   const [smsInput, setSmsInput] = useState<boolean>(false);
+  const [resendButton, setResendButton] = useState<boolean>(false);
   const [employeeID, setEmployeeID] = useState<string>("");
   const [password, setPassword] = useState<string>("");
   const [confirmPassword, setConfirmPassword] = useState<string>("");
-  const [errors, setErrors] = useState({
-    employeeID: "",
-    password: "",
-    general: "",
-  });
-  const [otp, setOtp] = React.useState('')
+  const [otp, setOtp] = useState<string>("");
+
+  const [snackbarOpen, setSnackbarOpen] = useState<boolean>(false);
+  const [snackbarMessage, setSnackbarMessage] = useState<string>("");
+  const [snackbarSeverity, setSnackbarSeverity] = useState<"error" | "success">("error");
 
   const handleChange = (newValue: string) => {
-    setOtp(newValue)
-  }
+    setOtp(newValue);
+  };
+
   const handleComplete = () => {
-    if (otp === "123456"){
-      setResetPassword(true)
-      setSmsInput(false)
-      setForgetPassword(false)
-    }else {
-      setErrors((prev) => ({ ...prev, general: "Verification Code is Wrong!" }));
+    if (otp === "123456") {
+      setResetPassword(true);
+      setSmsInput(false);
+      setForgetPassword(false);
+    } else {
+      showError("Verification Code is Wrong!");
     }
-  }
+  };
+
   const handleResetPassword = async () => {
-    if(password !== confirmPassword){
-      setErrors((prev) => ({ ...prev, password: "Passwords Do not Match!" }));
-    }else if(password !== "mypassword78"){
-      setErrors((prev) => ({ ...prev, password: "Passwords Doesnt Follow Guidelines!" }));
-    }else{
+    if (password !== confirmPassword) {
+      showError("Passwords Do not Match!");
+    } else if (password !== "mypassword78") {
+      showError("Password doesn’t follow guidelines!");
+    } else {
       try {
         await logIn(employeeID, password);
         router.push("/");
       } catch (err: unknown) {
         if (err instanceof Error) {
-          setErrors((prev) => ({ ...prev, general: err.message }));
+          showError(err.message);
         } else {
-          setErrors((prev) => ({ ...prev, general: "Unexpected error." }));
+          showError("Unexpected error.");
         }
       }
     }
-  }
+  };
+
   const handleEmpCheck = () => {
-    if(employeeID === "ID123"){
+    if (employeeID === "ID123") {
       setSmsInput(true);
       setForgetPassword(false);
-    }else{
-      setErrors((prev) => ({ ...prev, employeeID: "EmployeeID is Wrong!" }));
+    } else {
+      showError("EmployeeID is Wrong!");
     }
-  }
+  };
+
   const { logIn } = useUserAuth();
   const router = useRouter();
 
+  const formatTime = (seconds: number) => {
+    const minutes = Math.floor(seconds / 60);
+    const remainingSeconds = seconds % 60;
+    return `${minutes}:${remainingSeconds < 10 ? '0' : ''}${remainingSeconds}`;
+  };
+
+  const verifyTimeout = () => {
+    showError("Time is up! Please request a new OTP.");
+    setResendButton(true);
+  };
+
+  const showError = (message: string) => {
+    setSnackbarMessage(message);
+    setSnackbarSeverity("error");
+    setSnackbarOpen(true);
+  };
+
+  const handleSnackbarClose = () => {
+    setSnackbarOpen(false);
+  };
+
+  useEffect(() => {
+    let timer: NodeJS.Timeout | null = null;
+  
+    if (smsInput && timeLeft > 0) {
+      timer = setInterval(() => {
+        setTimeLeft((prevTime) => prevTime - 1);
+      }, 1000);
+    } else if (timeLeft === 0) {
+      verifyTimeout();
+      setResendButton(true);
+    }
+  
+    return () => {
+      if (timer) clearInterval(timer);
+    };
+  }, [smsInput, timeLeft]);
+
   const handleSubmit = async (e: React.MouseEvent<HTMLButtonElement>) => {
     e.preventDefault();
-    setErrors({ employeeID: "", password: "", general: "" });
     let hasErrors = false;
 
     if (employeeID === "") {
-      setErrors((prev) => ({ ...prev, employeeID: "This field cannot be empty." }));
+      showError("Employee ID field cannot be empty.");
       hasErrors = true;
     }
     if (password === "") {
-      setErrors((prev) => ({ ...prev, password: "This field cannot be empty." }));
+      showError("Password field cannot be empty.");
       hasErrors = true;
     }
 
     if (!hasErrors) {
       try {
         await logIn(employeeID, password);
+
         router.push("/");
       } catch (err: unknown) {
         if (err instanceof Error) {
-          setErrors((prev) => ({ ...prev, general: err.message }));
+          showError(err.message);
         } else {
-          setErrors((prev) => ({ ...prev, general: "Unexpected error." }));
+          showError("Unexpected error.");
         }
       }
     }
@@ -92,15 +136,27 @@ const LogInForm: React.FC = () => {
 
   return (
     <div>
+      <Snackbar
+        open={snackbarOpen}
+        autoHideDuration={6000}
+        onClose={handleSnackbarClose}
+        anchorOrigin={{ vertical: "top", horizontal: "right" }}
+      >
+        <Alert
+          onClose={handleSnackbarClose}
+          severity={snackbarSeverity}
+          sx={{ width: "100%", bgcolor: "#f44336", color: "#fff" }}
+        >
+          {snackbarMessage}
+        </Alert>
+      </Snackbar>
+
       {!resetPassword ? 
       <>
       {!forgetPassword && loginForm ? 
       <>
       <h1 className="text-4xl font-bold text-gray-800 mb-6">Login</h1>
       <div className="flex flex-col justify-center h-full">
-        {errors.general && <p className="text-red-500 text-sm mb-4">{errors.general}</p>}
-        {!errors.general && errors.employeeID && <p className="text-red-500 text-sm mb-4">{errors.employeeID}</p>}
-        {!errors.general && !errors.employeeID && errors.password && <p className="text-red-500 text-sm mb-4">{errors.password}</p>}
     
         <TextField
           label="Employee ID"
@@ -125,7 +181,7 @@ const LogInForm: React.FC = () => {
           className="mb-2"
         />
     
-        <div className="text-right mb-8"  onClick={() => {setForgetPassword(true);setLoginForm(false)}}>
+        <div className="text-right mb-8" onClick={() => {setForgetPassword(true);setLoginForm(false)}}>
           <p className="text-sm text-gray-500 cursor-pointer hover:underline">
             Forgot Password?
           </p>
@@ -145,8 +201,6 @@ const LogInForm: React.FC = () => {
       <div className="flex flex-col justify-center h-full">
       {!smsInput ? 
       <>
-      {errors.general && <p className="text-red-500 text-sm mb-4">{errors.general}</p>}
-      {!errors.general && errors.employeeID && <p className="text-red-500 text-sm mb-4">{errors.employeeID}</p>}
   
       <TextField
         label="Employee ID"
@@ -163,7 +217,7 @@ const LogInForm: React.FC = () => {
           setSmsInput(false);
           setForgetPassword(false);
         }}>
-        <p className="text-sm text-gray-500 cursor-pointer hover:underline">
+        <p className="text-sm text-gray-500 cursor-pointer hover:underline" onClick={() => {setForgetPassword(false);setLoginForm(true)}}>
           Login Instead
         </p>
       </div>
@@ -179,40 +233,46 @@ const LogInForm: React.FC = () => {
       </> 
       :
       <>
-      {errors.general && <p className="text-red-500 text-sm mb-4">{errors.general}</p>}
-  
       <MuiOtpInput length={6} value={otp} onChange={handleChange}/>
       
-      <div className="text-right mb-8"onClick={() => {
-          setSmsInput(false);
-          setForgetPassword(false);
-        }}>
-        <p className="text-sm text-gray-500 cursor-pointer hover:underline">
-          Login Instead
+      {!resendButton ? 
+      <div className="text-right mb-8">
+        <p className="text-sm text-gray-500 mt-4">
+          Resend Code {formatTime(timeLeft)}
         </p>
       </div>
+      :
+      <div className="text-right mb-8" onClick={() => {
+        setTimeLeft(120);
+      }}>
+        <p className="text-sm text-purple-500 font-bold cursor-pointer hover:underline mt-4">
+          Resend Code {formatTime(timeLeft)}
+        </p>
+      </div>
+      }
         
       <div className="mt-auto">
         <button
-          onClick={() => {{
-            setSmsInput(false);
-            handleComplete();
-
-          }}}
+          onClick={() => { handleComplete(); }}
           className="w-full bg-gradient-to-r from-purple-500 to-pink-500 text-white p-2 rounded transition-all duration-300 ease-in-out hover:from-pink-500 hover:to-purple-500"
         >
           Verify
+        </button>
+        <button
+          onClick={() => {setOtp(""); setSmsInput(false); setTimeLeft(120);}}
+          className="w-full mt-4 bg-gradient-to-r from-purple-500 to-pink-500 text-white p-2 rounded transition-all duration-300 ease-in-out hover:from-pink-500 hover:to-purple-500"
+        >
+          Cancel
         </button>
       </div>
       </> 
       }
     </div>
-    </>
-    }</> : 
+    </>}
+    </> : 
     <>
     <h1 className="text-4xl font-bold text-gray-800 mb-6">Choose a New Password</h1>
       <div className="flex flex-col justify-center h-full">
-        {errors.password && <p className="text-red-500 text-sm mb-4">{errors.password}</p>}
     
         <TextField
           label="New Password"
