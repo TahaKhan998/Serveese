@@ -30,8 +30,12 @@ import FormControl from '@mui/material/FormControl';
 import Select, { SelectChangeEvent } from '@mui/material/Select';
 import { useUserAuth } from '@/contexts/UserAuthContext';
 import { useRouter } from "next/navigation";
+import NotificationsNoneOutlinedIcon from '@mui/icons-material/NotificationsNoneOutlined';
+import { Badge, Dialog, DialogActions, DialogContent, DialogTitle, Button } from '@mui/material';
+
 
 const drawerWidth = 240;
+
 
 const icons = [
   <HomeIcon />,
@@ -48,29 +52,20 @@ const icons2 = [
 ];
 
 const status = [
-  'Working',
+  'Available',
   'Occupied',
   'Break',
   'Off',
 ];
 
-const ITEM_HEIGHT = 48;
-const ITEM_PADDING_TOP = 8;
-const MenuProps = {
-  PaperProps: {
-    style: {
-      maxHeight: ITEM_HEIGHT * 4.5 + ITEM_PADDING_TOP,
-    },
-  },
-};
+const notifications = [
+  "You have a new message!",
+  "Your profile has been updated.",
+  "New comment on your post.",
+  "You have 5 new friend requests."
+];
 
-function getStyles(name: string, personStatus: string[], theme: Theme) {
-  return {
-    fontWeight: personStatus.includes(name)
-      ? theme.typography.fontWeightMedium
-      : theme.typography.fontWeightRegular,
-  };
-}
+
 
 const openedMixin = (theme: Theme): CSSObject => ({
   width: drawerWidth,
@@ -139,7 +134,7 @@ const Drawer = styled(MuiDrawer, { shouldForwardProp: (prop) => prop !== 'open' 
     whiteSpace: 'nowrap',
     boxSizing: 'border-box',
     paddingTop: '100px',
-    height: `100%`, 
+    height: `100%`,
     variants: [
       {
         props: ({ open }) => open,
@@ -150,7 +145,6 @@ const Drawer = styled(MuiDrawer, { shouldForwardProp: (prop) => prop !== 'open' 
             paddingTop: '0px',
             height: `100%`,
             borderBottomRightRadius: '120px',
-
           },
         },
       },
@@ -160,10 +154,9 @@ const Drawer = styled(MuiDrawer, { shouldForwardProp: (prop) => prop !== 'open' 
           ...closedMixin(theme),
           '& .MuiDrawer-paper': {
             ...closedMixin(theme),
-            paddingTop: '100px',
+            paddingTop: '0',
             height: `100%`,
             borderBottomRightRadius: '120px',
-
           },
         },
       },
@@ -174,9 +167,19 @@ const Drawer = styled(MuiDrawer, { shouldForwardProp: (prop) => prop !== 'open' 
 export const MainLayout = ({ children }: { children: React.ReactNode }) => {
   const theme = useTheme();
   const [open, setOpen] = React.useState(true);
-  const [personStatus, setPersonStatus] = React.useState<string>('');
+  const [openDialog, setOpenDialog] = React.useState(false);
+  const [personStatus, setPersonStatus] = React.useState<string>('Off');
   const { logOut } = useUserAuth();
   const router = useRouter();
+
+  const handleClickOpen = () => {
+    setOpenDialog(true);
+  };
+  
+  const handleClose = () => {
+    setOpenDialog(false);
+  };
+  
 
   const handleLogout = async () => {
     try {
@@ -241,7 +244,33 @@ export const MainLayout = ({ children }: { children: React.ReactNode }) => {
             </Typography>
           </div>
           <div style={{ display: 'flex', alignItems: 'center' }}>
-            <FormControl sx={{ m: 1, width: 250, marginRight: 8 }}>
+            <div onClick={() => setOpenDialog(true)} style={{cursor: 'pointer'}}>
+              <Badge color="warning" badgeContent={10} max={9}>
+                <NotificationsNoneOutlinedIcon fontSize='large' color='primary' />
+              </Badge>
+            </div>
+            {/* Dialog for displaying notifications */}
+            <Dialog open={openDialog} onClose={handleClose}>
+              <DialogTitle>Notifications</DialogTitle>
+              <DialogContent>
+                {/* List of notifications */}
+                <ul>
+                  {notifications.length > 0 ? (
+                    notifications.map((notification, index) => (
+                      <li key={index}>{notification}</li>
+                    ))
+                  ) : (
+                    <p>No notifications</p>
+                  )}
+                </ul>
+              </DialogContent>
+              <DialogActions>
+                <Button onClick={handleClose} color="primary">
+                  Close
+                </Button>
+              </DialogActions>
+            </Dialog>
+            <FormControl sx={{ m: 1, width: 250, marginRight: 8, marginLeft: 8 }}>
               <InputLabel id="status-label">Status</InputLabel>
               <Select
                 labelId="status-label"
@@ -277,17 +306,30 @@ export const MainLayout = ({ children }: { children: React.ReactNode }) => {
         </Toolbar>
       </AppBar>
       <Drawer variant="permanent" open={open}>
-        <DrawerHeader sx={{justifyContent: 'center'}}>
+        <DrawerHeader sx={{justifyContent: 'center', alignItems: open ? 'center' : 'end', height: '14%'}}>
+        {!open ? (
           <img 
-            src="../logo_vertical.jpeg"
+            src="../logo_vertical_transparent.png"
             alt="Logo"
-            style={{ display: open ? 'none' : 'flex', borderRadius: 25, height: 'auto', transition: 'width 0.0s' }}
+            style={{
+              height: 'auto', 
+              transition: 'none',
+              transform: 'none',
+              marginBottom: 20
+            }}
           />
+        ) : (
           <img 
-            src="../logo_horizontal.jpeg"
+            src="../logo_horizontal_transparent.png"
             alt="Logo"
-            style={{ display: open ? 'flex' : 'none', marginTop: 20, marginBottom: 20, borderRadius: 25, width: '70%', height: 'auto', transition: 'width 0.0s' }}
+            style={{
+              width: '100%', 
+              height: 'auto', 
+              transition: 'none',
+              transform: 'none'
+            }}
           />
+        )}
         </DrawerHeader>
         <Divider />
         <Box sx={{ display: 'flex', flexDirection: 'column', height: '80%', justifyContent: 'space-between' }}>
@@ -326,7 +368,8 @@ export const MainLayout = ({ children }: { children: React.ReactNode }) => {
                 >
                   {icons[index]}
                 </ListItemIcon>
-                <ListItemText
+                <ListItemText 
+                  primaryTypographyProps={{fontSize: '24px'}} 
                   primary={text}
                   sx={[
                     open
@@ -379,6 +422,7 @@ export const MainLayout = ({ children }: { children: React.ReactNode }) => {
                   {icons2[index]}
                 </ListItemIcon>
                 <ListItemText
+                  primaryTypographyProps={{fontSize: '24px'}} 
                   primary={text}
                   sx={[
                     open

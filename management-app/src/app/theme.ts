@@ -12,9 +12,9 @@ const theme = createTheme({
       default: '#EFF2FB',
       paper: '#fff',
     },
-    info: {
-        main: '#EEA734'
-    },
+    warning: {
+      main:'#f44336',
+    }
 
   },
   components: {
@@ -31,6 +31,7 @@ const theme = createTheme({
           root: {
             backgroundColor: '#fff',
             color: '#000',
+            zIndex: 10
           },
         },
       },
