@@ -1,6 +1,6 @@
 "use client"
 import { useEffect, useState } from "react"
-import { Customization, Category, CustomizationOption } from "../../.next/types/common"
+import { Customization, Category, CustomizationOption } from "../types/common"
 import { db } from "@/app/firebase/config"
 import { useUserAuth } from "../contexts/UserAuthContext";
 import { collection, doc, getDocs, setDoc, Timestamp } from "firebase/firestore";

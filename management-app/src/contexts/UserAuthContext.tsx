@@ -11,7 +11,7 @@ import {
 
 import { auth, db } from "@/app/firebase/config"
 import { collection, query, where, getDocs } from "firebase/firestore";
-import { Employee } from "../../.next/types/common";
+import { Employee } from "../types/common";
 
 
 
