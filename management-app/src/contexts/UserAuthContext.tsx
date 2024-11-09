@@ -11,6 +11,7 @@ import {
 
 import { auth, db } from "@/app/firebase/config"
 import { collection, query, where, getDocs } from "firebase/firestore";
+import { Employee } from "../../.next/types/common";
 
 
 
@@ -27,12 +28,6 @@ interface UserAuthContextProviderProps {
   children: ReactNode;
 }
 
-export interface Employee {
-  employeeEmail: string;
-  employeeID: string;
-  employeeName: string;
-  employeeRole: { isEmployee: boolean, isManager: boolean };
-}
 
 const userAuthContext = createContext<UserAuthContextType | undefined>(undefined);
 

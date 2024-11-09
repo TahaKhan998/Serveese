@@ -3,7 +3,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { initAdmin } from '@/app/firebase/firebaseAdmin';
 
-async function registerEmployee(employeeName: string, employeeEmail: string) {
+async function registerEmployee(employeeName: string, employeeEmail: string, restaurantId: string) {
   
   const app = await initAdmin();
 
@@ -57,6 +57,7 @@ async function registerEmployee(employeeName: string, employeeEmail: string) {
       employeeName,
       employeeEmail,
       employeeRole: { isManager: false, isEmployee: true },
+      restaurantId,
     });
 
     return { employeeID, employeePassword };
@@ -99,11 +100,11 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: "Unauthorized: Manager access only" }, { status: 403 });
   }
 
-
+  const restaurantId = authEmployeeData.restaurantId;
   const { employeeName, employeeEmail } = await request.json();
 
   try {
-    const result = await registerEmployee(employeeName, employeeEmail);
+    const result = await registerEmployee(employeeName, employeeEmail, restaurantId);
     return NextResponse.json(result, { status: 200 });
   } catch (error) {
     return NextResponse.json({ error: error.message }, { status: 500 });
