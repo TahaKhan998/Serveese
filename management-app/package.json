@@ -13,6 +13,7 @@
     "@emotion/styled": "^11.13.0",
     "@mui/icons-material": "^6.1.6",
     "@mui/material": "^6.1.6",
+    "@svgr/webpack": "^8.1.0",
     "firebase": "^11.0.1",
     "firebase-admin": "^12.7.0",
     "mui-one-time-password-input": "^2.0.3",
