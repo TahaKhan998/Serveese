@@ -1,5 +1,4 @@
 "use client";
-// DashboardPage.js
 import React, { useState } from "react";
 import Image from "next/image";
 import {
@@ -27,24 +26,40 @@ const receivedIconPath = "/received.svg";
 const inProgressIconPath = "/inprogress.svg";
 const preparedIconPath = "/prepared.svg";
 
-const DashboardPage = () => {
-  const [orders, setOrders] = useState(ordersData);
-  const rowsPerPage = 4;
-  const [page, setPage] = useState(1);
-  const pageCount = Math.ceil(orders.length / rowsPerPage);
-  const { user } = useUserAuth();
+interface Order {
+  customer: string;
+  tableNo: number;
+  assignee: string;
+  orderTime: string;
+  status: "assigned" | "in_progress" | "completed";
+}
 
-  const handlePageChange = (event, value) => {
+interface Todo {
+  title: string;
+  date: string;
+}
+
+const DashboardPage: React.FC = () => {
+  const [orders, setOrders] = useState<Order[]>(ordersData);
+  const rowsPerPage = 4;
+  const [page, setPage] = useState<number>(1);
+  const pageCount = Math.ceil(orders.length / rowsPerPage);
+  const { user, authEmployee } = useUserAuth();
+
+  const handlePageChange = (
+    event: React.ChangeEvent<unknown>,
+    value: number
+  ) => {
     setPage(value);
   };
 
-  const handleAssignSelf = (orderIndex) => {
+  const handleAssignSelf = (orderIndex: number) => {
     setOrders((prevOrders) => {
       const updatedOrders = [...prevOrders];
       if (updatedOrders[orderIndex].assignee === "Assign Self") {
         updatedOrders[orderIndex] = {
           ...updatedOrders[orderIndex],
-          assignee: user?.employeeID || "Employee",
+          assignee: authEmployee?.employeeID || "Employee",
         };
       }
       return updatedOrders;
@@ -52,7 +67,7 @@ const DashboardPage = () => {
   };
 
   // Use Image component for status icons
-  const getStatusIcon = (status) => {
+  const getStatusIcon = (status: "assigned" | "in_progress" | "completed") => {
     switch (status) {
       case "assigned":
         return (
@@ -341,7 +356,7 @@ const DashboardPage = () => {
             sx={{ borderRadius: 4, height: "50vh", overflowY: "auto", p: 3 }}
           >
             <CardContent>
-              {todoListData.map((task, index) => (
+              {todoListData.map((task: Todo, index: number) => (
                 <Box
                   key={index}
                   sx={{ mb: 3, display: "flex", alignItems: "center" }}
