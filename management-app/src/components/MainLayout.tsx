@@ -29,7 +29,7 @@ import MenuItem from '@mui/material/MenuItem';
 import FormControl from '@mui/material/FormControl';
 import Select, { SelectChangeEvent } from '@mui/material/Select';
 import { useUserAuth } from '@/contexts/UserAuthContext';
-import { useRouter } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import NotificationsNoneOutlinedIcon from '@mui/icons-material/NotificationsNoneOutlined';
 import { Badge, Dialog, DialogActions, DialogContent, DialogTitle, Button } from '@mui/material';
 
@@ -172,6 +172,20 @@ export const MainLayout = ({ children }: { children: React.ReactNode }) => {
   const { logOut } = useUserAuth();
   const router = useRouter();
 
+  const routeTitles: { [key: string]: string } = {
+    "/": "Dashboard",
+    "/menu": "Menu",
+    "/orders": "Orders",
+    "/addons": "Add-ons",
+    "/categories": "Categories",
+    "/analytics": "Analytics",
+    "/settings": "Settings",
+  };
+
+  // Get the current pathname and map it to the title
+  const pathname = usePathname();
+  const pageTitle = routeTitles[pathname] || "Dashboard";
+
   const handleClickOpen = () => {
     setOpenDialog(true);
   };
@@ -240,7 +254,7 @@ export const MainLayout = ({ children }: { children: React.ReactNode }) => {
                 <ChevronLeftIcon />
               </IconButton>
             <Typography className='text-purple-800' variant="h2" component="div">
-              Dashboard
+              {pageTitle}
             </Typography>
           </div>
           <div style={{ display: 'flex', alignItems: 'center' }}>
@@ -335,6 +349,7 @@ export const MainLayout = ({ children }: { children: React.ReactNode }) => {
           {['Home', 'Orders','Menu', 'Addons', 'Categories'].map((text, index) => (
             <ListItem key={text} disablePadding sx={{ display: 'block' }}>
               <ListItemButton
+                onClick={text !== "Home" ? () => router.push("/" + text.toLowerCase()) : () => router.push("/")}
                 sx={[
                   {
                     minHeight: 48,
