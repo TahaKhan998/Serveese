@@ -1,9 +1,7 @@
 "use client";
-import React, { useState, useEffect } from "react";
+import React, { useState } from "react";
 import {
   Box,
-  Typography,
-  Button,
   Table,
   TableBody,
   TableCell,
@@ -11,167 +9,402 @@ import {
   TableHead,
   TableRow,
   Paper,
+  Collapse,
+  Typography,
+  Button,
+  Pagination,
   Dialog,
   DialogActions,
   DialogContent,
   DialogTitle,
   TextField,
-  Select,
-  MenuItem,
-  Checkbox,
-  FormControl,
-  InputLabel,
-  OutlinedInput,
-  ListItemText,
-  SelectChangeEvent,
-  Pagination,
+  Snackbar,
+  Alert,
 } from "@mui/material";
+import { addonsDummyItems } from "../data";
+import CheckCircleIcon from '@mui/icons-material/CheckCircle';
+import CancelIcon from '@mui/icons-material/Cancel';
+import EditNoteIcon from '@mui/icons-material/EditNote';
+import AttachFileIcon from "@mui/icons-material/AttachFile";
 
-// Define types for menu items
-type MenuItemType = {
-  name: string;
-  category: string;
-  addons: string[];
+type AddOnType = {
+  addOn_Name: string;
+  description: string;
+  price: number;
+  calories: number;
+  isMandatory: boolean;
+  isAvailable: boolean;
+  lastUpdate: string;
+  image: string | File | null;
 };
 
-const AddOnsPage: React.FC = () => {
-  const [menuItems, setMenuItems] = useState<MenuItemType[]>([]);
+const AddonsPage: React.FC = () => {
+  const [addonsItems, setAddonsItems] = useState<AddOnType[]>(addonsDummyItems);
+  const [openRow, setOpenRow] = useState<number | null>(0);
   const [page, setPage] = useState<number>(1);
-  const rowsPerPage = 4;
-  const [openDialog, setOpenDialog] = useState<boolean>(false);
-  const [newItemName, setNewItemName] = useState<string>("");
-  const [category, setCategory] = useState<string>("");
-  const [selectedAddons, setSelectedAddons] = useState<string[]>([]);
+  const itemsPerPage = 4;
+  const [pageCount, setPageCount] = useState<number>(Math.ceil(addonsItems.length / itemsPerPage));
+  const [dialogOpen, setDialogOpen] = useState<boolean>(false);
+  const [dialogData, setDialogData] = useState<Partial<AddOnType>>({});
+  const [isEdit, setIsEdit] = useState<boolean>(false);
+  const [deleteConfirmOpen, setDeleteConfirmOpen] = useState<boolean>(false);
+  const [deleteIndex, setDeleteIndex] = useState<number | null>(null);
+  const [snackbarOpen, setSnackbarOpen] = useState<boolean>(false);
+  const [snackbarMessage, setSnackbarMessage] = useState<string>("");
+  const [snackbarSeverity, setSnackbarSeverity] = useState<"success" | "error">(
+    "success"
+  );
 
-  const addonOptions: string[] = ["Extra Cheese", "Bacon", "Mushrooms", "Avocado"];
+  const handleDialogOpen = (item?: AddOnType, index?: number) => {
+    setIsEdit(!!item);
+    setDialogData(item || {});
+    setDialogOpen(true);
+  };
 
-  useEffect(() => {
-    // Populate some dummy data
-    const dummyData: MenuItemType[] = Array.from({ length: 20 }, (_, index) => ({
-      name: `Menu Item ${index + 1}`,
-      category: ["Starter", "Main Course", "Dessert", "Beverage"][index % 4],
-      addons: addonOptions.slice(0, (index % addonOptions.length) + 1),
+  const handleDialogClose = () => {
+    setDialogOpen(false);
+    setDialogData({});
+  };
+
+  const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (file) {
+      setDialogData((prevData) => ({
+        ...prevData,
+        image: file,
+      }));
+    }
+  };
+
+  const handleImageUrlChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    setDialogData((prevData) => ({
+      ...prevData,
+      image: e.target.value,
     }));
-    setMenuItems(dummyData);
-  }, []);
+  };
 
-  const pageCount = Math.ceil(menuItems.length / rowsPerPage);
-
-  // Handle the addition of a new menu item
-  const handleAddMenuItem = () => {
-    const newItem: MenuItemType = { name: newItemName, category, addons: selectedAddons };
-    setMenuItems((prevMenuItems) => [...prevMenuItems, newItem]);
+  const handleDialogSave = () => {
+    if (isEdit && dialogData) {
+      const updatedItems = addonsItems.map((item, i) =>
+        i === openRow ? { ...item, ...dialogData } : item
+      );
+      setAddonsItems(updatedItems);
+      setSnackbarMessage("Addon updated successfully!");
+    } else {
+      setAddonsItems((prev) => [...prev, { ...dialogData } as AddOnType]);
+      setSnackbarMessage("Addon added successfully!");
+      setPageCount(Math.ceil(addonsItems.length / itemsPerPage));
+    }
+    setSnackbarSeverity("success");
+    setSnackbarOpen(true);
     handleDialogClose();
   };
 
-  // Handle dialog open/close
-  const handleAddNewMenuItem = () => setOpenDialog(true);
-  const handleDialogClose = () => {
-    setOpenDialog(false);
-    setNewItemName("");
-    setCategory("");
-    setSelectedAddons([]);
+  const handleDeleteOpen = (index: number) => {
+    setDeleteConfirmOpen(true);
+    setDeleteIndex(index);
+  };
+
+  const handleDeleteClose = () => {
+    setDeleteConfirmOpen(false);
+    setDeleteIndex(null);
+  };
+
+  const handleDeleteConfirm = () => {
+    if (deleteIndex !== null) {
+      const updatedItems = addonsItems.filter((_, i) => i !== deleteIndex);
+      setAddonsItems(updatedItems);
+      setSnackbarMessage("Addon deleted successfully!");
+      setSnackbarSeverity("error");
+      setPageCount(Math.ceil(updatedItems.length / itemsPerPage));
+      setSnackbarOpen(true);
+    }
+    handleDeleteClose();
+  };
+
+  const toggleRow = (index: number) => {
+    setOpenRow((prev) => (prev === index ? null : index));
   };
 
   const handlePageChange = (event: React.ChangeEvent<unknown>, value: number) => {
     setPage(value);
   };
 
-  return (
-    <Box sx={{ p: 3, overflow: "hidden", height: "100vh" }}>
-      <Button variant="contained" color="primary" onClick={handleAddNewMenuItem} sx={{ mb: 2 }}>
-        Add New Menu Item
-      </Button>
-      <Dialog open={openDialog} onClose={handleDialogClose}>
-        <DialogTitle>Add New Menu Item</DialogTitle>
-        <DialogContent>
-          <TextField
-            label="Menu Item Name"
-            fullWidth
-            value={newItemName}
-            onChange={(e: React.ChangeEvent<HTMLInputElement>) => setNewItemName(e.target.value)}
-            sx={{ mb: 2 }}
-          />
-          <FormControl fullWidth sx={{ mb: 2 }}>
-            <InputLabel>Category</InputLabel>
-            <Select
-              value={category}
-              onChange={(e: SelectChangeEvent) => setCategory(e.target.value)}
-              input={<OutlinedInput label="Category" />}
-            >
-              <MenuItem value="Starter">Starter</MenuItem>
-              <MenuItem value="Main Course">Main Course</MenuItem>
-              <MenuItem value="Dessert">Dessert</MenuItem>
-              <MenuItem value="Beverage">Beverage</MenuItem>
-            </Select>
-          </FormControl>
-          <FormControl fullWidth>
-            <InputLabel>Addons</InputLabel>
-            <Select
-              multiple
-              value={selectedAddons}
-              onChange={(e) => setSelectedAddons(e.target.value as string[])}
-              input={<OutlinedInput label="Addons" />}
-              renderValue={(selected) => (selected as string[]).join(", ")}
-            >
-              {addonOptions.map((addon) => (
-                <MenuItem key={addon} value={addon}>
-                  <Checkbox checked={selectedAddons.indexOf(addon) > -1} />
-                  <ListItemText primary={addon} />
-                </MenuItem>
-              ))}
-            </Select>
-          </FormControl>
-        </DialogContent>
-        <DialogActions>
-          <Button onClick={handleDialogClose} color="secondary">Cancel</Button>
-          <Button onClick={handleAddMenuItem} color="primary">Add</Button>
-        </DialogActions>
-      </Dialog>
+  const handleSnackbarClose = () => {
+    setSnackbarOpen(false);
+  };
 
-      <TableContainer
-        component={Paper}
-        elevation={3}
-        sx={{
-          borderRadius: 4,
-          height: "70vh",
-          p: 3,
-          overflowY: "auto",
-        }}
-      >
+  const getImageSrc = (image: string | File | null): string => {
+    if (typeof image === "string") {
+      return image;
+    } else if (image instanceof File) {
+      return URL.createObjectURL(image);
+    }
+    return "";
+  };
+
+  const paginatedItems = addonsItems.slice(
+    (page - 1) * itemsPerPage,
+    page * itemsPerPage
+  );
+
+  return (
+    <Box sx={{ p: 3 }}>
+        <Button
+          variant="contained"
+          sx={{
+            backgroundColor: "#EEA734",
+            color: "#FFFFFF",
+            borderRadius: "12px",
+            fontWeight: "bold",
+            fontSize: "1.8rem",
+            padding: "12px 24px",
+            marginBottom: "20px",
+            "&:hover": {
+              backgroundColor: "#FFC700",
+            },
+          }}
+          onClick={() => handleDialogOpen()}
+        >
+          Add New Addon
+        </Button>
+      <TableContainer component={Paper} elevation={3} sx={{
+              borderRadius: 4,
+              height: "70vh",
+              display: "flex",
+              flexDirection: "column",
+              p: 3,
+            }}>
+        <Box sx={{ overflowY: "auto", flexGrow: 1 }}>
         <Table>
           <TableHead>
             <TableRow>
-              <TableCell sx={{ fontWeight: "bold", fontSize: "1.3rem", textAlign: "center" }}>
-                Menu Item Name
-              </TableCell>
-              <TableCell sx={{ fontWeight: "bold", fontSize: "1.3rem", textAlign: "center" }}>
-                Category
-              </TableCell>
-              <TableCell sx={{ fontWeight: "bold", fontSize: "1.3rem", textAlign: "center" }}>
-                Addons
-              </TableCell>
+              <TableCell sx={{ fontWeight: "bold", fontSize: "1.3rem" }}>Addon Image</TableCell>
+              <TableCell sx={{ fontWeight: "bold", fontSize: "1.3rem", textAlign: "center" }}>Addon Name</TableCell>
+              <TableCell sx={{ fontWeight: "bold", fontSize: "1.3rem", textAlign: "center" }}>Addon Calories</TableCell>
+              <TableCell sx={{ fontWeight: "bold", fontSize: "1.3rem", textAlign: "center" }}>Addon Price</TableCell>
+              <TableCell sx={{ fontWeight: "bold", fontSize: "1.3rem", textAlign: "center" }}>Availability</TableCell>
             </TableRow>
           </TableHead>
           <TableBody>
-            {menuItems
-              .slice((page - 1) * rowsPerPage, page * rowsPerPage)
-              .map((item, index) => (
-                <TableRow key={index}>
-                  <TableCell sx={{ textAlign: "center" }}>{item.name}</TableCell>
-                  <TableCell sx={{ textAlign: "center" }}>{item.category}</TableCell>
-                  <TableCell sx={{ textAlign: "center" }}>{item.addons.join(", ")}</TableCell>
+            {paginatedItems.map((item, index) => (
+              <React.Fragment key={index}>
+                <TableRow onClick={() => toggleRow(index)}>
+                  <TableCell>
+                    <img
+                      src={getImageSrc(item.image)}
+                      alt={item.addOn_Name}
+                      style={{ width: "90px", height: "90px", borderRadius: "50%" }}
+                    />
+                  </TableCell>
+                  <TableCell sx={{ fontSize: "1.1rem", textAlign: "center" }}>{item.addOn_Name}</TableCell>
+                  <TableCell sx={{ fontSize: "1.1rem", textAlign: "center" }}>{item.calories}</TableCell>
+                  <TableCell sx={{ fontSize: "1.1rem", textAlign: "center" }}>${item.price.toFixed(2)}</TableCell>
+                  <TableCell sx={{ fontSize: "1.1rem", textAlign: "center" }}>{item.isAvailable ? <CheckCircleIcon fontSize="large" sx={{ color: 'green' }} /> : <CancelIcon fontSize="large" sx={{ color: 'red' }} />}</TableCell>
+                  <TableCell sx={{ fontSize: "1.1rem", textAlign: "center"}}>
+                    <Button
+                      variant="contained"
+                      color="secondary"
+                      sx={{
+                        fontSize: "1rem",
+                        borderRadius: "50%",
+                        color: "#ffffff",
+                        padding: "10px",
+                        minWidth: "0",
+                        marginRight: 7,
+                      }}
+                      onClick={() => handleDialogOpen(item, index)}
+                    >
+                      <EditNoteIcon />
+                    </Button>
+                    <Button
+                            variant="contained"
+                            color="warning"
+                            sx={{
+                              fontSize: "1rem",
+                              borderRadius: "20px",
+                              color: "#ffffff",
+                            }}
+                            onClick={() => handleDeleteOpen(index)}
+                          >
+                            Delete
+                    </Button>
+                  </TableCell>
                 </TableRow>
-              ))}
+                <TableRow>
+                  <TableCell
+                    style={{ paddingBottom: 0, paddingTop: 0, borderBottom: 0 }}
+                    colSpan={6}
+                  >
+                    <Collapse in={openRow === index} timeout="auto" unmountOnExit>
+                      <Box sx={{ margin: 1 }}>
+                        <Typography variant="h6" gutterBottom component="div">
+                          Details
+                        </Typography>
+                        <Typography variant="body2">
+                          <strong>Calories:</strong> {item.calories} kcal
+                        </Typography>
+                        <Typography variant="body2">
+                          <strong>Description:</strong> {item.description}
+                        </Typography>
+                        <Typography variant="body2">
+                          <strong>
+                          {item.isMandatory ? "Mandatory Addon" : "Optional Addon"}
+                          </strong>
+                        </Typography>
+                      </Box>
+                    </Collapse>
+                  </TableCell>
+                </TableRow>
+              </React.Fragment>
+            ))}
           </TableBody>
         </Table>
+        </Box>
+        <Box sx={{ p: 2 }}>
+              <Pagination
+                count={pageCount}
+                page={page}
+                onChange={handlePageChange}
+                sx={{
+                  display: "flex",
+                  justifyContent: "center",
+                  "& .MuiPagination-ul": {
+                    backgroundColor: "#f5f7fa",
+                    borderRadius: "30px",
+                    padding: "10px 20px",
+                    boxShadow: "0px 4px 12px rgba(0, 0, 0, 0.1)",
+                    width: "auto",
+                    minWidth: `${Math.min(300, pageCount * 50)}px`,
+                  },
+                  "& .MuiPaginationItem-root": {
+                    color: "#666666",
+                    fontSize: "1rem",
+                    minWidth: "40px",
+                    height: "40px",
+                  },
+                  "& .MuiPaginationItem-root.Mui-selected": {
+                    backgroundColor: "#8c9eff",
+                    color: "#ffffff",
+                    fontWeight: "bold",
+                  },
+                  "& .MuiPaginationItem-ellipsis": {
+                    color: "#999999",
+                  },
+                  "& .MuiPaginationItem-icon": {
+                    color: "#999999",
+                    fontSize: "1.5rem",
+                  },
+                }}
+              />
+            </Box>
       </TableContainer>
+      <Dialog open={dialogOpen} onClose={handleDialogClose}>
+        <DialogTitle>{isEdit ? "Edit Item" : "Add New Item"}</DialogTitle>
+        <DialogContent>
+          <TextField
+            fullWidth
+            label="Name"
+            value={dialogData.addOn_Name || ""}
+            onChange={(e) =>
+              setDialogData({ ...dialogData, addOn_Name: e.target.value })
+            }
+            sx={{ marginBottom: 2, marginTop: 1 }}
+          />
+          <TextField
+            fullWidth
+            label="Calories"
+            type="number"
+            value={dialogData.calories || 0}
+            onChange={(e) =>
+              setDialogData({ ...dialogData, calories: +e.target.value })
+            }
+            sx={{ marginBottom: 2 }}
+          />
+          <TextField
+            fullWidth
+            label="Price"
+            type="number"
+            value={dialogData.price || ""}
+            onChange={(e) =>
+              setDialogData({ ...dialogData, price: +e.target.value })
+            }
+            sx={{ marginBottom: 2 }}
+          />
+          <TextField
+            fullWidth
+            label="Image URL"
+            value={typeof dialogData.image === "string" ? dialogData.image : ""}
+            onChange={handleImageUrlChange}
+            sx={{ marginBottom: 2 }}
+          />
+          <input
+            accept="image/*"
+            style={{ display: "none" }}
+            id="image-upload"
+            type="file"
+            onChange={handleFileChange}
+          />
+          <label htmlFor="image-upload">
+            <Button
+              variant="contained"
+              color="primary"
+              component="span"
+              startIcon={<AttachFileIcon />}
+              sx={{ marginBottom: 2 }}
+            >
+              Upload Image
+            </Button>
+          </label>
+          {dialogData.image && typeof dialogData.image !== "string" && (
+            <TextField
+              fullWidth
+              label="Image File Name"
+              value={dialogData.image.name}
+              InputProps={{ readOnly: true }}
+              sx={{ marginBottom: 2 }}
+            />
+          )}
+        </DialogContent>
+        <DialogActions>
+          <Button onClick={handleDialogClose}>Cancel</Button>
+          <Button onClick={handleDialogSave}>Save</Button>
+        </DialogActions>
+      </Dialog>
 
-      <Box sx={{ display: "flex", justifyContent: "center", mt: 2 }}>
-        <Pagination count={pageCount} page={page} onChange={handlePageChange} />
-      </Box>
+      <Dialog open={deleteConfirmOpen} onClose={handleDeleteClose}>
+        <DialogTitle>Confirm Delete</DialogTitle>
+        <DialogContent>
+          Are you sure you want to delete this addon?
+        </DialogContent>
+        <DialogActions>
+          <Button onClick={handleDeleteClose}>Cancel</Button>
+          <Button
+            onClick={handleDeleteConfirm}
+            color="error"
+            variant="contained"
+          >
+            Delete
+          </Button>
+        </DialogActions>
+      </Dialog>
+
+      <Snackbar
+        open={snackbarOpen}
+        autoHideDuration={3000}
+        anchorOrigin={{ vertical: "top", horizontal: "center" }}
+        onClose={handleSnackbarClose}
+      >
+        <Alert
+          onClose={handleSnackbarClose}
+          severity={snackbarSeverity}
+          sx={{ width: "100%" }}
+        >
+          {snackbarMessage}
+        </Alert>
+      </Snackbar>
     </Box>
   );
 };
 
-export default AddOnsPage;
+export default AddonsPage;

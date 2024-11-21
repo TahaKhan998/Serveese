@@ -23,10 +23,12 @@ import {
 } from "@mui/material";
 import { menuDummyItems } from "../data";
 import EditNoteIcon from '@mui/icons-material/EditNote';
-
+import AttachFileIcon from "@mui/icons-material/AttachFile";
+import CheckCircleIcon from '@mui/icons-material/CheckCircle';
+import CancelIcon from '@mui/icons-material/Cancel';
 
 type MenuItemType = {
-  image: string;
+  image: string | File | null;
   name: string;
   price: number;
   calories: number;
@@ -38,17 +40,15 @@ type MenuItemType = {
 
 const MenuPage: React.FC = () => {
   const [menuItems, setMenuItems] = useState<MenuItemType[]>(menuDummyItems);
-  const [openRow, setOpenRow] = useState<number | null>(null);
+  const [openRow, setOpenRow] = useState<number | null>(0);
   const [page, setPage] = useState<number>(1);
   const itemsPerPage = 4;
   const [pageCount, setPageCount] = useState<number>(Math.ceil(menuItems.length / itemsPerPage));
   const [dialogOpen, setDialogOpen] = useState<boolean>(false);
   const [dialogData, setDialogData] = useState<Partial<MenuItemType>>({});
   const [isEdit, setIsEdit] = useState<boolean>(false);
-  
   const [deleteConfirmOpen, setDeleteConfirmOpen] = useState<boolean>(false);
   const [deleteIndex, setDeleteIndex] = useState<number | null>(null);
-
   const [snackbarOpen, setSnackbarOpen] = useState<boolean>(false);
   const [snackbarMessage, setSnackbarMessage] = useState<string>("");
   const [snackbarSeverity, setSnackbarSeverity] = useState<"success" | "error">(
@@ -64,6 +64,23 @@ const MenuPage: React.FC = () => {
   const handleDialogClose = () => {
     setDialogOpen(false);
     setDialogData({});
+  };
+
+  const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (file) {
+      setDialogData((prevData) => ({
+        ...prevData,
+        image: file,
+      }));
+    }
+  };
+
+  const handleImageUrlChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    setDialogData((prevData) => ({
+      ...prevData,
+      image: e.target.value,
+    }));
   };
 
   const handleDialogSave = () => {
@@ -117,6 +134,15 @@ const MenuPage: React.FC = () => {
     setSnackbarOpen(false);
   };
 
+  const getImageSrc = (image: string | File | null): string => {
+    if (typeof image === "string") {
+      return image;
+    } else if (image instanceof File) {
+      return URL.createObjectURL(image);
+    }
+    return "";
+  };
+
   const paginatedItems = menuItems.slice(
     (page - 1) * itemsPerPage,
     page * itemsPerPage
@@ -153,30 +179,11 @@ const MenuPage: React.FC = () => {
         <Table>
           <TableHead>
             <TableRow>
-              <TableCell sx={{
-                        fontWeight: "bold",
-                        fontSize: "1.3rem",
-                      }}>Item Image</TableCell>
-              <TableCell sx={{
-                        fontWeight: "bold",
-                        fontSize: "1.3rem",
-                        textAlign: "center",
-                      }}>Item Name</TableCell>
-              <TableCell sx={{
-                        fontWeight: "bold",
-                        fontSize: "1.3rem",
-                        textAlign: "center",
-                      }}>Item Category</TableCell>
-              <TableCell sx={{
-                        fontWeight: "bold",
-                        fontSize: "1.3rem",
-                        textAlign: "center",
-                      }}>Item Price</TableCell>
-              <TableCell sx={{
-                        fontWeight: "bold",
-                        fontSize: "1.3rem",
-                        textAlign: "center",
-                      }}>Item Addons</TableCell>
+              <TableCell sx={{ fontWeight: "bold", fontSize: "1.3rem" }}>Item Image</TableCell>
+              <TableCell sx={{ fontWeight: "bold", fontSize: "1.3rem", textAlign: "center" }}>Item Name</TableCell>
+              <TableCell sx={{ fontWeight: "bold", fontSize: "1.3rem", textAlign: "center" }}>Item Category</TableCell>
+              <TableCell sx={{ fontWeight: "bold", fontSize: "1.3rem", textAlign: "center" }}>Item Price</TableCell>
+              <TableCell sx={{ fontWeight: "bold", fontSize: "1.3rem", textAlign: "center" }}>Item Availability</TableCell>
             </TableRow>
           </TableHead>
           <TableBody>
@@ -185,7 +192,7 @@ const MenuPage: React.FC = () => {
                 <TableRow onClick={() => toggleRow(index)}>
                   <TableCell>
                     <img
-                      src={item.image}
+                      src={getImageSrc(item.image)}
                       alt={item.name}
                       style={{ width: "90px", height: "90px", borderRadius: "50%" }}
                     />
@@ -193,8 +200,23 @@ const MenuPage: React.FC = () => {
                   <TableCell sx={{ fontSize: "1.1rem", textAlign: "center" }}>{item.name}</TableCell>
                   <TableCell sx={{ fontSize: "1.1rem", textAlign: "center" }}>{item.category}</TableCell>
                   <TableCell sx={{ fontSize: "1.1rem", textAlign: "center" }}>${item.price.toFixed(2)}</TableCell>
-                  <TableCell sx={{ fontSize: "1.1rem", textAlign: "center" }}>{item.addons}</TableCell>
-                  <TableCell sx={{ fontSize: "1.1rem", textAlign: "center" }}>
+                  <TableCell sx={{ fontSize: "1.1rem", textAlign: "center" }}>{item.availability ? <CheckCircleIcon fontSize="large" sx={{ color: 'green' }} /> : <CancelIcon fontSize="large" sx={{ color: 'red' }} />}</TableCell>
+                  <TableCell sx={{ fontSize: "1.1rem", textAlign: "center"}}>
+                    <Button
+                      variant="contained"
+                      color="secondary"
+                      sx={{
+                        fontSize: "1rem",
+                        borderRadius: "50%",
+                        color: "#ffffff",
+                        padding: "10px",
+                        minWidth: "0",
+                        marginRight: 7,
+                      }}
+                      onClick={() => handleDialogOpen(item, index)}
+                    >
+                      <EditNoteIcon />
+                    </Button>
                     <Button
                             variant="contained"
                             color="warning"
@@ -206,28 +228,12 @@ const MenuPage: React.FC = () => {
                             onClick={() => handleDeleteOpen(index)}
                           >
                             Delete
-                          </Button>
-                  </TableCell>
-                  <TableCell sx={{ fontSize: "1.1rem", textAlign: "center" }}>
-                  <Button
-                    variant="contained"
-                    color="secondary"
-                    sx={{
-                      fontSize: "1rem",
-                      borderRadius: "50%",
-                      color: "#ffffff",
-                      padding: "10px",
-                      minWidth: "0",
-                    }}
-                    onClick={() => handleDialogOpen(item, index)}
-                  >
-                    <EditNoteIcon />
-                  </Button>
+                    </Button>
                   </TableCell>
                 </TableRow>
                 <TableRow>
                   <TableCell
-                    style={{ paddingBottom: 0, paddingTop: 0 }}
+                    style={{ paddingBottom: 0, paddingTop: 0, borderBottom: 0 }}
                     colSpan={6}
                   >
                     <Collapse in={openRow === index} timeout="auto" unmountOnExit>
@@ -242,8 +248,8 @@ const MenuPage: React.FC = () => {
                           <strong>Description:</strong> {item.description}
                         </Typography>
                         <Typography variant="body2">
-                          <strong>Availability:</strong>{" "}
-                          {item.availability ? "Available" : "Unavailable"}
+                          <strong>Addons Count:</strong>{" "}
+                          {item.addons}
                         </Typography>
                       </Box>
                     </Collapse>
@@ -302,7 +308,7 @@ const MenuPage: React.FC = () => {
             onChange={(e) =>
               setDialogData({ ...dialogData, name: e.target.value })
             }
-            sx={{ marginBottom: 2 }}
+            sx={{ marginBottom: 2, marginTop: 1 }}
           />
           <TextField
             fullWidth
@@ -323,6 +329,40 @@ const MenuPage: React.FC = () => {
             }
             sx={{ marginBottom: 2 }}
           />
+          <TextField
+            fullWidth
+            label="Image URL"
+            value={typeof dialogData.image === "string" ? dialogData.image : ""}
+            onChange={handleImageUrlChange}
+            sx={{ marginBottom: 2 }}
+          />
+          <input
+            accept="image/*"
+            style={{ display: "none" }}
+            id="image-upload"
+            type="file"
+            onChange={handleFileChange}
+          />
+          <label htmlFor="image-upload">
+            <Button
+              variant="contained"
+              color="primary"
+              component="span"
+              startIcon={<AttachFileIcon />}
+              sx={{ marginBottom: 2 }}
+            >
+              Upload Image
+            </Button>
+          </label>
+          {dialogData.image && typeof dialogData.image !== "string" && (
+            <TextField
+              fullWidth
+              label="Image File Name"
+              value={dialogData.image.name}
+              InputProps={{ readOnly: true }}
+              sx={{ marginBottom: 2 }}
+            />
+          )}
         </DialogContent>
         <DialogActions>
           <Button onClick={handleDialogClose}>Cancel</Button>

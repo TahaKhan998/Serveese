@@ -182,7 +182,6 @@ export const MainLayout = ({ children }: { children: React.ReactNode }) => {
     "/settings": "Settings",
   };
 
-  // Get the current pathname and map it to the title
   const pathname = usePathname();
   const pageTitle = routeTitles[pathname] || "Dashboard";
 
