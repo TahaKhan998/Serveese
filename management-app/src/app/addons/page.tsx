@@ -173,7 +173,17 @@ const AddonsPage: React.FC = () => {
               height: "70vh",
               display: "flex",
               flexDirection: "column",
-              p: 3,
+              p: 3, "& .MuiBox-root::-webkit-scrollbar": {
+                width: "6px",
+              },
+              "& .MuiBox-root::-webkit-scrollbar-thumb": {
+                backgroundColor: "#7e57c2",
+                borderRadius: "12px",
+              },
+              "& .MuiBox-root::-webkit-scrollbar-track": {
+                backgroundColor: "#f0f0f0",
+                borderRadius: "12px",
+              },
             }}>
         <Box sx={{ overflowY: "auto", flexGrow: 1 }}>
         <Table>
@@ -189,7 +199,7 @@ const AddonsPage: React.FC = () => {
           <TableBody>
             {paginatedItems.map((item, index) => (
               <React.Fragment key={index}>
-                <TableRow onClick={() => toggleRow(index)}>
+                <TableRow onClick={() => toggleRow(index)} sx={item.isAvailable ? null : {backgroundColor: 'rgba(255, 0, 0, 0.1)'}}>
                   <TableCell>
                     <img
                       src={getImageSrc(item.image)}

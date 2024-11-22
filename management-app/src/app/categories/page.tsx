@@ -176,7 +176,17 @@ const CategoryPage: React.FC = () => {
           height: "70vh",
           display: "flex",
           flexDirection: "column",
-          p: 3,
+          p: 3, "& .MuiBox-root::-webkit-scrollbar": {
+            width: "6px",
+          },
+          "& .MuiBox-root::-webkit-scrollbar-thumb": {
+            backgroundColor: "#7e57c2",
+            borderRadius: "12px",
+          },
+          "& .MuiBox-root::-webkit-scrollbar-track": {
+            backgroundColor: "#f0f0f0",
+            borderRadius: "12px",
+          },
         }}
       >
         <Box sx={{ overflowY: "auto", flexGrow: 1 }}>
