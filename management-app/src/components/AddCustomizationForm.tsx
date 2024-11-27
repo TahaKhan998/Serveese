@@ -9,7 +9,7 @@ import { CustomizationOption } from "../types/common";
 const AddCustomizationForm = () => {
   const [name, setName] = useState<string>("")
   const [isMandatory, setIsMandatory] = useState<boolean>(false);
-  const [options, setOptions] = useState<CustomizationOption[]>([{ id: '', name: '', price: 0 }]);
+  const [options, setOptions] = useState<CustomizationOption[]>([{ id: '', name: '', price: 0, extraCalories: 0 }]);
 
   const [errors, setErrors] = useState({
     name: "",
@@ -27,7 +27,7 @@ const AddCustomizationForm = () => {
   };
 
   const addOption = () => {
-    setOptions([...options, { id: '', name: '', price: 0 }]);
+    setOptions([...options, { id: '', name: '', price: 0, extraCalories: 0 }]);
   };
 
   const removeOption = (index: number) => {
@@ -87,6 +87,8 @@ const AddCustomizationForm = () => {
         );
 
         console.log("Options added successfully.");
+
+
       } catch (err: unknown) {
         if (err instanceof Error) {
           setErrors((prev) => ({ ...prev, general: err.message }));
@@ -138,9 +140,17 @@ const AddCustomizationForm = () => {
             />
             <input
               type="number"
-              placeholder="Price"
+              aria-label="Price"
               value={option.price}
               onChange={(e) => handleOptionChange(index, 'price', Number(e.target.value))}
+              required
+              className="w-1/3 p-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-indigo-500"
+            />
+            <input
+              type="number"
+              placeholder="Extra Calories"
+              value={option.price}
+              onChange={(e) => handleOptionChange(index, 'extraCalories', Number(e.target.value))}
               required
               className="w-1/3 p-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-indigo-500"
             />

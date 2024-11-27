@@ -21,14 +21,6 @@ export interface Restaurant {
   customizationIds: string[];
 }
 
-export interface FoodCategory {
-  id: string;
-  name: string;
-  addedBy: string;
-  dateAdded: Timestamp;
-}
-
-
 export interface MenuItem {
   id: string;
   name: string;
@@ -52,6 +44,7 @@ export interface CustomizationOption {
   id: string;
   name: string;
   price: number;
+  extraCalories: number;
 }
 
 export interface Category {
