@@ -25,6 +25,7 @@ export interface MenuItem {
   id: string;
   name: string;
   price: number;
+  calories: number;
   categoryId: string;
   customizationIds: string[];
   addedBy: string;

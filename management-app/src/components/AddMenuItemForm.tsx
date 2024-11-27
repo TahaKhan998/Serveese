@@ -9,6 +9,7 @@ import { collection, doc, getDocs, setDoc, Timestamp } from "firebase/firestore"
 const AddMenuItemForm = () => {
   const [name, setName] = useState<string>("")
   const [price, setPrice] = useState<number>(0)
+  const [calories, setCalories] = useState<number>(0)
   const [category, setCategory] = useState<Category | null>(null)
   const [allCategories, setAllCategories] = useState<Category[]>([])
   const [customizations, setCustomizations] = useState<Customization[]>([])
@@ -17,6 +18,7 @@ const AddMenuItemForm = () => {
   const [errors, setErrors] = useState({
     name: "",
     price: "",
+    calories: "",
     category: "",
     general: "",
   });
@@ -89,7 +91,7 @@ const AddMenuItemForm = () => {
 
   const handleSubmit = async (e: React.MouseEvent<HTMLButtonElement>) => {
     e.preventDefault();
-    setErrors({ name: "", price: "", category: "", general: "" });
+    setErrors({ name: "", price: "", calories: "", category: "", general: "" });
     if (!restaurantId || !authEmployee?.employeeID) {
       console.error("Restaurant ID or employee ID is missing.");
       return;
@@ -116,6 +118,7 @@ const AddMenuItemForm = () => {
           id: newMenuItemRef.id,
           name,
           price,
+          calories,
           categoryId: category?.id || "",
           customizationIds: customizations.map(cust => cust.id),
           addedBy: authEmployee.employeeID,
@@ -162,6 +165,17 @@ const AddMenuItemForm = () => {
           className="mt-1 block w-full px-4 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500"
         />
         {errors.price && <p className="text-red-500 text-sm mb-4">{errors.price}</p>}
+      </div>
+
+      <div>
+        <label htmlFor="calories" className="block text-sm font-semibold text-gray-700">Calories (optional):</label>
+        <input
+          id="calories"
+          type="number"
+          value={calories}
+          onChange={(e) => setCalories(parseFloat(e.target.value))}
+          className="mt-1 block w-full px-4 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500"
+        />
       </div>
 
       <div>

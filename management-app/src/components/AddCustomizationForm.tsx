@@ -82,6 +82,7 @@ const AddCustomizationForm = () => {
             addDoc(optionsCollectionRef, {
               name: option.name,
               price: option.price,
+              extraCalories: option.extraCalories,
             })
           )
         );
