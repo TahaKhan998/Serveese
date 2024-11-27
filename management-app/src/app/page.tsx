@@ -1,10 +1,397 @@
-import LogOutButton from "@/components/LogOutButton";
+"use client";
+import React, { useState } from "react";
+import Image from "next/image";
+import {
+  Box,
+  Grid,
+  Typography,
+  Button,
+  Card,
+  CardContent,
+  Avatar,
+  Table,
+  TableBody,
+  TableCell,
+  TableContainer,
+  TableHead,
+  TableRow,
+  Paper,
+  Pagination,
+} from "@mui/material";
+import ListAltIcon from "@mui/icons-material/ListAlt";
+import { ordersData, todoListData } from "./data";
+import { useUserAuth } from "../contexts/UserAuthContext";
 
-export default function Home() {
-  return (
-    <div>
-      index
-      <LogOutButton />
-    </div>
-  );
+const receivedIconPath = "/received.svg";
+const inProgressIconPath = "/inprogress.svg";
+const preparedIconPath = "/prepared.svg";
+
+interface Order {
+  customer: string;
+  tableNo: number;
+  assignee: string;
+  orderTime: string;
+  status: "assigned" | "in_progress" | "completed";
 }
+
+interface Todo {
+  title: string;
+  date: string;
+}
+
+const DashboardPage: React.FC = () => {
+  const [orders, setOrders] = useState<Order[]>(ordersData);
+  const rowsPerPage = 4;
+  const [page, setPage] = useState<number>(1);
+  const pageCount = Math.ceil(orders.length / rowsPerPage);
+  const { user, authEmployee } = useUserAuth();
+
+  const handlePageChange = (
+    event: React.ChangeEvent<unknown>,
+    value: number
+  ) => {
+    setPage(value);
+  };
+
+  const handleAssignSelf = (orderIndex: number) => {
+    setOrders((prevOrders) => {
+      const updatedOrders = [...prevOrders];
+      if (updatedOrders[orderIndex].assignee === "Assign Self") {
+        updatedOrders[orderIndex] = {
+          ...updatedOrders[orderIndex],
+          assignee: authEmployee?.employeeID || "Employee",
+        };
+      }
+      return updatedOrders;
+    });
+  };
+
+  // Use Image component for status icons
+  const getStatusIcon = (status: "assigned" | "in_progress" | "completed") => {
+    switch (status) {
+      case "assigned":
+        return (
+          <Image
+            src={receivedIconPath}
+            alt="Received"
+            width={40}
+            height={40}
+            style={{ display: "block", margin: "0 auto" }}
+          />
+        );
+      case "in_progress":
+        return (
+          <Image
+            src={inProgressIconPath}
+            alt="In Progress"
+            width={40}
+            height={40}
+            style={{ display: "block", margin: "0 auto" }}
+          />
+        );
+      case "completed":
+        return (
+          <Image
+            src={preparedIconPath}
+            alt="Prepared"
+            width={40}
+            height={40}
+            style={{ display: "block", margin: "0 auto" }}
+          />
+        );
+      default:
+        return null;
+    }
+  };
+
+  return (
+    <Box sx={{ p: 3 }}>
+      {/* Top Cards */}
+      <Grid container spacing={3} mb={3}>
+        {[
+          {
+            title: "Edit Menu",
+            onClick: () => console.log("Edit Menu clicked"),
+          },
+          {
+            title: "My Tables",
+            onClick: () => console.log("My Tables clicked"),
+          },
+          {
+            title: "Check Orders",
+            onClick: () => console.log("Check Orders clicked"),
+          },
+        ].map((card, index) => (
+          <Grid item xs={12} sm={4} key={index}>
+            <Card
+              elevation={2}
+              sx={{
+                borderRadius: 4,
+                height: 200,
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "center",
+              }}
+            >
+              <CardContent>
+                <Button onClick={card.onClick} sx={{ p: 0, minWidth: 0 }}>
+                  <Typography
+                    variant="h4"
+                    align="center"
+                    sx={{
+                      color: "orange",
+                      fontWeight: "bold",
+                      textTransform: "none",
+                    }}
+                  >
+                    {card.title}
+                  </Typography>
+                </Button>
+              </CardContent>
+            </Card>
+          </Grid>
+        ))}
+      </Grid>
+
+      <Grid container spacing={3}>
+        {/* Active Orders Section */}
+        <Grid item xs={12} md={8}>
+          <Typography
+            variant="h5"
+            sx={{
+              mb: 2,
+              color: "#663399",
+              fontWeight: "bold",
+              fontSize: "2.3rem",
+            }}
+          >
+            Active Orders
+          </Typography>
+          <TableContainer
+            component={Paper}
+            elevation={3}
+            sx={{
+              borderRadius: 4,
+              height: "50vh",
+              display: "flex",
+              flexDirection: "column",
+              p: 3,
+            }}
+          >
+            <Box sx={{ overflowY: "auto", flexGrow: 1 }}>
+              <Table>
+                <TableHead>
+                  <TableRow>
+                    <TableCell
+                      sx={{
+                        fontWeight: "bold",
+                        fontSize: "1.3rem",
+                        textAlign: "center",
+                      }}
+                    >
+                      Customer
+                    </TableCell>
+                    <TableCell
+                      sx={{
+                        fontWeight: "bold",
+                        fontSize: "1.3rem",
+                        textAlign: "center",
+                      }}
+                    >
+                      Table No
+                    </TableCell>
+                    <TableCell
+                      sx={{
+                        fontWeight: "bold",
+                        fontSize: "1.3rem",
+                        textAlign: "center",
+                      }}
+                    >
+                      Assignee
+                    </TableCell>
+                    <TableCell
+                      sx={{
+                        fontWeight: "bold",
+                        fontSize: "1.3rem",
+                        textAlign: "center",
+                      }}
+                    >
+                      Order Time
+                    </TableCell>
+                    <TableCell
+                      sx={{
+                        fontWeight: "bold",
+                        fontSize: "1.3rem",
+                        textAlign: "center",
+                      }}
+                    >
+                      Order Status
+                    </TableCell>
+                  </TableRow>
+                </TableHead>
+                <TableBody>
+                  {orders
+                    .slice((page - 1) * rowsPerPage, page * rowsPerPage)
+                    .map((order, index) => (
+                      <TableRow key={index}>
+                        <TableCell
+                          sx={{ fontSize: "1.1rem", textAlign: "center" }}
+                        >
+                          {order.customer}
+                        </TableCell>
+                        <TableCell
+                          sx={{ fontSize: "1.1rem", textAlign: "center" }}
+                        >
+                          {order.tableNo}
+                        </TableCell>
+                        <TableCell sx={{ textAlign: "center" }}>
+                          {order.assignee === "Assign Self" ? (
+                            <Button
+                              variant="contained"
+                              onClick={() =>
+                                handleAssignSelf(
+                                  (page - 1) * rowsPerPage + index
+                                )
+                              }
+                              sx={{
+                                backgroundColor: "#ff9800",
+                                borderRadius: "20px",
+                                fontSize: "1rem",
+                              }}
+                            >
+                              {order.assignee}
+                            </Button>
+                          ) : (
+                            <Button
+                              variant="outlined"
+                              sx={{ borderRadius: "20px", fontSize: "1rem" }}
+                            >
+                              {order.assignee}
+                            </Button>
+                          )}
+                        </TableCell>
+                        <TableCell
+                          sx={{ fontSize: "1.1rem", textAlign: "center" }}
+                        >
+                          {order.orderTime}
+                        </TableCell>
+                        <TableCell
+                          sx={{ textAlign: "center", verticalAlign: "middle" }}
+                        >
+                          {getStatusIcon(order.status)}
+                        </TableCell>
+                        <TableCell sx={{ textAlign: "center" }}>
+                          <Button
+                            variant="contained"
+                            color="secondary"
+                            sx={{
+                              fontSize: "1rem",
+                              borderRadius: "20px",
+                              color: "#ffffff",
+                            }}
+                          >
+                            Details
+                          </Button>
+                        </TableCell>
+                      </TableRow>
+                    ))}
+                </TableBody>
+              </Table>
+            </Box>
+            <Box sx={{ p: 2 }}>
+              <Pagination
+                count={pageCount}
+                page={page}
+                onChange={handlePageChange}
+                sx={{
+                  display: "flex",
+                  justifyContent: "center",
+                  "& .MuiPagination-ul": {
+                    backgroundColor: "#f5f7fa",
+                    borderRadius: "30px",
+                    padding: "10px 20px",
+                    boxShadow: "0px 4px 12px rgba(0, 0, 0, 0.1)",
+                    width: "auto",
+                    minWidth: `${Math.min(300, pageCount * 50)}px`,
+                  },
+                  "& .MuiPaginationItem-root": {
+                    color: "#666666",
+                    fontSize: "1rem",
+                    minWidth: "40px",
+                    height: "40px",
+                  },
+                  "& .MuiPaginationItem-root.Mui-selected": {
+                    backgroundColor: "#8c9eff",
+                    color: "#ffffff",
+                    fontWeight: "bold",
+                  },
+                  "& .MuiPaginationItem-ellipsis": {
+                    color: "#999999",
+                  },
+                  "& .MuiPaginationItem-icon": {
+                    color: "#999999",
+                    fontSize: "1.5rem",
+                  },
+                }}
+              />
+            </Box>
+          </TableContainer>
+        </Grid>
+
+        {/* Todo List Section */}
+        <Grid item xs={12} md={4}>
+          <Typography
+            variant="h5"
+            sx={{
+              mb: 2,
+              color: "#663399",
+              fontWeight: "bold",
+              fontSize: "2.3rem",
+            }}
+          >
+            Todo List
+          </Typography>
+          <Card
+            elevation={3}
+            sx={{ borderRadius: 4, height: "50vh", overflowY: "auto", p: 3 }}
+          >
+            <CardContent>
+              {todoListData.map((task: Todo, index: number) => (
+                <Box
+                  key={index}
+                  sx={{ mb: 3, display: "flex", alignItems: "center" }}
+                >
+                  <Avatar
+                    sx={{ bgcolor: "#ff9800", mr: 2, width: 40, height: 40 }}
+                  >
+                    <ListAltIcon sx={{ color: "#ffffff" }} />
+                  </Avatar>
+                  <Box>
+                    <Typography
+                      variant="h6"
+                      sx={{
+                        fontWeight: "bold",
+                        color: "#333333",
+                        fontSize: "1.5rem",
+                      }}
+                    >
+                      {task.title}
+                    </Typography>
+                    <Typography
+                      variant="body2"
+                      sx={{ color: "#666666", fontSize: "1.2rem" }}
+                    >
+                      {task.date}
+                    </Typography>
+                  </Box>
+                </Box>
+              ))}
+            </CardContent>
+          </Card>
+        </Grid>
+      </Grid>
+    </Box>
+  );
+};
+
+export default DashboardPage;
