@@ -248,12 +248,9 @@ export const MainLayout = ({ children }: { children: React.ReactNode }) => {
               <Badge color="warning" badgeContent={10} max={9}>
                 <NotificationsNoneOutlinedIcon fontSize='large' color='primary' />
               </Badge>
-            </div>
-            {/* Dialog for displaying notifications */}
-            <Dialog open={openDialog} onClose={handleClose}>
+              <Dialog open={openDialog} onClose={() => setOpenDialog(false)}>
               <DialogTitle>Notifications</DialogTitle>
               <DialogContent>
-                {/* List of notifications */}
                 <ul>
                   {notifications.length > 0 ? (
                     notifications.map((notification, index) => (
@@ -270,6 +267,7 @@ export const MainLayout = ({ children }: { children: React.ReactNode }) => {
                 </Button>
               </DialogActions>
             </Dialog>
+            </div>
             <FormControl sx={{ m: 1, width: 250, marginRight: 8, marginLeft: 8 }}>
               <InputLabel id="status-label">Status</InputLabel>
               <Select
