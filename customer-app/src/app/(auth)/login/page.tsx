@@ -11,7 +11,7 @@ const LoginPage: React.FC = () => {
       <NavBar type="back" />
 
       {/* Wrap LoginForm with Box for margin control */}
-      <Box mt={8}>
+      <Box mt={12}>
         <LoginForm />
 
         {/* Forgot Password Link */}
@@ -28,20 +28,26 @@ const LoginPage: React.FC = () => {
       </Box>
 
       {/* Promotional Message Section */}
-      <div style={{ textAlign: "center", marginTop: "2rem" }}>
-        <h6 style={{ fontWeight: "bold", fontSize: "24px" }}>
+      <Box
+        textAlign="center"
+        marginTop={6}
+        mx="auto"
+        maxWidth="600px"
+        width="90%"
+      >
+        <Typography variant="h6" sx={{ fontWeight: "bold", fontSize: "24px" }}>
           Order <span style={{ color: "#5E2DBF" }}>whenever</span> you want,
           <br />
           <span style={{ color: "#5E2DBF" }}>wherever</span> you want
-        </h6>
-        <p style={{ marginTop: "2rem" }}>
+        </Typography>
+        <Typography sx={{ marginTop: 4 }}>
           Get exclusive deals, faster checkouts, and enjoy personalized meal
           recommendations.
-        </p>
-      </div>
+        </Typography>
+      </Box>
 
       {/* Sign Up Button */}
-      <Box textAlign="center" mb={8} mt={4}>
+      <Box textAlign="center" mb={16} mt={4}>
         <Link href="/signup" passHref>
           <Button
             sx={{
