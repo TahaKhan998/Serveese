@@ -29,7 +29,8 @@ export interface MenuItem {
   categoryId: string;
   customizationIds: string[];
   addedBy: string;
-  dateAdded: Timestamp;
+  dateAdded: Timestamp | Date;
+  imageURL: string;
 }
 
 export interface Customization {
@@ -38,7 +39,7 @@ export interface Customization {
   isMandatory: boolean;
   options: CustomizationOption[];
   addedBy: string;
-  dateAdded: Timestamp;
+  dateAdded: Timestamp | Date;
 }
 
 export interface CustomizationOption {
@@ -52,7 +53,7 @@ export interface Category {
   id: string;
   name: string;
   addedBy: string;
-  dateAdded: Timestamp;
+  dateAdded: Timestamp | Date;
 }
 
 
