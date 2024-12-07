@@ -29,9 +29,13 @@ import MenuItem from '@mui/material/MenuItem';
 import FormControl from '@mui/material/FormControl';
 import Select, { SelectChangeEvent } from '@mui/material/Select';
 import { useUserAuth } from '@/contexts/UserAuthContext';
-import { useRouter } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import NotificationsNoneOutlinedIcon from '@mui/icons-material/NotificationsNoneOutlined';
-import { Badge, Dialog, DialogActions, DialogContent, DialogTitle, Button } from '@mui/material';
+import { Badge, Dialog, DialogActions, DialogContent, Menu, DialogTitle, Button } from '@mui/material';
+import { todoListData } from '@/app/data';
+import CancelOutlinedIcon from '@mui/icons-material/CancelOutlined';
+
+
 
 
 const drawerWidth = 240;
@@ -64,6 +68,11 @@ const notifications = [
   "New comment on your post.",
   "You have 5 new friend requests."
 ];
+
+type todoType = {
+  title: string;
+  date: string,
+};
 
 
 
@@ -171,14 +180,36 @@ export const MainLayout = ({ children }: { children: React.ReactNode }) => {
   const [personStatus, setPersonStatus] = React.useState<string>('Off');
   const { logOut } = useUserAuth();
   const router = useRouter();
+  const [anchorEl, setAnchorEl] = React.useState<null | HTMLElement>(null);
+  const [notifications, setNotifications] = React.useState<todoType[]>(todoListData);
 
-  const handleClickOpen = () => {
-    setOpenDialog(true);
+
+  const routeTitles: { [key: string]: string } = {
+    "/": "Dashboard",
+    "/menu": "Menu",
+    "/orders": "Orders",
+    "/addons": "Add-ons",
+    "/categories": "Categories",
+    "/analytics": "Analytics",
+    "/settings": "Settings",
   };
-  
+
+  const pathname = usePathname();
+  const pageTitle = routeTitles[pathname] || "Dashboard";
+
+
+
+  const handleOpen = (event: React.MouseEvent<HTMLElement>) => {
+    setAnchorEl(event.currentTarget);
+  };
+
   const handleClose = () => {
-    setOpenDialog(false);
+    setAnchorEl(null);
   };
+  const handleMarkAsRead = (index: number) => {
+    setNotifications((prev) => prev.filter((_, i) => i !== index));
+  };
+
   
 
   const handleLogout = async () => {
@@ -240,34 +271,96 @@ export const MainLayout = ({ children }: { children: React.ReactNode }) => {
                 <ChevronLeftIcon />
               </IconButton>
             <Typography className='text-purple-800' variant="h2" component="div">
-              Dashboard
+              {pageTitle}
             </Typography>
           </div>
           <div style={{ display: 'flex', alignItems: 'center' }}>
-            <div onClick={() => setOpenDialog(true)} style={{cursor: 'pointer'}}>
-              <Badge color="warning" badgeContent={10} max={9}>
-                <NotificationsNoneOutlinedIcon fontSize='large' color='primary' />
-              </Badge>
-              <Dialog open={openDialog} onClose={() => setOpenDialog(false)}>
-              <DialogTitle>Notifications</DialogTitle>
-              <DialogContent>
-                <ul>
-                  {notifications.length > 0 ? (
-                    notifications.map((notification, index) => (
-                      <li key={index}>{notification}</li>
-                    ))
-                  ) : (
-                    <p>No notifications</p>
-                  )}
-                </ul>
-              </DialogContent>
-              <DialogActions>
-                <Button onClick={handleClose} color="primary">
-                  Close
-                </Button>
-              </DialogActions>
-            </Dialog>
-            </div>
+          <div style={{ cursor: "pointer" }}>
+      <IconButton onClick={handleOpen}>
+        <Badge color="error" badgeContent={notifications.length} max={9}>
+          <NotificationsNoneOutlinedIcon fontSize="large" color="primary" />
+        </Badge>
+      </IconButton>
+      <Menu
+        anchorEl={anchorEl}
+        open={Boolean(anchorEl)}
+        onClose={handleClose}
+        anchorOrigin={{
+          vertical: "bottom",
+          horizontal: "center",
+        }}
+        transformOrigin={{
+          vertical: "top",
+          horizontal: "center",
+        }}
+        PaperProps={{
+          style: {
+            maxHeight: 400, // Increased height for more visible notifications
+            width: "320px",
+            borderRadius: "12px",
+            boxShadow: "0px 4px 12px rgba(0, 0, 0, 0.1)", // Modern shadow
+            padding: "8px",
+            backgroundColor: "#ffffff",
+          },
+        }}
+        sx={{
+          "& .MuiPaper-root::-webkit-scrollbar": {
+            width: "6px",
+          },
+          "& .MuiPaper-root::-webkit-scrollbar-thumb": {
+            backgroundColor: "#7e57c2", // Light purple thumb
+            borderRadius: "12px",
+          },
+          "& .MuiPaper-root::-webkit-scrollbar-track": {
+            backgroundColor: "#f0f0f0",
+            borderRadius: "12px",
+          },
+        }}
+      >
+        {notifications.length > 0 ? (
+          notifications.map((notification, index) => (
+            <Box
+              key={index}
+              display="flex"
+              alignItems="center"
+              justifyContent="space-between"
+              padding="12px 16px"
+              borderBottom="1px solid #f0f0f0"
+              sx={{
+                "&:hover": {
+                  backgroundColor: "#f9f9f9",
+                },
+                borderRadius: "8px",
+              }}
+            >
+              <Box display="flex" alignItems="center" gap="12px">
+                <Typography variant="body2" fontWeight="500" color="text.primary">
+                  {notification.title}
+                </Typography>
+              </Box>
+              <IconButton
+                size="small"
+                onClick={() => handleMarkAsRead(index)}
+                sx={{
+                  backgroundColor: "#f5f5f5",
+                  "&:hover": {
+                    backgroundColor: "#e0e0e0",
+                  },
+                }}
+              >
+                <CancelOutlinedIcon fontSize="small" />
+              </IconButton>
+            </Box>
+          ))
+        ) : (
+          <Box display="flex" justifyContent="center" alignItems="center" padding="16px">
+            <Typography variant="body2" color="text.secondary">
+              No notifications
+            </Typography>
+          </Box>
+        )}
+      </Menu>
+    </div>
             <FormControl sx={{ m: 1, width: 250, marginRight: 8, marginLeft: 8 }}>
               <InputLabel id="status-label">Status</InputLabel>
               <Select
@@ -335,6 +428,7 @@ export const MainLayout = ({ children }: { children: React.ReactNode }) => {
           {['Home', 'Orders','Menu', 'Addons', 'Categories'].map((text, index) => (
             <ListItem key={text} disablePadding sx={{ display: 'block' }}>
               <ListItemButton
+                onClick={text !== "Home" ? () => router.push("/" + text.toLowerCase()) : () => router.push("/")}
                 sx={[
                   {
                     minHeight: 48,

@@ -28,10 +28,10 @@ const preparedIconPath = "/prepared.svg";
 
 interface Order {
   customer: string;
-  tableNo: number;
+  tableNo: string;
   assignee: string;
   orderTime: string;
-  status: "assigned" | "in_progress" | "completed";
+  status: string;
 }
 
 interface Todo {
@@ -67,7 +67,7 @@ const DashboardPage: React.FC = () => {
   };
 
   // Use Image component for status icons
-  const getStatusIcon = (status: "assigned" | "in_progress" | "completed") => {
+  const getStatusIcon = (status: string) => {
     switch (status) {
       case "assigned":
         return (
