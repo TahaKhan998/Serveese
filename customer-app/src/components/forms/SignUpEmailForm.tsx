@@ -1,6 +1,8 @@
 "use client";
 
-import React, { useState, ChangeEvent, FormEvent } from 'react';
+import React, { useState, ChangeEvent, FormEvent, useTransition } from 'react';
+import { createUserWithEmailAndPassword } from 'firebase/auth';
+import { auth } from '@/app/firebase/config';
 import {
   Box,
   Button,
@@ -8,6 +10,7 @@ import {
   TextField,
   Typography,
   Alert,
+  CircularProgress,
 } from '@mui/material';
 
 interface FormData {
@@ -19,13 +22,14 @@ const SignUpEmailForm: React.FC = () => {
   const [formData, setFormData] = useState<FormData>({ email: '', password: '' });
   const [error, setError] = useState<string>('');
   const [success, setSuccess] = useState<boolean>(false);
+  const [isPending, startTransition] = useTransition(); // Added useTransition for managing transitions
 
   const handleInputChange = (e: ChangeEvent<HTMLInputElement>): void => {
     const { name, value } = e.target;
     setFormData({ ...formData, [name]: value });
   };
 
-  const handleSubmit = (e: FormEvent): void => {
+  const handleSignUp = (e: FormEvent): void => {
     e.preventDefault();
     const { email, password } = formData;
 
@@ -34,27 +38,34 @@ const SignUpEmailForm: React.FC = () => {
       return;
     }
 
-    // Simulate an API call
-    setTimeout(() => {
-      setError('');
-      setSuccess(true);
-    }, 1000);
+    startTransition(async () => {
+      try {
+        await createUserWithEmailAndPassword(auth, email, password);
+        setError('');
+        setSuccess(true);
+        setFormData({ email: '', password: '' }); 
+      } catch (err: any) {
+        setError(err.message || 'Signup failed');
+        setSuccess(false);
+      }
+    });
   };
 
   return (
     <Container maxWidth="sm">
       <Box
-        sx={{
-          marginTop: 8,
-          display: 'flex',
-          flexDirection: 'column',
-          alignItems: 'center',
-        }}
+        display="flex"
+        flexDirection="column"
+        alignItems="center"
+        p={2}
+        width="100%"
+        maxWidth="400px"
+        mx="auto"
       >
         <Typography component="h1" variant="h5">
           Sign Up
         </Typography>
-        <Box component="form" onSubmit={handleSubmit} sx={{ mt: 3, width: '100%' }}>
+        <Box component="form" onSubmit={handleSignUp} mt={3} width="100%">
           {error && <Alert severity="error" sx={{ mb: 2 }}>{error}</Alert>}
           {success && <Alert severity="success" sx={{ mb: 2 }}>Signup successful!</Alert>}
           <TextField
@@ -77,15 +88,18 @@ const SignUpEmailForm: React.FC = () => {
             value={formData.password}
             onChange={handleInputChange}
           />
-          <Button
-            type="submit"
-            fullWidth
-            variant="contained"
-            sx={{ mt: 2 }}
-          >
-            Sign Up
-          </Button>
+          <Box sx={{ position: 'relative', width: '100%', mt: 2}}>
+            <Button
+              type="submit"
+              fullWidth
+              variant="contained"
+              disabled={isPending}
+            >
+              {isPending ? 'Signing Up...' : 'Sign Up'}
+            </Button>                    
+          </Box>        
         </Box>
+        {isPending && <CircularProgress sx={{ mt: '5px' }}/>}  
       </Box>
     </Container>
   );
