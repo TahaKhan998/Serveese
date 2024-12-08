@@ -20,7 +20,9 @@ import {
   TextField,
   Snackbar,
   Alert,
-  Select
+  Select,
+  FormControlLabel,
+  Checkbox
 } from "@mui/material";
 import { MenuItem as DropDownItem } from "@mui/material";
 
@@ -252,7 +254,7 @@ const MenuPage: React.FC = () => {
     setErrors({ name: "", price: "", category: "", general: "" });
     setIsEdit(!!item);
     setEditIndex(index ?? null);
-    setDialogData(item || {});
+    setDialogData(item || { isAvailable: true });
     setDialogOpen(true);
   };
 
@@ -289,7 +291,8 @@ const MenuPage: React.FC = () => {
           selectedMenuItem.price !== dialogData.price ||
           selectedMenuItem.calories !== dialogData.calories ||
           selectedMenuItem.description !== dialogData.description ||
-          selectedMenuItem.customizationIds !== dialogData.customizationIds
+          selectedMenuItem.customizationIds !== dialogData.customizationIds ||
+          selectedMenuItem.isAvailable !== dialogData.isAvailable
 
         if (hasMenuItemChanged) {
           try {
@@ -303,6 +306,7 @@ const MenuPage: React.FC = () => {
               calories: dialogData.calories || 0,
               description: dialogData.description || "",
               customizationIds: dialogData.customizationIds || [],
+              isAvailable: dialogData.isAvailable,
               dateAdded: Timestamp.now(),
             });
 
@@ -340,6 +344,7 @@ const MenuPage: React.FC = () => {
             calories: dialogData.calories || 0,
             description: dialogData.description || "",
             customizationIds: dialogData.customizationIds || [],
+            isAvailable: dialogData.isAvailable,
             addedBy: authEmployee.employeeID,
             dateAdded: Timestamp.now(),
           } as MenuItem;
@@ -383,13 +388,24 @@ const MenuPage: React.FC = () => {
     setDeleteIndex(null);
   };
 
-  const handleDeleteConfirm = () => {
+  const handleDeleteConfirm = async () => {
     if (deleteIndex !== null) {
-      const updatedItems = menuItems.filter((_, i) => i !== deleteIndex);
-      setMenuItems(updatedItems);
-      setSnackbarMessage("Item deleted successfully!");
-      setSnackbarSeverity("error");
-      setPageCount(Math.ceil(updatedItems.length / itemsPerPage));
+      const selectedMenuItem = menuItems[deleteIndex];
+      try {
+        const categoryRef = doc(db, `restaurant/${restaurantId}/menuItems/${selectedMenuItem.id}`);
+        await deleteDoc(categoryRef);
+
+        const updatedMenuItems = menuItems.filter((_, i) => i !== deleteIndex);
+        setMenuItems(updatedMenuItems);
+        setSnackbarMessage("Item deleted successfully!");
+        setSnackbarSeverity("success");
+        setPageCount(Math.ceil(updatedMenuItems.length / itemsPerPage));
+      } catch (error) {
+        console.error("Failed to delete category:", error);
+        setSnackbarMessage("Failed to delete category.");
+        setSnackbarSeverity("error");
+      }
+
       setSnackbarOpen(true);
     }
     handleDeleteClose();
@@ -603,6 +619,20 @@ const MenuPage: React.FC = () => {
         <DialogTitle>{isEdit ? "Edit Item" : "Add New Item"}</DialogTitle>
         <DialogContent>
           {errors.general && <p className="text-red-500 text-sm mb-4">{errors.general}</p>}
+          <FormControlLabel
+            control={
+              <Checkbox
+                checked={dialogData.isAvailable || false}
+                onChange={(e) =>
+                  setDialogData((prev) => ({
+                    ...prev,
+                    isAvailable: e.target.checked,
+                  }))
+                }
+              />
+            }
+            label="Is Available"
+          />
           <TextField
             fullWidth
             label="Name"

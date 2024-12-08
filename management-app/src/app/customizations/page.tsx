@@ -417,10 +417,7 @@ const CustomizationsPage: React.FC = () => {
                             Details
                           </Typography>
                           <Typography variant="body2">
-                            <strong>Calories:</strong> {item.calories} kcal
-                          </Typography>
-                          <Typography variant="body2">
-                            <strong>Description:</strong> {item.description}
+                            <strong>Options:</strong> {item.description}
                           </Typography>
                           <Typography variant="body2">
                             <strong>
