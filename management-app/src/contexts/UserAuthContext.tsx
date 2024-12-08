@@ -47,7 +47,7 @@ export function UserAuthContextProvider({ children }: UserAuthContextProviderPro
 
   const logIn = async (employeeID: string, password: string) => {
     try {
-      await setPersistence(auth, browserLocalPersistence);
+      // await setPersistence(auth, browserLocalPersistence);
 
       const employeeRef = collection(db, 'employee');
       const q = query(employeeRef, where('employeeID', '==', employeeID));

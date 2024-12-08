@@ -1,5 +1,6 @@
 "use client";
-import React, { useState, useEffect } from "react";
+import React, { useState } from "react";
+import { Category } from "../../types/common"
 import {
   Box,
   Table,
@@ -9,8 +10,6 @@ import {
   TableHead,
   TableRow,
   Paper,
-  Collapse,
-  Typography,
   Button,
   Pagination,
   Dialog,
@@ -21,20 +20,15 @@ import {
   Snackbar,
   Alert,
 } from "@mui/material";
-import AttachFileIcon from "@mui/icons-material/AttachFile";
 import EditNoteIcon from '@mui/icons-material/EditNote';
-import { categoryDummyItems } from "../data";
+import { useUserAuth } from "@/contexts/UserAuthContext";
+import { db } from "@/app/firebase/config"
+import { collection, deleteDoc, doc, getDocs, setDoc, Timestamp, updateDoc } from "firebase/firestore";
 
-type CategoryType = {
-  categoryName: string;
-  image: string | File | null;
-  menuItemsCount: number;
-  lastUpdate: string;
-};
+type CategoryType = Category & { itemCount: number }
 
 const CategoryPage: React.FC = () => {
-  const [categories, setCategories] = useState<CategoryType[]>(categoryDummyItems);
-  const [openRow, setOpenRow] = useState<number | null>(0);
+  const [categories, setCategories] = useState<CategoryType[]>([]);
   const [page, setPage] = useState<number>(1);
   const itemsPerPage = 4;
   const [pageCount, setPageCount] = useState<number>(Math.ceil(categories.length / itemsPerPage));
@@ -47,8 +41,63 @@ const CategoryPage: React.FC = () => {
   const [snackbarOpen, setSnackbarOpen] = useState<boolean>(false);
   const [snackbarMessage, setSnackbarMessage] = useState<string>("");
   const [snackbarSeverity, setSnackbarSeverity] = useState<"success" | "error">("success");
+  const [errors, setErrors] = useState({
+    name: "",
+    general: "",
+  });
+  const { authEmployee } = useUserAuth();
+  const restaurantId = authEmployee?.restaurantId;
+
+
+  React.useEffect(() => {
+    fetchCategories();
+  }, [])
+
+  const fetchCategories = async () => {
+    if (!restaurantId) {
+      throw new Error('Restaurant ID is undefined');
+    }
+    try {
+      const categoryRef = collection(db, `restaurant/${restaurantId}/foodCategories`);
+      const categorySnapshot = await getDocs(categoryRef)
+
+      const fetchedCategories: CategoryType[] = categorySnapshot.docs.map(doc => {
+        const data = doc.data() as Category;
+        return {
+          ...data,
+          id: doc.id,
+          itemCount: 0,
+          dateAdded: data.dateAdded instanceof Timestamp ? data.dateAdded.toDate() : data.dateAdded,
+        };
+      });
+
+      const menuItemsRef = collection(db, `restaurant/${restaurantId}/menuItems`);
+      const menuItemsSnapshot = await getDocs(menuItemsRef);
+      const categoryCounts = new Map<string, number>();
+      menuItemsSnapshot.docs.forEach((doc) => {
+        const menuItem = doc.data();
+        const categoryId = menuItem.categoryId;
+
+        if (categoryId) {
+          categoryCounts.set(categoryId, (categoryCounts.get(categoryId) || 0) + 1);
+        }
+      });
+
+      const categoriesWithCounts = fetchedCategories.map(category => ({
+        ...category,
+        itemCount: categoryCounts.get(category.id) || 0,
+      }));
+
+      setCategories(categoriesWithCounts);
+
+    } catch (error) {
+      console.error(error);
+    }
+  }
+
 
   const handleDialogOpen = (item?: CategoryType, index?: number) => {
+    setErrors({ name: "", general: "" });
     setIsEdit(!!item);
     setEditIndex(index ?? null);
     setDialogData(item || {});
@@ -60,43 +109,80 @@ const CategoryPage: React.FC = () => {
     setDialogData({});
   };
 
-  const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (file) {
-      setDialogData((prevData) => ({
-        ...prevData,
-        image: file,
-      }));
-    }
-  };
 
-  const handleImageUrlChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    setDialogData((prevData) => ({
-      ...prevData,
-      image: e.target.value,
-    }));
-  };
-
-  const handleDialogSave = () => {
-    if (isEdit && editIndex !== null) {
-      const updatedCategories = categories.map((item, i) =>
-        i === editIndex ? { ...item, ...dialogData, lastUpdate: new Date().toISOString() } : item
-      );
-      setCategories(updatedCategories);
-      setSnackbarMessage("Category updated successfully!");
-    } else {
-      const newCategory = {
-        ...dialogData,
-        menuItemsCount: 0,
-        lastUpdate: new Date().toISOString(),
-      } as CategoryType;
-      setCategories((prev) => [...prev, newCategory]);
-      setSnackbarMessage("Category added successfully!");
-      setPageCount(Math.ceil((categories.length + 1) / itemsPerPage));
+  const handleDialogSave = async (e: React.MouseEvent<HTMLButtonElement>) => {
+    e.preventDefault();
+    setErrors({ name: "", general: "" });
+    if (!restaurantId || !authEmployee?.employeeID) {
+      console.error("Restaurant ID or employee ID is missing.");
+      return;
     }
-    setSnackbarSeverity("success");
-    setSnackbarOpen(true);
-    handleDialogClose();
+    let hasErrors = false
+    if (!dialogData.name) {
+      setErrors((prev) => ({ ...prev, name: "This field cannot be empty." }))
+      hasErrors = true;
+    }
+    if (!hasErrors) {
+      if (isEdit && editIndex !== null) {
+        const selectedCategory = categories[editIndex];
+        const updatedName = dialogData.name;
+
+        if (selectedCategory.name !== updatedName) {
+          try {
+            const categoryRef = doc(db, `restaurant/${restaurantId}/foodCategories/${selectedCategory.id}`);
+            await updateDoc(categoryRef, {
+              name: updatedName,
+              dateAdded: Timestamp.now(),
+            });
+
+            const updatedCategories = categories.map((item, i) =>
+              i === editIndex ? { ...item, ...dialogData, dateAdded: Timestamp.now().toDate() } : item
+            );
+            setCategories(updatedCategories);
+            setSnackbarMessage("Category updated successfully");
+          } catch (error) {
+            if (error instanceof Error) {
+              setErrors((prev) => ({ ...prev, general: error.message }));
+            } else {
+              setErrors((prev) => ({ ...prev, general: "Unexpected error." }));
+            }
+            setSnackbarMessage("Failed to update category.");
+            setSnackbarSeverity("error");
+            setSnackbarOpen(true);
+            return;
+          }
+        }
+      } else if (!isEdit) {
+        try {
+          const newCategoryRef = doc(collection(db, `restaurant/${restaurantId}/foodCategories`));
+          const newCategory = {
+            id: newCategoryRef.id,
+            name: dialogData.name,
+            addedBy: authEmployee.employeeID,
+            dateAdded: Timestamp.now(),
+          } as Category;
+          await setDoc(newCategoryRef, newCategory);
+          setCategories((prev) => [...prev, { ...newCategory, dateAdded: (newCategory.dateAdded as Timestamp).toDate(), itemCount: 0 }]);
+          setSnackbarMessage("Category added successfully!");
+        } catch (error) {
+          if (error instanceof Error) {
+            setErrors((prev) => ({ ...prev, general: error.message }));
+          } else {
+            setErrors((prev) => ({ ...prev, general: "Unexpected error." }));
+          }
+          setSnackbarMessage("Failed to add new category.");
+          setSnackbarSeverity("error");
+          setSnackbarOpen(true);
+          return;
+        }
+
+        setPageCount(Math.ceil((categories.length + 1) / itemsPerPage));
+      }
+
+      setSnackbarSeverity("success");
+      setSnackbarOpen(true);
+      handleDialogClose();
+    }
   };
 
   const handleDeleteOpen = (index: number) => {
@@ -109,39 +195,37 @@ const CategoryPage: React.FC = () => {
     setDeleteIndex(null);
   };
 
-  const handleDeleteConfirm = () => {
+  const handleDeleteConfirm = async () => {
     if (deleteIndex !== null) {
-      const updatedCategories = categories.filter((_, i) => i !== deleteIndex);
-      setCategories(updatedCategories);
-      setSnackbarMessage("Category deleted successfully!");
-      setSnackbarSeverity("error");
-      setPageCount(Math.ceil(updatedCategories.length / itemsPerPage));
+      const selectedCategory = categories[deleteIndex];
+      try {
+        const categoryRef = doc(db, `restaurant/${restaurantId}/foodCategories/${selectedCategory.id}`);
+        await deleteDoc(categoryRef);
+
+        const updatedCategories = categories.filter((_, i) => i !== deleteIndex);
+        setCategories(updatedCategories);
+        setSnackbarMessage("Category deleted successfully!");
+        setSnackbarSeverity("success");
+        setPageCount(Math.ceil(updatedCategories.length / itemsPerPage));
+      } catch (error) {
+        console.error("Failed to delete category:", error);
+        setSnackbarMessage("Failed to delete category.");
+        setSnackbarSeverity("error");
+      }
+
       setSnackbarOpen(true);
     }
     handleDeleteClose();
   };
 
-  const toggleRow = (index: number) => {
-    setOpenRow((prev) => (prev === index ? null : index));
-  };
-
-  const handlePageChange = (event: React.ChangeEvent<unknown>, value: number) => {
+  const handlePageChange = (e: React.ChangeEvent<unknown>, value: number) => {
     setPage(value);
-    setOpenRow(null);
   };
 
   const handleSnackbarClose = () => {
     setSnackbarOpen(false);
   };
 
-  const getImageSrc = (image: string | File | null): string => {
-    if (typeof image === "string") {
-      return image;
-    } else if (image instanceof File) {
-      return URL.createObjectURL(image);
-    }
-    return "";
-  };
 
   const paginatedItems = categories.slice(
     (page - 1) * itemsPerPage,
@@ -193,24 +277,20 @@ const CategoryPage: React.FC = () => {
           <Table>
             <TableHead>
               <TableRow>
-                <TableCell sx={{ fontWeight: "bold", fontSize: "1.3rem" }}>Image</TableCell>
                 <TableCell sx={{ fontWeight: "bold", fontSize: "1.3rem", textAlign: "center" }}>Category Name</TableCell>
-                <TableCell sx={{ fontWeight: "bold", fontSize: "1.3rem", textAlign: "center" }}>Items Count</TableCell>
+                <TableCell sx={{ fontWeight: "bold", fontSize: "1.3rem", textAlign: "center" }}>Menu Items Count</TableCell>
+                <TableCell sx={{ fontWeight: "bold", fontSize: "1.3rem", textAlign: "center" }}>Created By</TableCell>
+                <TableCell sx={{ fontWeight: "bold", fontSize: "1.3rem", textAlign: "center" }}>Last Updated</TableCell>
               </TableRow>
             </TableHead>
             <TableBody>
               {paginatedItems.map((item, index) => (
                 <React.Fragment key={index}>
-                  <TableRow onClick={() => toggleRow(index)} style={{ cursor: "pointer" }}>
-                    <TableCell sx={{ textAlign: "center" }}>
-                      <img
-                        src={getImageSrc(item.image)}
-                        alt={item.categoryName}
-                        style={{ width: "90px", height: "90px", borderRadius: "50%" }}
-                      />
-                    </TableCell>
-                    <TableCell sx={{ fontSize: "1.1rem", textAlign: "center" }}>{item.categoryName}</TableCell>
-                    <TableCell sx={{ fontSize: "1.1rem", textAlign: "center" }}>{item.menuItemsCount}</TableCell>
+                  <TableRow style={{ cursor: "pointer" }}>
+                    <TableCell sx={{ fontSize: "1.1rem", textAlign: "center" }}>{item.name}</TableCell>
+                    <TableCell sx={{ fontSize: "1.1rem", textAlign: "center" }}>{item.itemCount}</TableCell>
+                    <TableCell sx={{ fontSize: "1.1rem", textAlign: "center" }}>{item.addedBy}</TableCell>
+                    <TableCell sx={{ fontSize: "1.1rem", textAlign: "center" }}>{(item.dateAdded).toLocaleString()}</TableCell>
                     <TableCell sx={{ textAlign: "center" }}>
                       <Button
                         variant="contained"
@@ -241,20 +321,6 @@ const CategoryPage: React.FC = () => {
                       >
                         Delete
                       </Button>
-                    </TableCell>
-                  </TableRow>
-                  <TableRow>
-                    <TableCell style={{ paddingBottom: 0, paddingTop: 0, borderBottom: 0 }} colSpan={3}>
-                      <Collapse in={openRow === index} timeout="auto" unmountOnExit>
-                        <Box sx={{ margin: 1 }}>
-                          <Typography variant="body2">
-                            <strong>Menu Items Count:</strong> {item.menuItemsCount}
-                          </Typography>
-                          <Typography variant="body2">
-                            <strong>Last Update:</strong> {new Date(item.lastUpdate).toLocaleString()}
-                          </Typography>
-                        </Box>
-                      </Collapse>
                     </TableCell>
                   </TableRow>
                 </React.Fragment>
@@ -303,52 +369,22 @@ const CategoryPage: React.FC = () => {
       <Dialog open={dialogOpen} onClose={handleDialogClose}>
         <DialogTitle>{isEdit ? "Edit Category" : "Add New Category"}</DialogTitle>
         <DialogContent>
+          {errors.general && <p className="text-red-500 text-sm mb-4">{errors.general}</p>}
           <TextField
             fullWidth
             label="Category Name"
-            value={dialogData.categoryName || ""}
-            onChange={(e) =>
+            value={dialogData.name || ""}
+            onChange={(e) => {
+              setErrors({ name: "", general: "" })
               setDialogData((prevData) => ({
                 ...prevData,
-                categoryName: e.target.value,
+                name: e.target.value,
               }))
+            }
             }
             sx={{ marginBottom: 2, marginTop: 1 }}
           />
-          <TextField
-            fullWidth
-            label="Image URL"
-            value={typeof dialogData.image === "string" ? dialogData.image : ""}
-            onChange={handleImageUrlChange}
-            sx={{ marginBottom: 2 }}
-          />
-          <input
-            accept="image/*"
-            style={{ display: "none" }}
-            id="image-upload"
-            type="file"
-            onChange={handleFileChange}
-          />
-          <label htmlFor="image-upload">
-            <Button
-              variant="contained"
-              color="primary"
-              component="span"
-              startIcon={<AttachFileIcon />}
-              sx={{ marginBottom: 2 }}
-            >
-              Upload Image
-            </Button>
-          </label>
-          {dialogData.image && typeof dialogData.image !== "string" && (
-            <TextField
-              fullWidth
-              label="Image File Name"
-              value={dialogData.image.name}
-              InputProps={{ readOnly: true }}
-              sx={{ marginBottom: 2 }}
-            />
-          )}
+          {errors.name && <p className="text-red-500 text-sm mb-4">{errors.name}</p>}
         </DialogContent>
         <DialogActions>
           <Button onClick={handleDialogClose}>Cancel</Button>

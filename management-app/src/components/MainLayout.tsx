@@ -38,7 +38,7 @@ import CancelOutlinedIcon from '@mui/icons-material/CancelOutlined';
 
 
 
-const drawerWidth = 240;
+const drawerWidth = 270;
 
 
 const icons = [
@@ -188,7 +188,7 @@ export const MainLayout = ({ children }: { children: React.ReactNode }) => {
     "/": "Dashboard",
     "/menu": "Menu",
     "/orders": "Orders",
-    "/addons": "Add-ons",
+    "/customizations": "Add-ons",
     "/categories": "Categories",
     "/analytics": "Analytics",
     "/settings": "Settings",
@@ -210,7 +210,7 @@ export const MainLayout = ({ children }: { children: React.ReactNode }) => {
     setNotifications((prev) => prev.filter((_, i) => i !== index));
   };
 
-  
+
 
   const handleLogout = async () => {
     try {
@@ -220,7 +220,7 @@ export const MainLayout = ({ children }: { children: React.ReactNode }) => {
       console.error("Failed to log out:", error);
     }
   };
-  
+
   const handleDrawerOpen = () => {
     setOpen(true);
   };
@@ -228,7 +228,7 @@ export const MainLayout = ({ children }: { children: React.ReactNode }) => {
   const handleDrawerClose = () => {
     setOpen(false);
   };
- 
+
   const handleChange = (event: SelectChangeEvent<string>) => {
     setPersonStatus(event.target.value);
   };
@@ -238,129 +238,129 @@ export const MainLayout = ({ children }: { children: React.ReactNode }) => {
       <CssBaseline />
       <AppBar position="fixed" open={open}>
         <Toolbar sx={{ display: 'flex', justifyContent: 'space-between' }}>
-          <div style={{display: 'flex', flexDirection: 'row', justifyContent: 'space-evenly'}}>
+          <div style={{ display: 'flex', flexDirection: 'row', justifyContent: 'space-evenly' }}>
             <IconButton
-                color="inherit"
-                aria-label="open drawer"
-                onClick={handleDrawerOpen}
-                edge="start"
-                sx={[
-                  {
-                    marginRight: 5,
-                    width: 70
-                  },
-                  open ?  {display: 'none'} : {display: 'flex'}
-                ]}
-              >
-                <MenuIcon />
-                
+              color="inherit"
+              aria-label="open drawer"
+              onClick={handleDrawerOpen}
+              edge="start"
+              sx={[
+                {
+                  marginRight: 5,
+                  width: 70
+                },
+                open ? { display: 'none' } : { display: 'flex' }
+              ]}
+            >
+              <MenuIcon />
+
             </IconButton>
             <IconButton
-                color="inherit"
-                aria-label="open drawer"
-                onClick={handleDrawerClose}
-                edge="start"
-                sx={[
-                  {
-                    marginRight: 5,
-                    width: 70
-                  },
-                  !open ?  {display: 'none'} : {display: 'flex'}
-                ]}
-              >
-                <ChevronLeftIcon />
-              </IconButton>
+              color="inherit"
+              aria-label="open drawer"
+              onClick={handleDrawerClose}
+              edge="start"
+              sx={[
+                {
+                  marginRight: 5,
+                  width: 70
+                },
+                !open ? { display: 'none' } : { display: 'flex' }
+              ]}
+            >
+              <ChevronLeftIcon />
+            </IconButton>
             <Typography className='text-purple-800' variant="h2" component="div">
               {pageTitle}
             </Typography>
           </div>
           <div style={{ display: 'flex', alignItems: 'center' }}>
-          <div style={{ cursor: "pointer" }}>
-      <IconButton onClick={handleOpen}>
-        <Badge color="error" badgeContent={notifications.length} max={9}>
-          <NotificationsNoneOutlinedIcon fontSize="large" color="primary" />
-        </Badge>
-      </IconButton>
-      <Menu
-        anchorEl={anchorEl}
-        open={Boolean(anchorEl)}
-        onClose={handleClose}
-        anchorOrigin={{
-          vertical: "bottom",
-          horizontal: "center",
-        }}
-        transformOrigin={{
-          vertical: "top",
-          horizontal: "center",
-        }}
-        PaperProps={{
-          style: {
-            maxHeight: 400, // Increased height for more visible notifications
-            width: "320px",
-            borderRadius: "12px",
-            boxShadow: "0px 4px 12px rgba(0, 0, 0, 0.1)", // Modern shadow
-            padding: "8px",
-            backgroundColor: "#ffffff",
-          },
-        }}
-        sx={{
-          "& .MuiPaper-root::-webkit-scrollbar": {
-            width: "6px",
-          },
-          "& .MuiPaper-root::-webkit-scrollbar-thumb": {
-            backgroundColor: "#7e57c2", // Light purple thumb
-            borderRadius: "12px",
-          },
-          "& .MuiPaper-root::-webkit-scrollbar-track": {
-            backgroundColor: "#f0f0f0",
-            borderRadius: "12px",
-          },
-        }}
-      >
-        {notifications.length > 0 ? (
-          notifications.map((notification, index) => (
-            <Box
-              key={index}
-              display="flex"
-              alignItems="center"
-              justifyContent="space-between"
-              padding="12px 16px"
-              borderBottom="1px solid #f0f0f0"
-              sx={{
-                "&:hover": {
-                  backgroundColor: "#f9f9f9",
-                },
-                borderRadius: "8px",
-              }}
-            >
-              <Box display="flex" alignItems="center" gap="12px">
-                <Typography variant="body2" fontWeight="500" color="text.primary">
-                  {notification.title}
-                </Typography>
-              </Box>
-              <IconButton
-                size="small"
-                onClick={() => handleMarkAsRead(index)}
+            <div style={{ cursor: "pointer" }}>
+              <IconButton onClick={handleOpen}>
+                <Badge color="error" badgeContent={notifications.length} max={9}>
+                  <NotificationsNoneOutlinedIcon fontSize="large" color="primary" />
+                </Badge>
+              </IconButton>
+              <Menu
+                anchorEl={anchorEl}
+                open={Boolean(anchorEl)}
+                onClose={handleClose}
+                anchorOrigin={{
+                  vertical: "bottom",
+                  horizontal: "center",
+                }}
+                transformOrigin={{
+                  vertical: "top",
+                  horizontal: "center",
+                }}
+                PaperProps={{
+                  style: {
+                    maxHeight: 400, // Increased height for more visible notifications
+                    width: "320px",
+                    borderRadius: "12px",
+                    boxShadow: "0px 4px 12px rgba(0, 0, 0, 0.1)", // Modern shadow
+                    padding: "8px",
+                    backgroundColor: "#ffffff",
+                  },
+                }}
                 sx={{
-                  backgroundColor: "#f5f5f5",
-                  "&:hover": {
-                    backgroundColor: "#e0e0e0",
+                  "& .MuiPaper-root::-webkit-scrollbar": {
+                    width: "6px",
+                  },
+                  "& .MuiPaper-root::-webkit-scrollbar-thumb": {
+                    backgroundColor: "#7e57c2", // Light purple thumb
+                    borderRadius: "12px",
+                  },
+                  "& .MuiPaper-root::-webkit-scrollbar-track": {
+                    backgroundColor: "#f0f0f0",
+                    borderRadius: "12px",
                   },
                 }}
               >
-                <CancelOutlinedIcon fontSize="small" />
-              </IconButton>
-            </Box>
-          ))
-        ) : (
-          <Box display="flex" justifyContent="center" alignItems="center" padding="16px">
-            <Typography variant="body2" color="text.secondary">
-              No notifications
-            </Typography>
-          </Box>
-        )}
-      </Menu>
-    </div>
+                {notifications.length > 0 ? (
+                  notifications.map((notification, index) => (
+                    <Box
+                      key={index}
+                      display="flex"
+                      alignItems="center"
+                      justifyContent="space-between"
+                      padding="12px 16px"
+                      borderBottom="1px solid #f0f0f0"
+                      sx={{
+                        "&:hover": {
+                          backgroundColor: "#f9f9f9",
+                        },
+                        borderRadius: "8px",
+                      }}
+                    >
+                      <Box display="flex" alignItems="center" gap="12px">
+                        <Typography variant="body2" fontWeight="500" color="text.primary">
+                          {notification.title}
+                        </Typography>
+                      </Box>
+                      <IconButton
+                        size="small"
+                        onClick={() => handleMarkAsRead(index)}
+                        sx={{
+                          backgroundColor: "#f5f5f5",
+                          "&:hover": {
+                            backgroundColor: "#e0e0e0",
+                          },
+                        }}
+                      >
+                        <CancelOutlinedIcon fontSize="small" />
+                      </IconButton>
+                    </Box>
+                  ))
+                ) : (
+                  <Box display="flex" justifyContent="center" alignItems="center" padding="16px">
+                    <Typography variant="body2" color="text.secondary">
+                      No notifications
+                    </Typography>
+                  </Box>
+                )}
+              </Menu>
+            </div>
             <FormControl sx={{ m: 1, width: 250, marginRight: 8, marginLeft: 8 }}>
               <InputLabel id="status-label">Status</InputLabel>
               <Select
@@ -368,7 +368,7 @@ export const MainLayout = ({ children }: { children: React.ReactNode }) => {
                 id="status"
                 value={personStatus}
                 onChange={handleChange}
-                input={<OutlinedInput label="Status"/>}
+                input={<OutlinedInput label="Status" />}
               >
                 {status.map((stat) => (
                   <MenuItem
@@ -397,142 +397,142 @@ export const MainLayout = ({ children }: { children: React.ReactNode }) => {
         </Toolbar>
       </AppBar>
       <Drawer variant="permanent" open={open}>
-        <DrawerHeader sx={{justifyContent: 'center', alignItems: open ? 'center' : 'end', height: '14%'}}>
-        {!open ? (
-          <img 
-            src="../logo_vertical_transparent.png"
-            alt="Logo"
-            style={{
-              height: 'auto', 
-              transition: 'none',
-              transform: 'none',
-              marginBottom: 20
-            }}
-          />
-        ) : (
-          <img 
-            src="../logo_horizontal_transparent.png"
-            alt="Logo"
-            style={{
-              width: '100%', 
-              height: 'auto', 
-              transition: 'none',
-              transform: 'none'
-            }}
-          />
-        )}
+        <DrawerHeader sx={{ justifyContent: 'center', alignItems: open ? 'center' : 'end', height: '14%' }}>
+          {!open ? (
+            <img
+              src="../logo_vertical_transparent.png"
+              alt="Logo"
+              style={{
+                height: 'auto',
+                transition: 'none',
+                transform: 'none',
+                marginBottom: 20
+              }}
+            />
+          ) : (
+            <img
+              src="../logo_horizontal_transparent.png"
+              alt="Logo"
+              style={{
+                width: '100%',
+                height: 'auto',
+                transition: 'none',
+                transform: 'none'
+              }}
+            />
+          )}
         </DrawerHeader>
         <Divider />
         <Box sx={{ display: 'flex', flexDirection: 'column', height: '80%', justifyContent: 'space-between' }}>
-        <List>
-          {['Home', 'Orders','Menu', 'Addons', 'Categories'].map((text, index) => (
-            <ListItem key={text} disablePadding sx={{ display: 'block' }}>
-              <ListItemButton
-                onClick={text !== "Home" ? () => router.push("/" + text.toLowerCase()) : () => router.push("/")}
-                sx={[
-                  {
-                    minHeight: 48,
-                    px: 2.5,
-                  },
-                  open
-                    ? {
-                        justifyContent: 'initial',
-                      }
-                    : {
-                        justifyContent: 'center',
-                      },
-                ]}
-              >
-                <ListItemIcon
+          <List>
+            {['Home', 'Orders', 'Menu', 'Customizations', 'Categories'].map((text, index) => (
+              <ListItem key={text} disablePadding sx={{ display: 'block' }}>
+                <ListItemButton
+                  onClick={text !== "Home" ? () => router.push("/" + text.toLowerCase()) : () => router.push("/")}
                   sx={[
                     {
-                      minWidth: 0,
-                      justifyContent: 'center',
+                      minHeight: 48,
+                      px: 2.5,
                     },
                     open
                       ? {
-                          mr: 3,
-                        }
-                      : {
-                          mr: 'auto',
-                        },
-                  ]}
-                >
-                  {icons[index]}
-                </ListItemIcon>
-                <ListItemText 
-                  primaryTypographyProps={{fontSize: '24px'}} 
-                  primary={text}
-                  sx={[
-                    open
-                      ? {
-                          opacity: 1,
-                        }
-                      : {
-                          opacity: 0,
-                        },
-                  ]}
-                />
-              </ListItemButton>
-            </ListItem>
-          ))}
-        </List>
-        <List> 
-          {['Analytics', 'Settings', 'Logout'].map((text, index) => (
-            <ListItem key={text} disablePadding sx={{ display: 'block' }}>
-              <ListItemButton
-                sx={[
-                  {
-                    minHeight: 48,
-                    px: 2.5,
-                  },
-                  open
-                    ? {
                         justifyContent: 'initial',
                       }
-                    : {
+                      : {
                         justifyContent: 'center',
                       },
-                ]}
-                onClick={text === "Logout" ? handleLogout : undefined}
-              >
-                <ListItemIcon
+                  ]}
+                >
+                  <ListItemIcon
+                    sx={[
+                      {
+                        minWidth: 0,
+                        justifyContent: 'center',
+                      },
+                      open
+                        ? {
+                          mr: 3,
+                        }
+                        : {
+                          mr: 'auto',
+                        },
+                    ]}
+                  >
+                    {icons[index]}
+                  </ListItemIcon>
+                  <ListItemText
+                    primaryTypographyProps={{ fontSize: '24px' }}
+                    primary={text}
+                    sx={[
+                      open
+                        ? {
+                          opacity: 1,
+                        }
+                        : {
+                          opacity: 0,
+                        },
+                    ]}
+                  />
+                </ListItemButton>
+              </ListItem>
+            ))}
+          </List>
+          <List>
+            {['Analytics', 'Settings', 'Logout'].map((text, index) => (
+              <ListItem key={text} disablePadding sx={{ display: 'block' }}>
+                <ListItemButton
                   sx={[
                     {
-                      minWidth: 0,
-                      justifyContent: 'center',
+                      minHeight: 48,
+                      px: 2.5,
                     },
                     open
                       ? {
+                        justifyContent: 'initial',
+                      }
+                      : {
+                        justifyContent: 'center',
+                      },
+                  ]}
+                  onClick={text === "Logout" ? handleLogout : undefined}
+                >
+                  <ListItemIcon
+                    sx={[
+                      {
+                        minWidth: 0,
+                        justifyContent: 'center',
+                      },
+                      open
+                        ? {
                           mr: 3,
                         }
-                      : {
+                        : {
                           mr: 'auto',
                         },
-                  ]}
-                >
-                  {icons2[index]}
-                </ListItemIcon>
-                <ListItemText
-                  primaryTypographyProps={{fontSize: '24px'}} 
-                  primary={text}
-                  sx={[
-                    open
-                      ? {
+                    ]}
+                  >
+                    {icons2[index]}
+                  </ListItemIcon>
+                  <ListItemText
+                    primaryTypographyProps={{ fontSize: '24px' }}
+                    primary={text}
+                    sx={[
+                      open
+                        ? {
                           opacity: 1,
                         }
-                      : {
+                        : {
                           opacity: 0,
                         },
-                  ]}
-                />
-              </ListItemButton>
-            </ListItem>
-          ))}
-        </List>
-      </Box>
+                    ]}
+                  />
+                </ListItemButton>
+              </ListItem>
+            ))}
+          </List>
+        </Box>
       </Drawer>
-      <Box component="main" className='mt-16' sx={{ flexGrow: 1, p: 3}}>
+      <Box component="main" className='mt-16' sx={{ flexGrow: 1, p: 3 }}>
         <DrawerHeader />
         {children}
       </Box>

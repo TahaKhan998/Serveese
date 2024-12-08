@@ -46,6 +46,10 @@ const DashboardPage: React.FC = () => {
   const pageCount = Math.ceil(orders.length / rowsPerPage);
   const { user, authEmployee } = useUserAuth();
 
+  React.useEffect(() => {
+    console.log("Auth context:", authEmployee)
+  }, [authEmployee])
+
   const handlePageChange = (
     event: React.ChangeEvent<unknown>,
     value: number
