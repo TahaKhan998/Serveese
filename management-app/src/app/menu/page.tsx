@@ -20,33 +20,36 @@ import {
   TextField,
   Snackbar,
   Alert,
+  Select
 } from "@mui/material";
+import { MenuItem as DropDownItem } from "@mui/material";
+
 import { menuDummyItems } from "../data";
 import EditNoteIcon from '@mui/icons-material/EditNote';
 import AttachFileIcon from "@mui/icons-material/AttachFile";
 import CheckCircleIcon from '@mui/icons-material/CheckCircle';
 import CancelIcon from '@mui/icons-material/Cancel';
+import { Category, Customization, CustomizationOption, MenuItem } from "@/types/common";
 
-type MenuItemType = {
-  image: string | File | null;
-  name: string;
-  price: number;
-  calories: number;
-  category: string;
-  description: string;
-  availability: boolean;
-  customizations: number;
-};
+import { collection, deleteDoc, doc, getDoc, getDocs, setDoc, Timestamp, updateDoc } from "firebase/firestore";
+import { useUserAuth } from "@/contexts/UserAuthContext";
+import { db } from "@/app/firebase/config"
+
 
 const MenuPage: React.FC = () => {
-  const [menuItems, setMenuItems] = useState<MenuItemType[]>(menuDummyItems);
+  const [menuItems, setMenuItems] = useState<MenuItem[]>([]);
+  const [menuItemCustomizations, setMenuItemCustomizations] = useState<(Customization[])[]>([])
+  const [menuItemCategories, setMenuItemCategories] = useState<(Category | null)[]>([])
+  const [allCategories, setAllCategories] = useState<Category[]>([])
+  const [allCustomizations, setAllCustomizations] = useState<Customization[]>([])
   const [openRow, setOpenRow] = useState<number | null>(0);
   const [page, setPage] = useState<number>(1);
   const itemsPerPage = 4;
   const [pageCount, setPageCount] = useState<number>(Math.ceil(menuItems.length / itemsPerPage));
   const [dialogOpen, setDialogOpen] = useState<boolean>(false);
-  const [dialogData, setDialogData] = useState<Partial<MenuItemType>>({});
+  const [dialogData, setDialogData] = useState<Partial<MenuItem>>({});
   const [isEdit, setIsEdit] = useState<boolean>(false);
+  const [editIndex, setEditIndex] = useState<number | null>(null);
   const [deleteConfirmOpen, setDeleteConfirmOpen] = useState<boolean>(false);
   const [deleteIndex, setDeleteIndex] = useState<number | null>(null);
   const [snackbarOpen, setSnackbarOpen] = useState<boolean>(false);
@@ -54,17 +57,179 @@ const MenuPage: React.FC = () => {
   const [snackbarSeverity, setSnackbarSeverity] = useState<"success" | "error">(
     "success"
   );
+  const [errors, setErrors] = useState({
+    name: "",
+    price: "",
+    category: "",
+    general: "",
+  });
 
-  const handleDialogOpen = (item?: MenuItemType, index?: number) => {
-    setIsEdit(!!item);
-    setDialogData(item || {});
-    setDialogOpen(true);
-  };
+  const { authEmployee } = useUserAuth();
+  const restaurantId = authEmployee?.restaurantId;
 
-  const handleDialogClose = () => {
-    setDialogOpen(false);
-    setDialogData({});
-  };
+  React.useEffect(() => {
+    fetchMenuItems();
+  }, [restaurantId])
+
+  React.useEffect(() => {
+    console.log("menu items:", menuItems)
+
+    const fetchMenuItemCustomizations = async () => {
+      try {
+        const menuItemsCustomizations = await Promise.all(
+          menuItems.map(async (item) => {
+            if (!item.customizationIds || item.customizationIds.length === 0) {
+
+              return [];
+            }
+            const customizationPromises = item.customizationIds.map(async (custId) => {
+              const customizationRef = doc(db, `restaurant/${restaurantId}/customizations/${custId}`);
+              const customizationSnapshot = await getDoc(customizationRef);
+              if (customizationSnapshot.exists()) {
+                const customizationData = customizationSnapshot.data() as Customization;
+                const optionsRef = collection(db, `restaurant/${restaurantId}/customizations/${custId}/options`);
+                const optionsSnapshot = await getDocs(optionsRef);
+                const options = optionsSnapshot.docs.map((optionDoc) => ({
+                  id: optionDoc.id,
+                  ...optionDoc.data(),
+                })) as CustomizationOption[];
+
+                return {
+                  ...customizationData,
+                  id: custId,
+                  options,
+                };
+              }
+              return null;
+            });
+
+            const customizations = (await Promise.all(customizationPromises)).filter((cust) => cust !== null);
+            return customizations as Customization[]
+              ;
+          })
+        );
+
+        setMenuItemCustomizations(menuItemsCustomizations);
+      } catch (error) {
+        console.error("Error fetching customizations for menu items:", error);
+      }
+    };
+
+    const fetchMenuItemCategories = async () => {
+      try {
+        const menuItemsCategories = await Promise.all(
+          menuItems.map(async (item) => {
+            if (!item.categoryId) {
+              return null;
+            }
+            const categId = item.categoryId;
+            const categoryRef = doc(db, `restaurant/${restaurantId}/foodCategories/${categId}`);
+            const categorySnapshot = await getDoc(categoryRef);
+            if (categorySnapshot.exists()) {
+              const categoryData = categorySnapshot.data() as Category;
+              return categoryData;
+            }
+            return null;
+          })
+        );
+
+        setMenuItemCategories(menuItemsCategories);
+      } catch (error) {
+        console.error("Error fetching customizations for menu items:", error);
+      }
+    };
+
+    if (menuItems.length > 0) {
+      fetchMenuItemCustomizations();
+      fetchMenuItemCategories();
+    }
+  }, [menuItems, restaurantId]);
+
+  React.useEffect(() => {
+    const fetchAllCustomizations = async () => {
+      if (!restaurantId) {
+        throw new Error('Restaurant ID is undefined');
+      }
+      try {
+        const customizationRef = collection(db, `restaurant/${restaurantId}/customizations`);
+        const customizationSnapshot = await getDocs(customizationRef)
+
+        const customizationsWithOptions: Customization[] = await Promise.all(
+          customizationSnapshot.docs.map(async (custDoc) => {
+            const customizationData = custDoc.data() as Customization;
+
+            const optionsRef = collection(db, `restaurant/${restaurantId}/customizations/${custDoc.id}/options`);
+            const optionsSnapshot = await getDocs(optionsRef);
+            const options = optionsSnapshot.docs.map(optionDoc => ({
+              id: optionDoc.id,
+              ...optionDoc.data(),
+            })) as CustomizationOption[];
+
+            return {
+              ...customizationData,
+              id: custDoc.id,
+              options,
+            };
+          })
+        )
+
+        setAllCustomizations(customizationsWithOptions);
+      } catch (error) {
+        console.error(error);
+      }
+    }
+
+    const fetchAllCategories = async () => {
+      if (!restaurantId) {
+        throw new Error('Restaurant ID is undefined');
+      }
+      try {
+        const categoryRef = collection(db, `restaurant/${restaurantId}/foodCategories`);
+        const categorySnapshot = await getDocs(categoryRef)
+
+        const fetchedCategories = categorySnapshot.docs.map(doc => ({
+          id: doc.id,
+          ...doc.data(),
+        })) as Category[];
+
+        setAllCategories(fetchedCategories);
+      } catch (error) {
+        console.error(error);
+      }
+
+    }
+
+    fetchAllCustomizations()
+    fetchAllCategories()
+  }, [restaurantId])
+
+
+  React.useEffect(() => {
+    console.log("menuItemCustomizations", menuItemCustomizations);
+  }, [menuItemCustomizations])
+
+  const fetchMenuItems = async () => {
+    if (!restaurantId) {
+      throw new Error('Restaurant ID is undefined');
+    }
+    try {
+      const menuItemRef = collection(db, `restaurant/${restaurantId}/menuItems`);
+      const menuItemSnapshot = await getDocs(menuItemRef)
+
+      const fetchedMenuItems: MenuItem[] = menuItemSnapshot.docs.map(doc => {
+        const data = doc.data() as MenuItem;
+        return {
+          ...data,
+          id: doc.id,
+          dateAdded: data.dateAdded instanceof Timestamp ? data.dateAdded.toDate() : data.dateAdded,
+        };
+      });
+      setMenuItems(fetchedMenuItems)
+
+    } catch (error) {
+      console.error(error);
+    }
+  }
 
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -83,21 +248,129 @@ const MenuPage: React.FC = () => {
     }));
   };
 
-  const handleDialogSave = () => {
-    if (isEdit && dialogData) {
-      const updatedItems = menuItems.map((item, i) =>
-        i === openRow ? { ...item, ...dialogData } : item
-      );
-      setMenuItems(updatedItems);
-      setSnackbarMessage("Item updated successfully!");
-    } else {
-      setMenuItems((prev) => [...prev, { ...dialogData } as MenuItemType]);
-      setSnackbarMessage("Item added successfully!");
-      setPageCount(Math.ceil(menuItems.length / itemsPerPage));
+  const handleDialogOpen = (item?: MenuItem, index?: number) => {
+    setErrors({ name: "", price: "", category: "", general: "" });
+    setIsEdit(!!item);
+    setEditIndex(index ?? null);
+    setDialogData(item || {});
+    setDialogOpen(true);
+  };
+
+  const handleDialogClose = () => {
+    setDialogOpen(false);
+    setDialogData({});
+  };
+
+  const handleDialogSave = async () => {
+    setErrors({ name: "", price: "", category: "", general: "" });
+    if (!restaurantId || !authEmployee?.employeeID) {
+      console.error("Restaurant ID or employee ID is missing.");
+      return;
     }
-    setSnackbarSeverity("success");
-    setSnackbarOpen(true);
-    handleDialogClose();
+    let hasErrors = false
+    if (!dialogData.name) {
+      setErrors((prev) => ({ ...prev, name: "This field cannot be empty." }))
+      hasErrors = true;
+    }
+    if (!dialogData.price) {
+      setErrors((prev) => ({ ...prev, price: "This field cannot be empty." }))
+      hasErrors = true;
+    }
+    if (!dialogData.categoryId) {
+      setErrors((prev) => ({ ...prev, category: "This field cannot be empty." }))
+      hasErrors = true;
+    }
+    if (!hasErrors) {
+      if (isEdit && editIndex !== null) {
+        const selectedMenuItem = menuItems[editIndex]
+
+        const hasMenuItemChanged = selectedMenuItem.name !== dialogData.name ||
+          selectedMenuItem.categoryId !== dialogData.categoryId ||
+          selectedMenuItem.price !== dialogData.price ||
+          selectedMenuItem.calories !== dialogData.calories ||
+          selectedMenuItem.description !== dialogData.description ||
+          selectedMenuItem.customizationIds !== dialogData.customizationIds
+
+        if (hasMenuItemChanged) {
+          try {
+            console.log("selectedMenuItem.id:", selectedMenuItem.id)
+            const menuItemRef = doc(db, `restaurant/${restaurantId}/menuItems/${selectedMenuItem.id}`);
+            console.log("dialogdata:", dialogData)
+            await updateDoc(menuItemRef, {
+              name: dialogData.name,
+              categoryId: dialogData.categoryId,
+              price: dialogData.price,
+              calories: dialogData.calories || 0,
+              description: dialogData.description || "",
+              customizationIds: dialogData.customizationIds || [],
+              dateAdded: Timestamp.now(),
+            });
+
+            const updatedMenuItem = menuItems.map((item, i) =>
+              i === editIndex
+                ? { ...item, ...dialogData, dateAdded: Timestamp.now().toDate() }
+                : item
+            );
+            setMenuItems(updatedMenuItem);
+            setSnackbarMessage("Item updated successfully!");
+          } catch (error) {
+            if (error instanceof Error) {
+              setErrors((prev) => ({ ...prev, general: error.message }));
+            } else {
+              setErrors((prev) => ({ ...prev, general: "Unexpected error." }));
+            }
+            setSnackbarMessage("Failed to update item.");
+            setSnackbarSeverity("error");
+            setSnackbarOpen(true);
+            return;
+
+          }
+        }
+
+      } else if (!isEdit) {
+        try {
+
+          const newMenuItemRef = doc(collection(db, `restaurant/${restaurantId}/menuItems`));
+
+          const newMenuItem = {
+            id: newMenuItemRef.id,
+            name: dialogData.name,
+            categoryId: dialogData.categoryId,
+            price: dialogData.price,
+            calories: dialogData.calories || 0,
+            description: dialogData.description || "",
+            customizationIds: dialogData.customizationIds || [],
+            addedBy: authEmployee.employeeID,
+            dateAdded: Timestamp.now(),
+          } as MenuItem;
+
+          await setDoc(newMenuItemRef, newMenuItem);
+
+
+          setMenuItems((prev) => [...prev, { ...newMenuItem, dateAdded: (newMenuItem.dateAdded as Timestamp).toDate() } as MenuItem]);
+          setSnackbarMessage("Item added successfully!");
+
+
+        }
+        catch (error) {
+          if (error instanceof Error) {
+            setErrors((prev) => ({ ...prev, general: error.message }));
+          } else {
+            setErrors((prev) => ({ ...prev, general: "Unexpected error." }));
+          }
+          setSnackbarMessage("Failed to add item.");
+          setSnackbarSeverity("error");
+          setSnackbarOpen(true);
+          return;
+
+
+        }
+
+      }
+      setSnackbarSeverity("success");
+      setSnackbarOpen(true);
+      handleDialogClose();
+    }
   };
 
   const handleDeleteOpen = (index: number) => {
@@ -199,7 +472,7 @@ const MenuPage: React.FC = () => {
             <TableBody>
               {paginatedItems.map((item, index) => (
                 <React.Fragment key={index}>
-                  <TableRow onClick={() => toggleRow(index)} sx={item.availability ? null : { backgroundColor: 'rgba(255, 0, 0, 0.1)' }}>
+                  <TableRow onClick={() => toggleRow(index)} sx={item.isAvailable ? null : { backgroundColor: 'rgba(255, 0, 0, 0.1)' }}>
                     <TableCell>
                       <img
                         src={getImageSrc(item.image)}
@@ -208,9 +481,9 @@ const MenuPage: React.FC = () => {
                       />
                     </TableCell>
                     <TableCell sx={{ fontSize: "1.1rem", textAlign: "center" }}>{item.name}</TableCell>
-                    <TableCell sx={{ fontSize: "1.1rem", textAlign: "center" }}>{item.category}</TableCell>
-                    <TableCell sx={{ fontSize: "1.1rem", textAlign: "center" }}>${item.price.toFixed(2)}</TableCell>
-                    <TableCell sx={{ fontSize: "1.1rem", textAlign: "center" }}>{item.availability ? <CheckCircleIcon fontSize="large" sx={{ color: 'green' }} /> : <CancelIcon fontSize="large" sx={{ color: 'red' }} />}</TableCell>
+                    <TableCell sx={{ fontSize: "1.1rem", textAlign: "center" }}>{menuItemCategories[index]?.name}</TableCell>
+                    <TableCell sx={{ fontSize: "1.1rem", textAlign: "center" }}>${item.price}</TableCell>
+                    <TableCell sx={{ fontSize: "1.1rem", textAlign: "center" }}>{item.isAvailable ? <CheckCircleIcon fontSize="large" sx={{ color: 'green' }} /> : <CancelIcon fontSize="large" sx={{ color: 'red' }} />}</TableCell>
                     <TableCell sx={{ fontSize: "1.1rem", textAlign: "center" }}>
                       <Button
                         variant="contained"
@@ -255,12 +528,30 @@ const MenuPage: React.FC = () => {
                             <strong>Calories:</strong> {item.calories} kcal
                           </Typography>
                           <Typography variant="body2">
-                            <strong>Description:</strong> {item.description}
+                            {item.description !== "" ? (
+                              <>
+                                <strong>Description:</strong> {item.description}
+                              </>
+                            ) : null}
+
                           </Typography>
                           <Typography variant="body2">
-                            <strong>Customizations Count:</strong>{" "}
-                            {item.customizations}
+                            {item.customizationIds.length !== 0 && menuItemCustomizations.length !== 0 ? (
+                              <>
+                                <strong>Customizations:</strong>
+                                {menuItemCustomizations[index].map((customization: Customization, idx) => (
+                                  <div key={idx}>
+                                    <strong style={{ marginLeft: "20px" }}>{customization.name}:</strong>
+                                    {customization.options.map((option, indx) =>
+                                      indx == customization.options.length - 1 ?
+                                        option.name : `${option.name}, `
+                                    )}
+                                  </div>
+                                ))}
+                              </>
+                            ) : null}
                           </Typography>
+
                         </Box>
                       </Collapse>
                     </TableCell>
@@ -311,6 +602,7 @@ const MenuPage: React.FC = () => {
       <Dialog open={dialogOpen} onClose={handleDialogClose}>
         <DialogTitle>{isEdit ? "Edit Item" : "Add New Item"}</DialogTitle>
         <DialogContent>
+          {errors.general && <p className="text-red-500 text-sm mb-4">{errors.general}</p>}
           <TextField
             fullWidth
             label="Name"
@@ -320,15 +612,27 @@ const MenuPage: React.FC = () => {
             }
             sx={{ marginBottom: 2, marginTop: 1 }}
           />
-          <TextField
+          {errors.name && <p className="text-red-500 text-sm mb-4">{errors.name}</p>}
+          <Select
             fullWidth
-            label="Category"
-            value={dialogData.category || ""}
+            value={dialogData.categoryId || ""}
             onChange={(e) =>
-              setDialogData({ ...dialogData, category: e.target.value })
+              setDialogData({ ...dialogData, categoryId: e.target.value })
             }
+            displayEmpty
             sx={{ marginBottom: 2 }}
-          />
+          >
+            <DropDownItem value="" disabled>
+              Category
+            </DropDownItem>
+
+            {allCategories.map((category) => (
+              <DropDownItem key={category.id} value={category.id}>
+                {category.name}
+              </DropDownItem>
+            ))}
+          </Select>
+          {errors.category && <p className="text-red-500 text-sm mb-4">{errors.category}</p>}
           <TextField
             fullWidth
             label="Price"
@@ -339,7 +643,58 @@ const MenuPage: React.FC = () => {
             }
             sx={{ marginBottom: 2 }}
           />
+          {errors.price && <p className="text-red-500 text-sm mb-4">{errors.price}</p>}
           <TextField
+            fullWidth
+            label="Calories (Optional)"
+            type="number"
+            value={dialogData.calories || ""}
+            onChange={(e) =>
+              setDialogData({ ...dialogData, calories: +e.target.value })
+            }
+            sx={{ marginBottom: 2 }}
+          />
+          <TextField
+            fullWidth
+            label="Description (Optional)"
+            value={dialogData.description || ""}
+            onChange={(e) =>
+              setDialogData({ ...dialogData, description: e.target.value })
+            }
+            sx={{ marginBottom: 2 }}
+          />
+          <Select
+            fullWidth
+            multiple
+            value={dialogData.customizationIds || []}
+            onChange={(e) =>
+              setDialogData({ ...dialogData, customizationIds: e.target.value as string[] })
+            }
+            displayEmpty
+            renderValue={(selected) =>
+              selected.length > 0
+                ? allCustomizations
+                  .filter((customization) => selected.includes(customization.id))
+                  .map((customization) => customization.name)
+                  .join(", ")
+                : "Customizations"
+            }
+            sx={{ marginBottom: 2 }}
+          >
+            {allCustomizations.map((customization) => {
+              const optionNames = customization.options
+                .map((option) => option.name)
+                .join(", ");
+
+              return (
+                <DropDownItem key={customization.id} value={customization.id}>
+                  {customization.name} ({optionNames})
+                </DropDownItem>
+              );
+            })}
+          </Select>
+
+          {/* <TextField
             fullWidth
             label="Image URL"
             value={typeof dialogData.image === "string" ? dialogData.image : ""}
@@ -372,7 +727,7 @@ const MenuPage: React.FC = () => {
               InputProps={{ readOnly: true }}
               sx={{ marginBottom: 2 }}
             />
-          )}
+          )} */}
         </DialogContent>
         <DialogActions>
           <Button onClick={handleDialogClose}>Cancel</Button>

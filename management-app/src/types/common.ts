@@ -28,9 +28,11 @@ export interface MenuItem {
   calories: number;
   categoryId: string;
   customizationIds: string[];
+  description: string;
   addedBy: string;
   dateAdded: Timestamp | Date;
   imageURL: string;
+  isAvailable: boolean;
 }
 
 export interface Customization {
@@ -54,6 +56,7 @@ export interface Category {
   name: string;
   addedBy: string;
   dateAdded: Timestamp | Date;
+  imageURL: string | File;
 }
 
 
