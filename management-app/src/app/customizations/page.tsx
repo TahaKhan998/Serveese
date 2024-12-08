@@ -371,7 +371,7 @@ const CustomizationsPage: React.FC = () => {
             <TableBody>
               {paginatedItems.map((item, index) => (
                 <React.Fragment key={index}>
-                  <TableRow onClick={() => toggleRow(index)} sx={{ backgroundColor: 'rgba(255, 0, 0, 0.1)' }}>
+                  <TableRow onClick={() => toggleRow(index)}>
                     <TableCell sx={{ fontSize: "1.1rem", textAlign: "center" }}>{item.name}</TableCell>
                     <TableCell sx={{ fontSize: "1.1rem", textAlign: "center" }}>{item.addedBy}</TableCell>
                     <TableCell sx={{ fontSize: "1.1rem", textAlign: "center" }}>{(item.dateAdded).toLocaleString()}</TableCell>
@@ -417,7 +417,7 @@ const CustomizationsPage: React.FC = () => {
                             Details
                           </Typography>
                           <Typography variant="body2">
-                            <strong>Options:</strong> {item.description}
+                            <strong>Options:</strong> {item.options.map((option, idx) => idx === item.options.length - 1 ? option.name : `${option.name}, `)}
                           </Typography>
                           <Typography variant="body2">
                             <strong>

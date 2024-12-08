@@ -26,9 +26,9 @@ import {
 } from "@mui/material";
 import { MenuItem as DropDownItem } from "@mui/material";
 
-import { menuDummyItems } from "../data";
+// import { menuDummyItems } from "../data";
 import EditNoteIcon from '@mui/icons-material/EditNote';
-import AttachFileIcon from "@mui/icons-material/AttachFile";
+// import AttachFileIcon from "@mui/icons-material/AttachFile";
 import CheckCircleIcon from '@mui/icons-material/CheckCircle';
 import CancelIcon from '@mui/icons-material/Cancel';
 import { Category, Customization, CustomizationOption, MenuItem } from "@/types/common";
@@ -233,22 +233,22 @@ const MenuPage: React.FC = () => {
     }
   }
 
-  const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (file) {
-      setDialogData((prevData) => ({
-        ...prevData,
-        image: file,
-      }));
-    }
-  };
+  // const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+  //   const file = e.target.files?.[0];
+  //   if (file) {
+  //     setDialogData((prevData) => ({
+  //       ...prevData,
+  //       image: file,
+  //     }));
+  //   }
+  // };
 
-  const handleImageUrlChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    setDialogData((prevData) => ({
-      ...prevData,
-      image: e.target.value,
-    }));
-  };
+  // const handleImageUrlChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+  //   setDialogData((prevData) => ({
+  //     ...prevData,
+  //     image: e.target.value,
+  //   }));
+  // };
 
   const handleDialogOpen = (item?: MenuItem, index?: number) => {
     setErrors({ name: "", price: "", category: "", general: "" });
