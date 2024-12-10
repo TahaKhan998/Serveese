@@ -77,7 +77,7 @@ export default function RootLayout({
               {children}
             </Box>
 
-            {/* Sticky Footer */}
+            {/* Sticky Footr */}
             <Box
               sx={{
                 position: "sticky",
