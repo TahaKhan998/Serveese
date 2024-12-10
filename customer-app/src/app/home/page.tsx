@@ -1,0 +1,180 @@
+import React from "react";
+import { Box, Typography, IconButton, Grid, Container } from "@mui/material";
+import MenuIcon from '@mui/icons-material/Menu';
+import AccountCircleIcon from '@mui/icons-material/AccountCircle';
+import MicIcon from '@mui/icons-material/Mic';
+import AddShoppingCartIcon from '@mui/icons-material/AddShoppingCart';
+import Link from "next/link";
+
+const foodImages: any = {
+  "Burger": "https://foodish-api.com/images/burger/burger3.jpg",
+  "Pasta": "https://foodish-api.com/images/pasta/pasta31.jpg",
+  "Pizza": "https://foodish-api.com/images/pizza/pizza34.jpg",
+  "Chicken": "https://foodish-api.com/images/butter-chicken/butter-chicken13.jpg",
+  "Rice": "https://foodish-api.com/images/rice/rice8.jpg",
+  "Dessert": "https://foodish-api.com/images/dessert/dessert1.jpg",
+};
+
+const promotion: any = {
+  "Onion Burger": "https://foodish-api.com/images/burger/burger21.jpg"
+};
+
+const Home = () => {
+  return (
+    <Box sx={{ display: "flex", flexDirection: "column" }}>
+
+      {/* Menu Section */}
+      <Box sx={{ display: "flex", justifyContent: "space-between", alignItems: "center", height: "7%", marginTop: 2, marginLeft: 2, marginRight: 3 }}>
+        <Typography sx={{ color: "black" }} variant="h4">
+          Menu
+        </Typography>
+        <IconButton size="large" sx={{color: "black" }}>
+          <MicIcon />
+        </IconButton>
+      </Box>
+
+      {/* Categories Section */}
+      <Container>
+        <Typography variant="h5" sx={{ marginTop: 2 }}>
+          Categories
+        </Typography>
+      </Container>
+
+      {/* Scrollable Images Section for Categories */}
+      <div style={{
+        display: 'flex',
+        overflowX: 'scroll',
+        flexDirection: 'row',
+        paddingLeft: '16px',
+        paddingRight: '16px',
+        paddingTop: '16px',
+        scrollbarWidth: 'none',  // Firefox: hides scrollbar without affecting scrolling
+        msOverflowStyle: 'none',
+        width: '100%'  // Ensure the parent div takes the full width
+        }}>
+        {Object.keys(foodImages).map((food, index) => (
+            <div key={index} style={{
+            textAlign: 'center',
+            margin: '5px',
+            width: '80px',  // Fixed width for each food item
+            flexShrink: 0  // Prevent shrinking
+            }}>
+            <img
+                src={foodImages[food]}
+                alt={food}
+                style={{
+                width: '80px',   // Fixed width for Categories
+                height: '80px',  // Fixed height for Categories
+                objectFit: 'cover',  // Ensures image is cropped and not stretched
+                borderRadius: '8px',
+                }}
+            />
+            <div style={{ fontSize: '0.75rem', color: '#000' }}>{food}</div>  {/* Typography equivalent */}
+            </div>
+        ))}
+        </div>
+      {/* Promotions Section */}
+      <Container sx={{ marginTop: 2 }}>
+        <Typography variant="h5">Promotions</Typography>
+        <Box sx={{
+            backgroundImage: "linear-gradient(to bottom, #9577F2, #A085F7)",  // Gradient from light to dark 
+            color: "white",
+            padding: 2,
+            marginTop: 2,
+            display: "flex",
+            flexDirection: "row",
+            justifyContent: "space-between",
+            borderRadius: 3,
+            }}>
+            <Box sx={{ display: "flex", flexDirection: "column" }}>
+                <Typography sx={{ marginBottom: 1 }} variant="h6">Onion Burger Special</Typography>
+                <Typography sx={{fontWeight: 'bolder', marginBottom: '7px', marginLeft: 2}} variant="body1">Free Can of Soda</Typography>
+                <Typography sx={{marginLeft: 2}} variant="body2">Just for $19.99</Typography>
+            </Box>
+            <img
+                src={promotion["Onion Burger"]}
+                alt="Onion Burger"
+                style={{
+                width: "100px",
+                height: "100px",
+                borderRadius: "8px",
+                }}
+            />
+        </Box>
+
+      </Container>
+
+      {/* Popular Items Section */}
+      <Container sx={{ marginTop: 2 }}>
+        <Typography variant="h5">Popular</Typography>
+      </Container>
+
+      {/* Scrollable Images Section for Popular Items */}
+      <div style={{
+        display: 'flex',
+        overflowX: 'scroll',  // Horizontal scrolling if content exceeds width
+        flexDirection: 'row',
+        scrollbarWidth: 'none',  // Firefox: hides scrollbar without affecting scrolling
+        msOverflowStyle: 'none',
+        padding: '16px',  // Equivalent to sx={padding: 2}
+        width: '100%',  // Ensure the parent div takes the full width
+        boxSizing: 'border-box',  // Include padding in the element's total width calculation
+        }}>
+        {Object.keys(foodImages).map((food, index) => (
+            <Link href={`/menuItems/${food}`}>
+            <div key={index} style={{
+            textAlign: 'center',
+            marginRight: '20px',  // Spacing between items
+            width: '170px',  // Fixed width for each food item
+            flexShrink: 0,  // Prevent shrinking of items
+            position: 'relative',  // Necessary for absolute positioning of the button and price text
+            }}>
+            <img
+                src={foodImages[food]}
+                alt={food}
+                style={{
+                width: '170px',   // Fixed width for images
+                height: '170px',  // Fixed height for images
+                objectFit: 'cover',  // Ensures image is cropped and not stretched
+                borderRadius: '8px',
+                }}
+            />
+            
+                {/* Add to Cart Button */}
+                <div style={{
+                    position: 'absolute',
+                    bottom: '10px',
+                    right: '10px',
+                    backgroundColor: 'white',
+                    color: '#462B9C',
+                    borderRadius: '50%',
+                    padding: '8px',
+                    cursor: 'pointer',  // Indicates it's clickable
+                }}>
+                    <AddShoppingCartIcon />
+                </div>
+                
+                {/* Price Text */}
+                <div style={{
+                    position: 'absolute',
+                    bottom: '5px',
+                    left: '10px',
+                    color: '#EEA734',
+                    fontSize: '20px',
+                    backgroundColor: 'rgba(255, 255, 255, 1)',  // Black background with 50% opacity
+                    border: '2px solid #EEA734',  // Border around the text with the same color as the text
+                    padding: '5px',  // Padding around the text inside the background
+                    borderRadius: '30px',  // Rounded corners for the background and border
+                    textShadow: '2px 2px 4px rgba(255, 255, 255, 0.6)',  // Adds shadow for extra contrast
+                    }}>
+                    $9,99
+                </div>
+            </div>
+            </Link>
+        ))}
+        </div>
+    </Box>
+  );
+};
+
+export default Home;
