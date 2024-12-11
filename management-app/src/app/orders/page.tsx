@@ -35,35 +35,103 @@ interface Order {
 
 const OrdersPage: React.FC = () => {
   const [orders, setOrders] = useState<Order[]>(ordersData);
-  const rowsPerPage = 4;
+  const itemsPerPage = 4;
   const [expanded, setExpanded] = useState<string | null>('panel1');
   const [pageMy, setPageMy] = useState<number>(1);
   const [pageUn, setPageUn] = useState<number>(1);
   const [pageCo, setPageCo] = useState<number>(1);
-  const [pageAc, setPageAc] = useState<number>(1)
-  const {authEmployee } = useUserAuth();
+  const [pageAc, setPageAc] = useState<number>(1);
+  const [pageMyCount, setPageMyCount] = useState<number>(1);
+  const [pageUnCount, setPageUnCount] = useState<number>(1);
+  const [pageCoCount, setPageCoCount] = useState<number>(1);
+  const [pageAcCount, setPageAcCount] = useState<number>(1);
+  const { authEmployee } = useUserAuth();
 
-  const ordersAssignedToEmployee = orders.filter(order => order.assignee === authEmployee?.employeeID);
-  const pageCountMy = Math.ceil(ordersAssignedToEmployee.length / rowsPerPage);
-  const ordersAssignedToSelf = orders.filter(order => order.assignee === "Assign Self");
-  const pageCountUn = Math.ceil(ordersAssignedToSelf.length / rowsPerPage);
-  const completedOrders = orders.filter(order => order.status === "completed");
-  const pageCountCo = Math.ceil(completedOrders.length / rowsPerPage);
-  const nonCompletedOrders = orders.filter(order => order.status !== "completed");
-  const pageCountAc = Math.ceil(nonCompletedOrders.length / rowsPerPage);
+  // Update page count when orders change
+  React.useEffect(() => {
+    const ordersAssignedToEmployee = orders.filter(order => order.assignee === authEmployee?.employeeID && order.status !== "completed");
+    const ordersAssignedToSelf = orders.filter(order => order.assignee === "Assign Self" && order.status !== "completed");
+    const completedOrders = orders.filter(order => order.status === "completed" && order.assignee !== "Assign Self");
+    const nonCompletedOrders = orders.filter(order => order.status !== "completed" && order.assignee !== "Assign Self");
 
 
-  const handleAssignSelf = (orderIndex: number) => {
-    setOrders((prevOrders) => {
-      const updatedOrders = [...prevOrders];
-      if (updatedOrders[orderIndex].assignee === "Assign Self") {
-        updatedOrders[orderIndex] = {
-          ...updatedOrders[orderIndex],
-          assignee: authEmployee?.employeeID || "Employee",
-        };
-      }
-      return updatedOrders;
-    });
+    const newPageCountMy = Math.max(1, Math.floor(ordersAssignedToEmployee.length / itemsPerPage) + (ordersAssignedToEmployee.length % itemsPerPage === 0 ? 0 : 1));
+    const newPageCountUn = Math.max(1, Math.floor(ordersAssignedToSelf.length / itemsPerPage) + (ordersAssignedToSelf.length % itemsPerPage === 0 ? 0 : 1));
+    const newPageCountCo = Math.max(1, Math.floor(completedOrders.length / itemsPerPage) + (completedOrders.length % itemsPerPage === 0 ? 0 : 1));
+    const newPageCountAc = Math.max(1, Math.floor(nonCompletedOrders.length / itemsPerPage) + (nonCompletedOrders.length % itemsPerPage === 0 ? 0 : 1));
+
+    setPageMyCount(newPageCountMy);
+    setPageUnCount(newPageCountUn);
+    setPageCoCount(newPageCountCo);
+    setPageAcCount(newPageCountAc);
+
+    // If current page exceeds the new page count, reset to the last page
+    if (pageMy > newPageCountMy) {
+      setPageMy(newPageCountMy);
+    }
+    if (pageUn > newPageCountUn) {
+      setPageUn(newPageCountUn);
+    }
+    if (pageCo > newPageCountCo) {
+      setPageCo(newPageCountCo);
+    }
+    if (pageAc > newPageCountAc) {
+      setPageAc(newPageCountAc);
+    }
+  }, [orders, pageMy, pageUn, pageCo, pageAc, authEmployee]);
+
+  const handlePageChangeMy = (event: React.ChangeEvent<unknown>, value: number) => {
+    setPageMy(value);
+  };
+
+  const handlePageChangeUn = (event: React.ChangeEvent<unknown>, value: number) => {
+    setPageUn(value);
+  };
+
+  const handlePageChangeCo = (event: React.ChangeEvent<unknown>, value: number) => {
+    setPageCo(value);
+  };
+
+  const handlePageChangeAc = (event: React.ChangeEvent<unknown>, value: number) => {
+    setPageAc(value);
+  };
+
+  const ordersAssignedToEmployee = orders.filter(
+    (order => order.assignee === authEmployee?.employeeID && order.status !== "completed")
+  );
+  
+  const ordersAssignedToSelf = orders.filter(
+    (order => order.assignee === "Assign Self" && order.status !== "completed")
+  );
+
+  const nonCompletedOrders = orders.filter(
+    (order => order.status !== "completed" && order.assignee !== "Assign Self")
+  );
+
+  const completedOrders = orders.filter(
+    (order => order.status === "completed" && order.assignee !== "Assign Self")
+  );
+
+  const handleAssignSelf = (orderCustomer: string) => {
+      setOrders((prevOrders) => {
+        // Make a copy of the orders
+        const updatedOrders = [...prevOrders];
+        const orderIndex = orders.findIndex(order => order.customer === orderCustomer);
+        // Get the specific order to update
+        const orderToUpdate = updatedOrders.find(order => order.customer === orderCustomer);
+        console.log("orderToUpdate assignee:", orderToUpdate?.assignee); // For debugging
+        // Update the assignee to the logged-in user
+        if (orderToUpdate?.assignee === "Assign Self") {
+          updatedOrders[orderIndex] = {
+            ...orderToUpdate, // Spread to retain other properties
+            assignee: authEmployee?.employeeID || "Employee4", // Assign to logged-in employee or default
+          };
+        }
+        console.log("current assignee:", authEmployee?.employeeID);
+        console.log("Updated assignee:", updatedOrders[orderIndex].assignee); // For debugging
+  
+        return updatedOrders; // Return the updated orders array
+      });
   };
 
   const getStatusIcon = (status: string) => {
@@ -146,7 +214,7 @@ const OrdersPage: React.FC = () => {
         </AccordionSummary>
         <AccordionDetails>
       <Box sx={{ p: 3 }}>
-        {orders.filter(order => order.assignee === authEmployee?.employeeID).length === 0 ? 
+        {ordersAssignedToEmployee.length === 0 ? 
         <Typography>
             There are no tables assigned to you at this moment!
         </Typography> :
@@ -204,8 +272,8 @@ const OrdersPage: React.FC = () => {
                 </TableRow>
               </TableHead>
               <TableBody>
-                {orders.filter(order => order.assignee === authEmployee?.employeeID)
-                  .slice((pageMy - 1) * rowsPerPage, pageMy * rowsPerPage)
+                {ordersAssignedToEmployee
+                  .slice((pageMy - 1) * itemsPerPage, pageMy * itemsPerPage)
                   .map((order, index) => (
                     <TableRow key={index}>
                       <TableCell
@@ -248,9 +316,9 @@ const OrdersPage: React.FC = () => {
           </Box>
           <Box sx={{ p: 2 }}>
             <Pagination
-              count={pageCountMy}
+              count={pageMyCount}
               page={pageMy}
-              onChange={(e, value) => setPageMy(value)}
+              onChange={handlePageChangeMy}
               sx={{
                 display: "flex",
                 justifyContent: "center",
@@ -260,7 +328,7 @@ const OrdersPage: React.FC = () => {
                   padding: "10px 20px",
                   boxShadow: "0px 4px 12px rgba(0, 0, 0, 0.1)",
                   width: "auto",
-                  minWidth: `${Math.min(300, pageCountMy * 50)}px`,
+                  minWidth: `${Math.min(300, pageMyCount * 50)}px`,
                 },
                 "& .MuiPaginationItem-root": {
                   color: "#666666",
@@ -385,8 +453,8 @@ const OrdersPage: React.FC = () => {
                 </TableRow>
               </TableHead>
               <TableBody>
-                {orders.filter(order => order.assignee === "Assign Self")
-                  .slice((pageUn - 1) * rowsPerPage, pageUn * rowsPerPage)
+                {ordersAssignedToSelf
+                  .slice((pageUn - 1) * itemsPerPage, pageUn * itemsPerPage)
                   .map((order, index) => (
                     <TableRow key={index}>
                       <TableCell
@@ -404,7 +472,7 @@ const OrdersPage: React.FC = () => {
                           <Button
                             variant="contained"
                             onClick={() =>
-                              handleAssignSelf((pageUn - 1) * rowsPerPage + index)
+                              handleAssignSelf(order.customer)
                             }
                             sx={{
                               backgroundColor: "#ff9800",
@@ -453,9 +521,9 @@ const OrdersPage: React.FC = () => {
           </Box>
           <Box sx={{ p: 2 }}>
             <Pagination
-              count={pageCountUn}
+              count={pageUnCount}
               page={pageUn}
-              onChange={(e, value) => setPageUn(value)}
+              onChange={handlePageChangeUn}
               sx={{
                 display: "flex",
                 justifyContent: "center",
@@ -465,7 +533,7 @@ const OrdersPage: React.FC = () => {
                   padding: "10px 20px",
                   boxShadow: "0px 4px 12px rgba(0, 0, 0, 0.1)",
                   width: "auto",
-                  minWidth: `${Math.min(300, pageCountUn * 50)}px`,
+                  minWidth: `${Math.min(300, pageUnCount * 50)}px`,
                 },
                 "& .MuiPaginationItem-root": {
                   color: "#666666",
@@ -590,8 +658,8 @@ const OrdersPage: React.FC = () => {
                 </TableRow>
               </TableHead>
               <TableBody>
-                {orders.filter(order => order.status !== "completed")
-                  .slice((pageAc - 1) * rowsPerPage, pageAc * rowsPerPage)
+                {nonCompletedOrders
+                  .slice((pageAc - 1) * itemsPerPage, pageAc * itemsPerPage)
                   .map((order, index) => (
                     <TableRow key={index}>
                       <TableCell
@@ -609,7 +677,7 @@ const OrdersPage: React.FC = () => {
                           <Button
                             variant="contained"
                             onClick={() =>
-                              handleAssignSelf((pageAc - 1) * rowsPerPage + index)
+                              handleAssignSelf(order.customer)
                             }
                             sx={{
                               backgroundColor: "#ff9800",
@@ -658,9 +726,9 @@ const OrdersPage: React.FC = () => {
           </Box>
           <Box sx={{ p: 2 }}>
             <Pagination
-              count={pageCountAc}
+              count={pageAcCount}
               page={pageAc}
-              onChange={(e, value) => setPageAc(value)}
+              onChange={handlePageChangeAc}
               sx={{
                 display: "flex",
                 justifyContent: "center",
@@ -670,7 +738,7 @@ const OrdersPage: React.FC = () => {
                   padding: "10px 20px",
                   boxShadow: "0px 4px 12px rgba(0, 0, 0, 0.1)",
                   width: "auto",
-                  minWidth: `${Math.min(300, pageCountAc * 50)}px`,
+                  minWidth: `${Math.min(300, pageAcCount * 50)}px`,
                 },
                 "& .MuiPaginationItem-root": {
                   color: "#666666",
@@ -786,8 +854,8 @@ const OrdersPage: React.FC = () => {
                 </TableRow>
               </TableHead>
               <TableBody>
-                {orders.filter(order => order.status === "completed")
-                  .slice((pageCo - 1) * rowsPerPage, pageCo * rowsPerPage)
+                {completedOrders
+                  .slice((pageCo - 1) * itemsPerPage, pageCo * itemsPerPage)
                   .map((order, index) => (
                     <TableRow key={index}>
                       <TableCell
@@ -805,7 +873,7 @@ const OrdersPage: React.FC = () => {
                           <Button
                             variant="contained"
                             onClick={() =>
-                              handleAssignSelf((pageCo - 1) * rowsPerPage + index)
+                              handleAssignSelf(order.customer)
                             }
                             sx={{
                               backgroundColor: "#ff9800",
@@ -849,9 +917,9 @@ const OrdersPage: React.FC = () => {
           </Box>
           <Box sx={{ p: 2 }}>
             <Pagination
-              count={pageCountCo}
+              count={pageCoCount}
               page={pageCo}
-              onChange={(e, value) => setPageCo(value)}
+              onChange={handlePageChangeCo}
               sx={{
                 display: "flex",
                 justifyContent: "center",
@@ -861,7 +929,7 @@ const OrdersPage: React.FC = () => {
                   padding: "10px 20px",
                   boxShadow: "0px 4px 12px rgba(0, 0, 0, 0.1)",
                   width: "auto",
-                  minWidth: `${Math.min(300, pageCountCo * 50)}px`,
+                  minWidth: `${Math.min(300, pageCoCount * 50)}px`,
                 },
                 "& .MuiPaginationItem-root": {
                   color: "#666666",

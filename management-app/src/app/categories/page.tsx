@@ -31,7 +31,7 @@ const CategoryPage: React.FC = () => {
   const [categories, setCategories] = useState<CategoryType[]>([]);
   const [page, setPage] = useState<number>(1);
   const itemsPerPage = 4;
-  const [pageCount, setPageCount] = useState<number>(Math.ceil(categories.length / itemsPerPage));
+  const [pageCount, setPageCount] = useState<number>(1);
   const [dialogOpen, setDialogOpen] = useState<boolean>(false);
   const [dialogData, setDialogData] = useState<Partial<CategoryType>>({});
   const [isEdit, setIsEdit] = useState<boolean>(false);
@@ -94,6 +94,26 @@ const CategoryPage: React.FC = () => {
       console.error(error);
     }
   }
+
+
+  // Update page count when categories change
+  React.useEffect(() => {
+    const newPageCount = Math.max(1, Math.floor(categories.length / itemsPerPage) + (categories.length % itemsPerPage === 0 ? 0 : 1));
+    setPageCount(newPageCount);
+
+    // If current page exceeds the new page count, reset to the last page
+    if (page > newPageCount) {
+      setPage(newPageCount);
+    }
+  }, [categories, page]); // Recalculate when categories or page changes
+
+  // Paginate items based on current page
+  const paginatedItems = categories.slice(
+    (page - 1) * itemsPerPage,
+    page * itemsPerPage
+  );
+
+  // Handle page change event
 
 
   const handleDialogOpen = (item?: CategoryType, index?: number) => {
@@ -222,15 +242,11 @@ const CategoryPage: React.FC = () => {
     setPage(value);
   };
 
+
   const handleSnackbarClose = () => {
     setSnackbarOpen(false);
   };
 
-
-  const paginatedItems = categories.slice(
-    (page - 1) * itemsPerPage,
-    page * itemsPerPage
-  );
 
   return (
     <Box sx={{ p: 3 }}>
