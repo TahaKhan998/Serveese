@@ -62,12 +62,6 @@ const status = [
   'Off',
 ];
 
-const notifications = [
-  "You have a new message!",
-  "Your profile has been updated.",
-  "New comment on your post.",
-  "You have 5 new friend requests."
-];
 
 type todoType = {
   title: string;
