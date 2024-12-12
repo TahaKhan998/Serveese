@@ -136,7 +136,7 @@ const Home = () => {
         }}>
         {Object.keys(foodImages).map((food, index) => (
             <Link href={`/menuItems/${food}`}>
-            <div key={index} style={{
+            <div key={food} style={{
             textAlign: 'center',
             marginRight: '20px',  // Spacing between items
             width: '170px',  // Fixed width for each food item
