@@ -2,16 +2,28 @@
 import React, { useState } from "react";
 import "./globals.css";
 import AuthProvider from "@/contexts/AuthContext";
-import { Box, Typography, IconButton, SwipeableDrawer, List, ListItem, ListItemText, ListItemIcon } from "@mui/material";
+import { Box, Typography, IconButton, SwipeableDrawer, List, ListItem, ListItemText, Button, ListItemIcon } from "@mui/material";
 import MenuIcon from "@mui/icons-material/Menu";
 import AccountCircleIcon from "@mui/icons-material/AccountCircle";
 import SettingsIcon from "@mui/icons-material/Settings";
 import ExitToAppIcon from "@mui/icons-material/ExitToApp";
 import HomeIcon from '@mui/icons-material/Home';
-import RestaurantMenuIcon from '@mui/icons-material/RestaurantMenu';
-import CategoryIcon from '@mui/icons-material/Category';
 import PersonIcon from '@mui/icons-material/Person';
 import Link from "next/link";
+import dynamic from "next/dynamic";
+const Lottie = dynamic(() => import("lottie-react"), { ssr: false });
+import Avatar from '../../public/lotties/Avatar.json'
+import FastfoodIcon from '@mui/icons-material/Fastfood';
+import FavoriteIcon from '@mui/icons-material/Favorite';
+import DriveFileMoveIcon from '@mui/icons-material/DriveFileMove';
+import LoginIcon from '@mui/icons-material/Login';
+import PersonAddIcon from '@mui/icons-material/PersonAdd';
+
+const AvatarOptions = {
+  animationData: Avatar,
+  loop: true,
+  autoplay: true,
+};
 
 export default function RootLayout({
   children,
@@ -19,15 +31,57 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   const [drawerOpen, setDrawerOpen] = useState(false);
+  const [isLoggedIn, setIsLoggedIn] = useState(true);
+  const [isMounted, setIsMounted] = useState(false);
+
+  // Only run on the client side
+  React.useEffect(() => {
+    setIsMounted(true);
+  }, []);
 
   const toggleDrawer = (open: boolean) => {
     setDrawerOpen(open);
   };
 
+  const handleCurrentOrder = (): string => {
+    const orderID = 123;
+    return `/orders/${orderID}`;
+  };
+
+  const handlePrevOrder = (): string => {
+    const userID = 123;
+    return `/orders/archive/${userID}`;
+  };
+
+  const handleFavorites = (): string => {
+    const userID = 123;
+    return `/favorites/${userID}`;
+  };
+
   const drawerList = () => (
-    <Box sx={{ width: 250, display: 'flex', height: '90vh', flexDirection: 'column', justifyContent: 'space-between' }} role="presentation" onClick={() => toggleDrawer(false)} onKeyDown={() => toggleDrawer(false)}>
+    <Box sx={{ width: 250, display: 'flex', height: '90vh', flexDirection: 'column', justifyContent: 'space-between', paddingTop: 2 }} role="presentation" onClick={() => toggleDrawer(false)} onKeyDown={() => toggleDrawer(false)}>
+      {isMounted && (
+        <Box sx={{ padding: 2, textAlign: 'center', display: 'flex', flexDirection: 'row', alignItems: 'center' }} key="avatar">
+          <Lottie
+            animationData={AvatarOptions.animationData}
+            loop={AvatarOptions.loop}
+            autoplay={AvatarOptions.autoplay}
+            style={{ width: 150, height: 150 }}
+          />
+          <Typography
+            sx={{
+              fontFamily: "Saira, sans-serif",
+              color: "black",
+              textAlign: "center",
+            }}
+            variant="h6"
+          >
+            Welcome Amir! 
+          </Typography>
+        </Box>
+        )}
       <List>
-        <Link href="/home">
+        <Button variant="text" sx={{width: '100%', color: 'black'}} href="/home">
           <ListItem
             key="Home"
             component="button"
@@ -45,11 +99,11 @@ export default function RootLayout({
             </ListItemIcon>
             <ListItemText primary="Home" />
           </ListItem>
-        </Link>
+        </Button>
 
-        <Link href="/menu">
+        <Button variant="text" sx={{width: '100%', color: 'black'}} href={handleCurrentOrder()}>
           <ListItem
-            key="Menu"
+            key="Order Tracking"
             component="button"
             sx={{
               width: "100%",
@@ -61,15 +115,15 @@ export default function RootLayout({
             }}
           >
             <ListItemIcon>
-              <RestaurantMenuIcon sx={{ color: "#462B9C" }} />
+              <FastfoodIcon sx={{ color: "#462B9C" }} />
             </ListItemIcon>
-            <ListItemText primary="Menu" />
+            <ListItemText primary="Order Tracking" />
           </ListItem>
-        </Link>
+        </Button>
 
-        <Link href="/categories">
+        <Button variant="text" sx={{width: '100%', color: 'black'}} href={handlePrevOrder()}>
           <ListItem
-            key="Categories"
+            key="previous orders"
             component="button"
             sx={{
               width: "100%",
@@ -81,13 +135,33 @@ export default function RootLayout({
             }}
           >
             <ListItemIcon>
-              <CategoryIcon sx={{ color: "#462B9C" }} />
+              <DriveFileMoveIcon sx={{ color: "#462B9C" }} />
             </ListItemIcon>
-            <ListItemText primary="Categories" />
+            <ListItemText primary="My Orders" />
           </ListItem>
-        </Link>
+        </Button>
 
-        <Link href="/account">
+        <Button variant="text" sx={{width: '100%', color: 'black'}} href={handleFavorites()}>
+          <ListItem
+            key="Favorites"
+            component="button"
+            sx={{
+              width: "100%",
+              borderRadius: 1,
+              '&:active': {
+                transform: 'scale(0.98)', // Shrink on click
+                boxShadow: '0px 4px 6px rgba(0, 0, 0, 0.1)', // Click shadow
+              },
+            }}
+          >
+            <ListItemIcon>
+              <FavoriteIcon sx={{ color: "#462B9C" }} />
+            </ListItemIcon>
+            <ListItemText primary="My Favorites" />
+          </ListItem>
+        </Button>
+
+        <Button variant="text" sx={{width: '100%', color: 'black'}} href="/account">
           <ListItem
             key="Account"
             component="button"
@@ -105,12 +179,12 @@ export default function RootLayout({
             </ListItemIcon>
             <ListItemText primary="Account" />
           </ListItem>
-        </Link>
+        </Button>
       </List>
 
       {/* Add new items at the bottom */}
       <List sx={{ marginTop: "auto" }}>
-        <Link href="/settings">
+        <Button variant="text" sx={{width: '100%', color: 'black'}} href="/settings">
           <ListItem
             key="Settings"
             component="button"
@@ -128,9 +202,9 @@ export default function RootLayout({
             </ListItemIcon>
             <ListItemText primary="Settings" />
           </ListItem>
-        </Link>
+        </Button>
 
-        <Link href="/logout">
+        <Button variant="text" sx={{width: '100%', color: 'black'}} href="/logout">
           <ListItem
             key="Logout"
             component="button"
@@ -148,7 +222,7 @@ export default function RootLayout({
             </ListItemIcon>
             <ListItemText primary="Logout" />
           </ListItem>
-        </Link>
+        </Button>
       </List>
     </Box>
   );
@@ -200,7 +274,7 @@ export default function RootLayout({
                   }}
                   variant="h4"
                 >
-                  ServEase
+                  ServEase 
                 </Typography>
                 <IconButton sx={{ color: "white" }}>
                   <AccountCircleIcon />
