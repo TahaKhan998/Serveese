@@ -6,7 +6,7 @@ const theme = createTheme({
       main: '#462B9C',
     },
     secondary: {
-      main: '#A085F7',
+      main: '#fff',
     },
     background: {
       default: '#EFF2FB',

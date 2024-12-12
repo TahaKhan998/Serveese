@@ -9,15 +9,14 @@ import SettingsIcon from "@mui/icons-material/Settings";
 import ExitToAppIcon from "@mui/icons-material/ExitToApp";
 import HomeIcon from '@mui/icons-material/Home';
 import PersonIcon from '@mui/icons-material/Person';
-import Link from "next/link";
 import dynamic from "next/dynamic";
 const Lottie = dynamic(() => import("lottie-react"), { ssr: false });
 import Avatar from '../../public/lotties/Avatar.json'
 import FastfoodIcon from '@mui/icons-material/Fastfood';
 import FavoriteIcon from '@mui/icons-material/Favorite';
 import DriveFileMoveIcon from '@mui/icons-material/DriveFileMove';
-import LoginIcon from '@mui/icons-material/Login';
-import PersonAddIcon from '@mui/icons-material/PersonAdd';
+import { useRouter } from 'next/navigation'
+
 
 const AvatarOptions = {
   animationData: Avatar,
@@ -30,6 +29,7 @@ export default function RootLayout({
 }: Readonly<{
   children: React.ReactNode;
 }>) {
+  const router = useRouter()
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [isLoggedIn, setIsLoggedIn] = useState(true);
   const [isMounted, setIsMounted] = useState(false);
@@ -43,19 +43,19 @@ export default function RootLayout({
     setDrawerOpen(open);
   };
 
-  const handleCurrentOrder = (): string => {
+  const handleCurrentOrder = () => {
     const orderID = 123;
-    return `/orders/${orderID}`;
+    router.push(`/orders/${orderID}`)
   };
 
-  const handlePrevOrder = (): string => {
+  const handlePrevOrder = () => {
     const userID = 123;
-    return `/orders/archive/${userID}`;
+    router.push(`/orders/archive/${userID}`)
   };
 
-  const handleFavorites = (): string => {
+  const handleFavorites = () => {
     const userID = 123;
-    return `/favorites/${userID}`;
+    router.push(`/favorites/${userID}`)
   };
 
   const drawerList = () => (
@@ -81,10 +81,9 @@ export default function RootLayout({
         </Box>
         )}
       <List>
-        <Button variant="text" sx={{width: '100%', color: 'black'}} href="/home">
+        <Button variant="text" sx={{width: '100%', color: 'black'}} onClick={() => router.push("/home")}>
           <ListItem
             key="Home"
-            component="button"
             sx={{
               width: "100%",
               borderRadius: 1,
@@ -101,10 +100,9 @@ export default function RootLayout({
           </ListItem>
         </Button>
 
-        <Button variant="text" sx={{width: '100%', color: 'black'}} href={handleCurrentOrder()}>
+        <Button variant="text" sx={{width: '100%', color: 'black'}} onClick={handleCurrentOrder}>
           <ListItem
             key="Order Tracking"
-            component="button"
             sx={{
               width: "100%",
               borderRadius: 1,
@@ -121,10 +119,9 @@ export default function RootLayout({
           </ListItem>
         </Button>
 
-        <Button variant="text" sx={{width: '100%', color: 'black'}} href={handlePrevOrder()}>
+        <Button variant="text" sx={{width: '100%', color: 'black'}} onClick={handlePrevOrder}>
           <ListItem
             key="previous orders"
-            component="button"
             sx={{
               width: "100%",
               borderRadius: 1,
@@ -141,10 +138,9 @@ export default function RootLayout({
           </ListItem>
         </Button>
 
-        <Button variant="text" sx={{width: '100%', color: 'black'}} href={handleFavorites()}>
+        <Button variant="text" sx={{width: '100%', color: 'black'}} onClick={handleFavorites}>
           <ListItem
             key="Favorites"
-            component="button"
             sx={{
               width: "100%",
               borderRadius: 1,
@@ -161,10 +157,9 @@ export default function RootLayout({
           </ListItem>
         </Button>
 
-        <Button variant="text" sx={{width: '100%', color: 'black'}} href="/account">
+        <Button variant="text" sx={{width: '100%', color: 'black'}} onClick={() => router.push("/account")}>
           <ListItem
             key="Account"
-            component="button"
             sx={{
               width: "100%",
               borderRadius: 1,
@@ -184,10 +179,9 @@ export default function RootLayout({
 
       {/* Add new items at the bottom */}
       <List sx={{ marginTop: "auto" }}>
-        <Button variant="text" sx={{width: '100%', color: 'black'}} href="/settings">
+        <Button variant="text" sx={{width: '100%', color: 'black'}} onClick={() => router.push("/settings")}>
           <ListItem
             key="Settings"
-            component="button"
             sx={{
               width: "100%",
               borderRadius: 1,
@@ -204,10 +198,9 @@ export default function RootLayout({
           </ListItem>
         </Button>
 
-        <Button variant="text" sx={{width: '100%', color: 'black'}} href="/logout">
+        <Button variant="text" sx={{width: '100%', color: 'black'}} onClick={() => router.push("/logout")}>
           <ListItem
             key="Logout"
-            component="button"
             sx={{
               width: "100%",
               borderRadius: 1,
