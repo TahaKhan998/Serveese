@@ -47,7 +47,7 @@ const MenuPage: React.FC = () => {
   const [openRow, setOpenRow] = useState<number | null>(0);
   const [page, setPage] = useState<number>(1);
   const itemsPerPage = 4;
-  const [pageCount, setPageCount] = useState<number>(Math.ceil(menuItems.length / itemsPerPage));
+  const [pageCount, setPageCount] = useState<number>(1);
   const [dialogOpen, setDialogOpen] = useState<boolean>(false);
   const [dialogData, setDialogData] = useState<Partial<MenuItem>>({});
   const [isEdit, setIsEdit] = useState<boolean>(false);
@@ -59,6 +59,8 @@ const MenuPage: React.FC = () => {
   const [snackbarSeverity, setSnackbarSeverity] = useState<"success" | "error">(
     "success"
   );
+  const { authEmployee } = useUserAuth();
+  const restaurantId = authEmployee?.restaurantId;
   const [errors, setErrors] = useState({
     name: "",
     price: "",
@@ -66,8 +68,7 @@ const MenuPage: React.FC = () => {
     general: "",
   });
 
-  const { authEmployee } = useUserAuth();
-  const restaurantId = authEmployee?.restaurantId;
+
 
   React.useEffect(() => {
     fetchMenuItems();
@@ -252,10 +253,28 @@ const MenuPage: React.FC = () => {
 
   const handleDialogOpen = (item?: MenuItem, index?: number) => {
     setErrors({ name: "", price: "", category: "", general: "" });
-    setIsEdit(!!item);
-    setEditIndex(index ?? null);
-    setDialogData(item || { isAvailable: true });
-    setDialogOpen(true);
+
+  // Update page count when menuItems change
+  React.useEffect(() => {
+    const newPageCount = Math.max(1, Math.floor(menuItems.length / itemsPerPage) + (menuItems.length % itemsPerPage === 0 ? 0 : 1));
+    setPageCount(newPageCount);
+
+    // If current page exceeds the new page count, reset to the last page
+    if (page > newPageCount) {
+      setPage(newPageCount);
+    }
+  }, [menuItems, page]); // Recalculate when menuItems or page changes
+  }
+  // Paginate items based on current page
+  const paginatedItems = menuItems.slice(
+    (page - 1) * itemsPerPage,
+    page * itemsPerPage
+  );
+
+
+  // Handle page change event
+  const handlePageChange = (event: React.ChangeEvent<unknown>, value: number) => {
+    setPage(value);
   };
 
   const handleDialogClose = () => {
@@ -378,6 +397,28 @@ const MenuPage: React.FC = () => {
     }
   };
 
+  const handleImageUrlChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    setDialogData((prevData) => ({
+      ...prevData,
+      image: e.target.value,
+    }));
+  };
+
+  
+  // Helper function to calculate total pages
+  const getTotalPages = (totalItems: number, itemsPerPage: number) => {
+    const pages = [];
+    let remainingItems = totalItems;
+  
+    // Create pages based on items per page
+    while (remainingItems > 0) {
+      pages.push(true); // Representing a page with items
+      remainingItems -= itemsPerPage;
+    }
+  
+    return pages.length || 1; // At least 1 page even if there are no items
+  };
+
   const handleDeleteOpen = (index: number) => {
     setDeleteConfirmOpen(true);
     setDeleteIndex(index);
@@ -406,6 +447,9 @@ const MenuPage: React.FC = () => {
         setSnackbarSeverity("error");
       }
 
+      const totalPages = getTotalPages(menuItems.length, itemsPerPage);
+      setPageCount(totalPages);
+  
       setSnackbarOpen(true);
     }
     handleDeleteClose();
@@ -413,10 +457,6 @@ const MenuPage: React.FC = () => {
 
   const toggleRow = (index: number) => {
     setOpenRow((prev) => (prev === index ? null : index));
-  };
-
-  const handlePageChange = (event: React.ChangeEvent<unknown>, value: number) => {
-    setPage(value);
   };
 
   const handleSnackbarClose = () => {
@@ -432,10 +472,6 @@ const MenuPage: React.FC = () => {
     return "";
   };
 
-  const paginatedItems = menuItems.slice(
-    (page - 1) * itemsPerPage,
-    page * itemsPerPage
-  );
 
   return (
     <Box sx={{ p: 3 }}>
@@ -491,7 +527,7 @@ const MenuPage: React.FC = () => {
                   <TableRow onClick={() => toggleRow(index)} sx={item.isAvailable ? null : { backgroundColor: 'rgba(255, 0, 0, 0.1)' }}>
                     <TableCell>
                       <img
-                        src={getImageSrc(item.image)}
+                        src={getImageSrc(item.imageURL)}
                         alt={item.name}
                         style={{ width: "90px", height: "90px", borderRadius: "50%" }}
                       />
@@ -578,42 +614,42 @@ const MenuPage: React.FC = () => {
           </Table>
         </Box>
         <Box sx={{ p: 2 }}>
-          <Pagination
-            count={pageCount}
-            page={page}
-            onChange={handlePageChange}
-            sx={{
-              display: "flex",
-              justifyContent: "center",
-              "& .MuiPagination-ul": {
-                backgroundColor: "#f5f7fa",
-                borderRadius: "30px",
-                padding: "10px 20px",
-                boxShadow: "0px 4px 12px rgba(0, 0, 0, 0.1)",
-                width: "auto",
-                minWidth: `${Math.min(300, pageCount * 50)}px`,
-              },
-              "& .MuiPaginationItem-root": {
-                color: "#666666",
-                fontSize: "1rem",
-                minWidth: "40px",
-                height: "40px",
-              },
-              "& .MuiPaginationItem-root.Mui-selected": {
-                backgroundColor: "#8c9eff",
-                color: "#ffffff",
-                fontWeight: "bold",
-              },
-              "& .MuiPaginationItem-ellipsis": {
-                color: "#999999",
-              },
-              "& .MuiPaginationItem-icon": {
-                color: "#999999",
-                fontSize: "1.5rem",
-              },
-            }}
-          />
-        </Box>
+        <Pagination
+          count={pageCount}
+          page={page}
+          onChange={handlePageChange}
+          sx={{
+            display: "flex",
+            justifyContent: "center",
+            "& .MuiPagination-ul": {
+              backgroundColor: "#f5f7fa",
+              borderRadius: "30px",
+              padding: "10px 20px",
+              boxShadow: "0px 4px 12px rgba(0, 0, 0, 0.1)",
+              width: "auto",
+              minWidth: pageCount === 1 ? "200px" : pageCount === 2 ? "250px" : "300px", // Manual width settings
+            },
+            "& .MuiPaginationItem-root": {
+              color: "#666666",
+              fontSize: "1rem",
+              minWidth: "40px",
+              height: "40px",
+            },
+            "& .MuiPaginationItem-root.Mui-selected": {
+              backgroundColor: "#8c9eff",
+              color: "#ffffff",
+              fontWeight: "bold",
+            },
+            "& .MuiPaginationItem-ellipsis": {
+              color: "#999999",
+            },
+            "& .MuiPaginationItem-icon": {
+              color: "#999999",
+              fontSize: "1.5rem",
+            },
+          }}
+        />
+            </Box>
       </TableContainer>
       <Dialog open={dialogOpen} onClose={handleDialogClose}>
         <DialogTitle>{isEdit ? "Edit Item" : "Add New Item"}</DialogTitle>
