@@ -1,27 +1,162 @@
 "use client";
-import React from "react";
+import React, { useState } from "react";
 import "./globals.css";
 import AuthProvider from "@/contexts/AuthContext";
-import { Box, Typography, IconButton } from "@mui/material";
+import { Box, Typography, IconButton, SwipeableDrawer, List, ListItem, ListItemText, ListItemIcon } from "@mui/material";
 import MenuIcon from "@mui/icons-material/Menu";
 import AccountCircleIcon from "@mui/icons-material/AccountCircle";
-import MicIcon from "@mui/icons-material/Mic";
-import AddShoppingCartIcon from "@mui/icons-material/AddShoppingCart";
+import SettingsIcon from "@mui/icons-material/Settings";
+import ExitToAppIcon from "@mui/icons-material/ExitToApp";
+import HomeIcon from '@mui/icons-material/Home';
+import RestaurantMenuIcon from '@mui/icons-material/RestaurantMenu';
+import CategoryIcon from '@mui/icons-material/Category';
+import PersonIcon from '@mui/icons-material/Person';
 import Link from "next/link";
 
-// This is the updated RootLayout component with header and footer
 export default function RootLayout({
   children,
 }: Readonly<{
   children: React.ReactNode;
 }>) {
+  const [drawerOpen, setDrawerOpen] = useState(false);
+
+  const toggleDrawer = (open: boolean) => {
+    setDrawerOpen(open);
+  };
+
+  const drawerList = () => (
+    <Box sx={{ width: 250, display: 'flex', height: '90vh', flexDirection: 'column', justifyContent: 'space-between' }} role="presentation" onClick={() => toggleDrawer(false)} onKeyDown={() => toggleDrawer(false)}>
+      <List>
+        <Link href="/home">
+          <ListItem
+            key="Home"
+            component="button"
+            sx={{
+              width: "100%",
+              borderRadius: 1,
+              '&:active': {
+                transform: 'scale(0.98)', // Shrink on click
+                boxShadow: '0px 4px 6px rgba(0, 0, 0, 0.1)', // Click shadow
+              },
+            }}
+          >
+            <ListItemIcon>
+              <HomeIcon sx={{ color: "#462B9C" }} />
+            </ListItemIcon>
+            <ListItemText primary="Home" />
+          </ListItem>
+        </Link>
+
+        <Link href="/menu">
+          <ListItem
+            key="Menu"
+            component="button"
+            sx={{
+              width: "100%",
+              borderRadius: 1,
+              '&:active': {
+                transform: 'scale(0.98)', // Shrink on click
+                boxShadow: '0px 4px 6px rgba(0, 0, 0, 0.1)', // Click shadow
+              },
+            }}
+          >
+            <ListItemIcon>
+              <RestaurantMenuIcon sx={{ color: "#462B9C" }} />
+            </ListItemIcon>
+            <ListItemText primary="Menu" />
+          </ListItem>
+        </Link>
+
+        <Link href="/categories">
+          <ListItem
+            key="Categories"
+            component="button"
+            sx={{
+              width: "100%",
+              borderRadius: 1,
+              '&:active': {
+                transform: 'scale(0.98)', // Shrink on click
+                boxShadow: '0px 4px 6px rgba(0, 0, 0, 0.1)', // Click shadow
+              },
+            }}
+          >
+            <ListItemIcon>
+              <CategoryIcon sx={{ color: "#462B9C" }} />
+            </ListItemIcon>
+            <ListItemText primary="Categories" />
+          </ListItem>
+        </Link>
+
+        <Link href="/account">
+          <ListItem
+            key="Account"
+            component="button"
+            sx={{
+              width: "100%",
+              borderRadius: 1,
+              '&:active': {
+                transform: 'scale(0.98)', // Shrink on click
+                boxShadow: '0px 4px 6px rgba(0, 0, 0, 0.1)', // Click shadow
+              },
+            }}
+          >
+            <ListItemIcon>
+              <PersonIcon sx={{ color: "#462B9C" }} />
+            </ListItemIcon>
+            <ListItemText primary="Account" />
+          </ListItem>
+        </Link>
+      </List>
+
+      {/* Add new items at the bottom */}
+      <List sx={{ marginTop: "auto" }}>
+        <Link href="/settings">
+          <ListItem
+            key="Settings"
+            component="button"
+            sx={{
+              width: "100%",
+              borderRadius: 1,
+              '&:active': {
+                transform: 'scale(0.98)', // Shrink on click
+                boxShadow: '0px 4px 6px rgba(0, 0, 0, 0.1)', // Click shadow
+              },
+            }}
+          >
+            <ListItemIcon>
+              <SettingsIcon sx={{ color: "#462B9C" }} />
+            </ListItemIcon>
+            <ListItemText primary="Settings" />
+          </ListItem>
+        </Link>
+
+        <Link href="/logout">
+          <ListItem
+            key="Logout"
+            component="button"
+            sx={{
+              width: "100%",
+              borderRadius: 1,
+              '&:active': {
+                transform: 'scale(0.98)', // Shrink on click
+                boxShadow: '0px 4px 6px rgba(0, 0, 0, 0.1)', // Click shadow
+              },
+            }}
+          >
+            <ListItemIcon>
+              <ExitToAppIcon sx={{ color: "#462B9C" }} />
+            </ListItemIcon>
+            <ListItemText primary="Logout" />
+          </ListItem>
+        </Link>
+      </List>
+    </Box>
+  );
+
   return (
     <html lang="en">
       <head>
-        <link
-          href="https://fonts.googleapis.com/css2?family=Preahvihear&display=swap"
-          rel="stylesheet"
-        />
+        <link href="https://fonts.googleapis.com/css2?family=Saira:ital,wght@0,100..900;1,100..900&display=swap" rel="stylesheet"/>
       </head>
       <body>
         <AuthProvider>
@@ -53,18 +188,19 @@ export default function RootLayout({
                   height: "100%",
                 }}
               >
-                <IconButton sx={{ color: "white" }}>
+                {/* Menu Icon to open drawer */}
+                <IconButton sx={{ color: "white" }} onClick={() => toggleDrawer(true)}>
                   <MenuIcon />
                 </IconButton>
                 <Typography
                   sx={{
-                    fontFamily: "Preahvihear, sans-serif",
+                    fontFamily: "Saira, sans-serif",
                     color: "white",
                     textAlign: "center",
                   }}
                   variant="h4"
                 >
-                  ServeEase
+                  ServEase
                 </Typography>
                 <IconButton sx={{ color: "white" }}>
                   <AccountCircleIcon />
@@ -77,11 +213,11 @@ export default function RootLayout({
               {children}
             </Box>
 
-            {/* Sticky Footr */}
+            {/* Sticky Footer */}
             <Box
               sx={{
                 position: "sticky",
-                bottom: 0,
+                bottom: -2,
                 height: "8%",
                 backgroundColor: "#462B9C",
                 zIndex: 10,
@@ -90,8 +226,8 @@ export default function RootLayout({
                 padding: 2,
               }}
             >
-              <Typography sx={{ fontFamily: "Preahvihear, sans-serif", color: "white" }} variant="h5">
-                ServeEase
+              <Typography sx={{ fontFamily: "Saira, sans-serif", color: "white" }} variant="h5">
+                ServEase
               </Typography>
               <Box sx={{ display: "flex", flexDirection: "column", marginLeft: "auto", marginRight: 2 }}>
                 <Typography sx={{ color: "white" }} variant="body2">
@@ -111,6 +247,20 @@ export default function RootLayout({
               </Box>
             </Box>
           </Box>
+
+          {/* Swipeable Drawer */}
+          <SwipeableDrawer
+            anchor="left"
+            open={drawerOpen}
+            onClose={() => toggleDrawer(false)}
+            onOpen={() => toggleDrawer(true)}
+            sx={{
+              width: 250,
+              flexShrink: 0,
+            }}
+          >
+            {drawerList()}
+          </SwipeableDrawer>
         </AuthProvider>
       </body>
     </html>

@@ -1,10 +1,11 @@
 import React from "react";
 import { Box, Typography, IconButton, Grid, Container } from "@mui/material";
-import MenuIcon from '@mui/icons-material/Menu';
-import AccountCircleIcon from '@mui/icons-material/AccountCircle';
 import MicIcon from '@mui/icons-material/Mic';
 import AddShoppingCartIcon from '@mui/icons-material/AddShoppingCart';
+import ChevronRightIcon from '@mui/icons-material/ChevronRight';
 import Link from "next/link";
+import "./promotion.css";
+import { categories, categoryItems } from "../data";
 
 const foodImages: any = {
   "Burger": "https://foodish-api.com/images/burger/burger3.jpg",
@@ -19,14 +20,15 @@ const promotion: any = {
   "Onion Burger": "https://foodish-api.com/images/burger/burger21.jpg"
 };
 
+
 const Home = () => {
   return (
     <Box sx={{ display: "flex", flexDirection: "column" }}>
 
       {/* Menu Section */}
-      <Box sx={{ display: "flex", justifyContent: "space-between", alignItems: "center", height: "7%", marginTop: 2, marginLeft: 2, marginRight: 3 }}>
-        <Typography sx={{ color: "black" }} variant="h4">
-          Menu
+      <Box sx={{ display: "flex", justifyContent: "space-between", alignItems: "center", height: "7%", marginTop: 2, marginLeft: 2, marginRight: 3, borderBottomWidth: 1, borderBottomColor: '#d0d0d0' }}>
+        <Typography sx={{ color: "black" }} variant="h5">
+          IF Sokak (Tepe Prime)
         </Typography>
         <IconButton size="large" sx={{color: "black" }}>
           <MicIcon />
@@ -35,9 +37,19 @@ const Home = () => {
 
       {/* Categories Section */}
       <Container>
-        <Typography variant="h5" sx={{ marginTop: 2 }}>
-          Categories
-        </Typography>
+        <Box sx={{ display: 'flex', flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
+          <Typography variant="h5" sx={{ marginTop: 2 }}>
+            Categories
+          </Typography>
+          <Link href="/categories" passHref>
+            <Typography 
+              variant="subtitle1" 
+              sx={{ paddingTop: 2, display: 'flex', alignItems: 'center', cursor: 'pointer' }}
+            >
+              See All <ChevronRightIcon sx={{ paddingTop: 1, marginBottom: '12px' }} />
+            </Typography>
+          </Link>
+        </Box>
       </Container>
 
       {/* Scrollable Images Section for Categories */}
@@ -47,21 +59,21 @@ const Home = () => {
         flexDirection: 'row',
         paddingLeft: '16px',
         paddingRight: '16px',
-        paddingTop: '16px',
+        paddingTop: '6px',
         scrollbarWidth: 'none',  // Firefox: hides scrollbar without affecting scrolling
         msOverflowStyle: 'none',
         width: '100%'  // Ensure the parent div takes the full width
         }}>
-        {Object.keys(foodImages).map((food, index) => (
-            <div key={index} style={{
+        {categories.map((category) => (
+            <div key={category.name} style={{
             textAlign: 'center',
             margin: '5px',
             width: '80px',  // Fixed width for each food item
             flexShrink: 0  // Prevent shrinking
             }}>
             <img
-                src={foodImages[food]}
-                alt={food}
+                src={category.imgSrc}
+                alt={category.name}
                 style={{
                 width: '80px',   // Fixed width for Categories
                 height: '80px',  // Fixed height for Categories
@@ -69,44 +81,46 @@ const Home = () => {
                 borderRadius: '8px',
                 }}
             />
-            <div style={{ fontSize: '0.75rem', color: '#000' }}>{food}</div>  {/* Typography equivalent */}
+            <div style={{ fontSize: '0.75rem', color: '#000' }}>{category.name}</div>  {/* Typography equivalent */}
             </div>
         ))}
         </div>
       {/* Promotions Section */}
       <Container sx={{ marginTop: 2 }}>
-        <Typography variant="h5">Promotions</Typography>
-        <Box sx={{
-            backgroundImage: "linear-gradient(to bottom, #9577F2, #A085F7)",  // Gradient from light to dark 
-            color: "white",
-            padding: 2,
-            marginTop: 2,
-            display: "flex",
-            flexDirection: "row",
-            justifyContent: "space-between",
-            borderRadius: 3,
-            }}>
-            <Box sx={{ display: "flex", flexDirection: "column" }}>
-                <Typography sx={{ marginBottom: 1 }} variant="h6">Onion Burger Special</Typography>
-                <Typography sx={{fontWeight: 'bolder', marginBottom: '7px', marginLeft: 2}} variant="body1">Free Can of Soda</Typography>
-                <Typography sx={{marginLeft: 2}} variant="body2">Just for $19.99</Typography>
-            </Box>
-            <img
-                src={promotion["Onion Burger"]}
-                alt="Onion Burger"
-                style={{
-                width: "100px",
-                height: "100px",
-                borderRadius: "8px",
-                }}
-            />
+      <Typography variant="h5">Promotions</Typography>
+      <Box className="promotions-box">
+        <Box sx={{ display: "flex", flexDirection: "column" }}>
+          <Typography sx={{ marginBottom: 1 }} variant="h6">
+            Onion Burger Special
+          </Typography>
+          <Typography sx={{ fontWeight: "bolder", marginBottom: "7px", marginLeft: 2 }} variant="body1">
+            Free Can of Soda
+          </Typography>
+          <Typography sx={{ marginLeft: 2 }} variant="body2">
+            Just for $19.99
+          </Typography>
         </Box>
-
-      </Container>
+        <img
+          src={promotion["Onion Burger"]} // Replace with the actual path to the promotion image
+          alt="Onion Burger"
+          style={{
+            width: "100px",
+            height: "100px",
+            borderRadius: "8px",
+          }}
+        />
+      </Box>
+    </Container>
+      
 
       {/* Popular Items Section */}
-      <Container sx={{ marginTop: 2 }}>
-        <Typography variant="h5">Popular</Typography>
+      <Container>
+        <Box sx={{display: 'flex', flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center'}}>
+        <Typography variant="h5" sx={{ paddingTop: 4 }}>Popular</Typography>
+        <Typography variant="subtitle1" sx={{ paddingTop: 4 }}>
+          See All <ChevronRightIcon sx={{paddingTop : 1, marginBottom: '12px'}} />
+        </Typography>
+        </Box>
       </Container>
 
       {/* Scrollable Images Section for Popular Items */}
