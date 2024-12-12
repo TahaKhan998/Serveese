@@ -23,7 +23,7 @@ const CategoryPage = () => {
       {/* Search Bar */}
       <Box sx={{ padding: 2, textAlign: 'center' }}>
         <TextField
-          label="Search..."
+          label="Search here"
           variant="outlined"
           fullWidth
           value={searchQuery}
