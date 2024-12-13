@@ -7,6 +7,7 @@ import RemoveIcon from "@mui/icons-material/Remove";
 import { menuItems } from "@/app/data";
 import { useRouter } from "next/navigation";
 import { ChevronLeft } from "@mui/icons-material";
+import { CartItem, useCart } from "@/app/contexts/cartContext";
 
 
 type MenuItem = {
@@ -31,9 +32,22 @@ const FoodItemPage = () => {
   const [selectedSauce, setSelectedSauce] = useState("Napoliten");
   const [selectedExtras, setSelectedExtras] = useState<string[]>([]);
   const [caloriesColor, setCaloriesColor] = useState("");
-  const [menuItem, setMenuItem] = useState<MenuItem |undefined>(menuItems.find(item => item.name === foodName));
+  const [menuItem, setMenuItem] = useState<MenuItem | undefined>(menuItems.find(item => item.name === foodName));
   const [totalCalories, setTotalCalories] = useState<number | undefined>(menuItem?.calories);
+
+  const cart = useCart()
   
+
+  const handleAddCart = () => {
+    if (menuItem) {
+      const cartItem: CartItem = {
+        ...menuItem,
+        quantity: itemCount,
+        calories: totalCalories ?? 0,
+      };
+      cart.addToCart(cartItem);
+    }
+  };
 
   // Addons data with prices and calories as floats
   const addons = {
@@ -344,6 +358,11 @@ const FoodItemPage = () => {
             </FormGroup>
             </Box>
           </Box>
+        </Box>
+        <Box sx={{ padding: 2 }}>
+          <Button onClick={() => handleAddCart()} sx={{width: '100%' ,paddingLeft: 2, paddingRight: 2, backgroundColor: "#462B9C", color: 'white'}}>
+              Add to Cart
+          </Button>
         </Box>
       </Box>
     </div>

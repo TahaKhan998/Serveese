@@ -8,14 +8,15 @@ import Link from "next/link";
 import "./promotion.css";
 import { categories, categoryItems, menuItems } from "../data";
 import { useRouter } from "next/navigation";
+import { CartItem, useCart } from "../contexts/cartContext";
 
 const promotion: any = {
   "Onion Burger": "https://foodish-api.com/images/burger/burger21.jpg"
 };
 
-
 const Home = () => {
   const router = useRouter()
+
   return (
     <Box sx={{ display: "flex", flexDirection: "column" }}>
 
@@ -170,7 +171,7 @@ const Home = () => {
                       cursor: 'pointer',
                     }}
                   >
-                    <AddShoppingCartIcon />
+                      <AddShoppingCartIcon />
                   </div>
                 </div>
                 <Typography sx={{ textAlign: 'center' }}>{item.name}</Typography>
