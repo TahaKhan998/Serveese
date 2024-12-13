@@ -1,15 +1,7 @@
 "use client";
 import React, { useEffect, useState, useTransition } from "react";
 import { auth } from "@/app/firebase/config";
-<<<<<<< HEAD
-import {
-  ConfirmationResult,
-  RecaptchaVerifier,
-  signInWithPhoneNumber,
-} from "firebase/auth";
-=======
 import { ConfirmationResult, signInWithPhoneNumber } from "firebase/auth";
->>>>>>> 2b22b6b (#24 implemented)
 import { useRouter } from "next/navigation";
 
 import {
@@ -25,33 +17,18 @@ import OTPInput from "../OTPInput";
 
 const LoginForm: React.FC = () => {
   const router = useRouter();
-<<<<<<< HEAD
   const [mobileNumber, setMobileNumber] = useState("");
   const [otp, setOtp] = useState("");
   const [step, setStep] = useState<"mobile" | "otp">("mobile");
-  const [recaptchaVerifier, setRecaptchaVerifier] =
-    useState<RecaptchaVerifier | null>(null);
   const [confirmationResult, setConfirmationResult] =
     useState<ConfirmationResult | null>(null);
-=======
-  const [mobileNumber, setMobileNumber] = useState('');
-  const [otp, setOtp] = useState('');
-  const [step, setStep] = useState<'mobile' | 'otp'>('mobile');
-  const [confirmationResult, setConfirmationResult] = useState<ConfirmationResult | null>(null);
->>>>>>> 2b22b6b (#24 implemented)
   const [isPending, startTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
   const [resendCountdown, setResendCountdown] = useState(0);
 
   const maskPhoneNumber = (phoneNumber: string): string => {
-<<<<<<< HEAD
-    // Replace all digits except the last 4 with '*'
     return phoneNumber.replace(/.(?=.{4})/g, "*");
   };
-=======
-    return phoneNumber.replace(/.(?=.{4})/g, '*');
-  }
->>>>>>> 2b22b6b (#24 implemented)
 
   useEffect(() => {
     let timer: NodeJS.Timeout;
@@ -61,25 +38,6 @@ const LoginForm: React.FC = () => {
     return () => clearTimeout(timer);
   }, [resendCountdown]);
 
-<<<<<<< HEAD
-  useEffect(() => {
-    const recaptchaVerifier = new RecaptchaVerifier(
-      auth,
-      "recaptcha-container",
-      {
-        size: "invisible",
-      }
-    );
-
-    setRecaptchaVerifier(recaptchaVerifier);
-
-    return () => {
-      recaptchaVerifier.clear();
-    };
-  }, [auth]);
-
-=======
->>>>>>> 2b22b6b (#24 implemented)
   useEffect(() => {
     const hasEnteredAllDigits = otp.length === 6;
     if (hasEnteredAllDigits) {
@@ -93,30 +51,36 @@ const LoginForm: React.FC = () => {
       setOtp("");
 
       const cleanedMobileNumber = mobileNumber.replace(/\s+/g, ""); // Remove all spaces
-      const phonePattern = /^\+(\d{1,4})\d{6,12}$/;
+      const phonePattern = /^\+(\d{1,4})\d{6,12}$/; // Validate phone number format
       if (!phonePattern.test(cleanedMobileNumber)) {
-        return setError(
+        setError(
           "Phone number must start with '+' and be followed by the country code and number."
         );
+        return;
       }
+
       setMobileNumber(cleanedMobileNumber);
 
       if (!recaptchaVerifier) {
-        return setError("RecaptchaVerifier is not initialized.");
+        setError("RecaptchaVerifier is not initialized.");
+        return;
       }
+
       try {
+        // Send OTP via Firebase
         const confirmationResult = await signInWithPhoneNumber(
           auth,
-          mobileNumber,
+          cleanedMobileNumber,
           recaptchaVerifier
         );
 
         setConfirmationResult(confirmationResult);
-
         setStep("otp");
         setResendCountdown(180);
       } catch (err: any) {
-        console.log(err);
+        console.error(err);
+
+        // Handle different error codes
         if (err.code === "auth/invalid-phone-number") {
           setError("Invalid phone number. Please check the number.");
         } else if (err.code === "auth/too-many-requests") {
@@ -124,31 +88,7 @@ const LoginForm: React.FC = () => {
         } else {
           setError("Failed to send OTP. Please try again.");
         }
-<<<<<<< HEAD
       }
-=======
-        setMobileNumber(cleanedMobileNumber)
-
-        try {
-            const confirmationResult = await signInWithPhoneNumber(
-              auth,
-              mobileNumber
-            );
-
-            setConfirmationResult(confirmationResult);
-            setStep('otp');
-            setResendCountdown(180);
-          } catch (err: any) { 
-            console.log(err);  
-            if (err.code === "auth/invalid-phone-number") {
-              setError("Invalid phone number. Please check the number.");
-            } else if (err.code === "auth/too-many-requests") {
-              setError("Too many requests. Please try again later.");
-            } else {
-              setError("Failed to send OTP. Please try again.");
-            }
-          }
->>>>>>> 2b22b6b (#24 implemented)
     });
   };
 
@@ -283,21 +223,12 @@ const LoginForm: React.FC = () => {
                 Go Back
               </Button>
             </Box>
-<<<<<<< HEAD
             {resendCountdown > 0 && !isPending && (
               <Typography variant="body1" textAlign="center" mt="25px">
                 Resend in {Math.floor(resendCountdown / 60)}:
                 {(resendCountdown % 60).toString().padStart(2, "0")} sec
               </Typography>
             )}
-=======
-            {
-                resendCountdown > 0 && !isPending &&
-                <Typography variant="body1" textAlign="center" mt="25px">
-                    Resend in {Math.floor(resendCountdown/60)}:{(resendCountdown % 60).toString().padStart(2, '0')} sec
-                </Typography>
-            }
->>>>>>> 2b22b6b (#24 implemented)
           </Box>
         </>
       )}

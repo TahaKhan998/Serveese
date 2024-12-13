@@ -7,8 +7,6 @@ import Link from "next/link";
 const SignUpPage: React.FC = () => {
   return (
     <>
-      <NavBar type="back" />
-
       {/* Full Name Input and Sign In Button Section */}
       <Box textAlign="center" mt={20} mb={20}>
         <Typography variant="h5" sx={{ mb: 6, fontSize: "18px", color: "red" }}>
@@ -95,8 +93,6 @@ const SignUpPage: React.FC = () => {
           </Button>
         </Link>
       </Box>
-
-      <Footer />
     </>
   );
 };
