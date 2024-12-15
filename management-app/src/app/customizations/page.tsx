@@ -104,6 +104,21 @@ const CustomizationsPage: React.FC = () => {
     }
   }
 
+  React.useEffect(() => {
+    const newPageCount = Math.max(1, Math.floor(customizationItems.length / itemsPerPage) + (customizationItems.length % itemsPerPage === 0 ? 0 : 1));
+    setPageCount(newPageCount);
+
+    if (page > newPageCount) {
+      setPage(newPageCount);
+    }
+  }, [customizationItems, page]); // Recalculate when addonsItems or page changes
+
+  // Paginate items based on current page
+  const paginatedItems = customizationItems.slice(
+    (page - 1) * itemsPerPage,
+    page * itemsPerPage
+  );
+
   const handleDialogOpen = (item?: Customization, index?: number) => {
     setErrors({ name: "", options: "", general: "" });
     setIsEdit(!!item);
@@ -315,11 +330,6 @@ const CustomizationsPage: React.FC = () => {
     setSnackbarOpen(false);
   };
 
-
-  const paginatedItems = customizationItems.slice(
-    (page - 1) * itemsPerPage,
-    page * itemsPerPage
-  );
 
   return (
     <Box sx={{ p: 3 }}>

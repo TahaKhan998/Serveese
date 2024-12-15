@@ -53,6 +53,15 @@ const CategoryPage: React.FC = () => {
     fetchCategories();
   }, [])
 
+  const getImageSrc = (image: string | File | null): string => {
+    if (typeof image === "string") {
+      return image;
+    } else if (image instanceof File) {
+      return URL.createObjectURL(image);
+    }
+    return "";
+  };
+
   const fetchCategories = async () => {
     if (!restaurantId) {
       throw new Error('Restaurant ID is undefined');
@@ -145,13 +154,13 @@ const CategoryPage: React.FC = () => {
     if (!hasErrors) {
       if (isEdit && editIndex !== null) {
         const selectedCategory = categories[editIndex];
-        const updatedName = dialogData.name;
 
-        if (selectedCategory.name !== updatedName) {
+        if (selectedCategory.name !== dialogData.name || selectedCategory.imageURL !== dialogData.imageURL) {
           try {
             const categoryRef = doc(db, `restaurant/${restaurantId}/foodCategories/${selectedCategory.id}`);
             await updateDoc(categoryRef, {
-              name: updatedName,
+              name: dialogData.name,
+              imageURL: dialogData.imageURL,
               dateAdded: Timestamp.now(),
             });
 
@@ -178,6 +187,7 @@ const CategoryPage: React.FC = () => {
           const newCategory = {
             id: newCategoryRef.id,
             name: dialogData.name,
+            imageURL: dialogData.imageURL,
             addedBy: authEmployee.employeeID,
             dateAdded: Timestamp.now(),
           } as Category;
@@ -247,6 +257,13 @@ const CategoryPage: React.FC = () => {
     setSnackbarOpen(false);
   };
 
+  const handleImageUrlChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    setDialogData((prevData) => ({
+      ...prevData,
+      imageURL: e.target.value,
+    }));
+  };
+
 
   return (
     <Box sx={{ p: 3 }}>
@@ -293,6 +310,7 @@ const CategoryPage: React.FC = () => {
           <Table>
             <TableHead>
               <TableRow>
+                <TableCell sx={{ fontWeight: "bold", fontSize: "1.3rem", textAlign: "center" }}>Category Image</TableCell>
                 <TableCell sx={{ fontWeight: "bold", fontSize: "1.3rem", textAlign: "center" }}>Category Name</TableCell>
                 <TableCell sx={{ fontWeight: "bold", fontSize: "1.3rem", textAlign: "center" }}>Menu Items Count</TableCell>
                 <TableCell sx={{ fontWeight: "bold", fontSize: "1.3rem", textAlign: "center" }}>Created By</TableCell>
@@ -303,6 +321,13 @@ const CategoryPage: React.FC = () => {
               {paginatedItems.map((item, index) => (
                 <React.Fragment key={index}>
                   <TableRow style={{ cursor: "pointer" }}>
+                    <TableCell>
+                      <img
+                        src={getImageSrc(item.imageURL)}
+                        alt={item.name}
+                        style={{ width: "90px", height: "90px", borderRadius: "50%" }}
+                      />
+                    </TableCell>
                     <TableCell sx={{ fontSize: "1.1rem", textAlign: "center" }}>{item.name}</TableCell>
                     <TableCell sx={{ fontSize: "1.1rem", textAlign: "center" }}>{item.itemCount}</TableCell>
                     <TableCell sx={{ fontSize: "1.1rem", textAlign: "center" }}>{item.addedBy}</TableCell>
@@ -401,6 +426,13 @@ const CategoryPage: React.FC = () => {
             sx={{ marginBottom: 2, marginTop: 1 }}
           />
           {errors.name && <p className="text-red-500 text-sm mb-4">{errors.name}</p>}
+          <TextField
+            fullWidth
+            label="Image URL"
+            value={typeof dialogData.imageURL === "string" ? dialogData.imageURL : ""}
+            onChange={handleImageUrlChange}
+            sx={{ marginBottom: 2 }}
+          />
         </DialogContent>
         <DialogActions>
           <Button onClick={handleDialogClose}>Cancel</Button>
