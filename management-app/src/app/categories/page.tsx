@@ -153,7 +153,7 @@ const CategoryPage: React.FC = () => {
     }
     if (!hasErrors) {
       if (isEdit && editIndex !== null) {
-        const selectedCategory = categories[editIndex];
+        const selectedCategory = paginatedItems[editIndex];
 
         if (selectedCategory.name !== dialogData.name || selectedCategory.imageURL !== dialogData.imageURL) {
           try {
@@ -227,12 +227,12 @@ const CategoryPage: React.FC = () => {
 
   const handleDeleteConfirm = async () => {
     if (deleteIndex !== null) {
-      const selectedCategory = categories[deleteIndex];
+      const selectedCategory = paginatedItems[deleteIndex];
       try {
         const categoryRef = doc(db, `restaurant/${restaurantId}/foodCategories/${selectedCategory.id}`);
         await deleteDoc(categoryRef);
 
-        const updatedCategories = categories.filter((_, i) => i !== deleteIndex);
+        const updatedCategories = categories.filter((c) => c.id !== selectedCategory.id);
         setCategories(updatedCategories);
         setSnackbarMessage("Category deleted successfully!");
         setSnackbarSeverity("success");

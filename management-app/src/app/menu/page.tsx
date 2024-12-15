@@ -267,6 +267,9 @@ const MenuPage: React.FC = () => {
     page * itemsPerPage
   );
 
+  const paginatedCategories = menuItemCategories.slice((page - 1) * itemsPerPage,
+    page * itemsPerPage)
+
   const handleDialogOpen = (item?: MenuItem, index?: number) => {
     setErrors({ name: "", price: "", category: "", general: "" });
     setIsEdit(!!item);
@@ -307,7 +310,7 @@ const MenuPage: React.FC = () => {
     }
     if (!hasErrors) {
       if (isEdit && editIndex !== null) {
-        const selectedMenuItem = menuItems[editIndex]
+        const selectedMenuItem = paginatedItems[editIndex]
 
         const hasMenuItemChanged = selectedMenuItem.name !== dialogData.name ||
           selectedMenuItem.categoryId !== dialogData.categoryId ||
@@ -430,12 +433,13 @@ const MenuPage: React.FC = () => {
 
   const handleDeleteConfirm = async () => {
     if (deleteIndex !== null) {
-      const selectedMenuItem = menuItems[deleteIndex];
+      const selectedMenuItem = paginatedItems[deleteIndex];
+      const selectedId = selectedMenuItem.id
       try {
         const categoryRef = doc(db, `restaurant/${restaurantId}/menuItems/${selectedMenuItem.id}`);
         await deleteDoc(categoryRef);
 
-        const updatedMenuItems = menuItems.filter((_, i) => i !== deleteIndex);
+        const updatedMenuItems = menuItems.filter((m) => m.id !== selectedId);
         setMenuItems(updatedMenuItems);
         setSnackbarMessage("Item deleted successfully!");
         setSnackbarSeverity("success");
@@ -488,7 +492,10 @@ const MenuPage: React.FC = () => {
             backgroundColor: "#FFC700",
           },
         }}
-        onClick={() => handleDialogOpen()}
+        onClick={() => {
+          setEditIndex(null)
+          handleDialogOpen()
+        }}
       >
         Add New Item
       </Button>
@@ -532,7 +539,7 @@ const MenuPage: React.FC = () => {
                       />
                     </TableCell>
                     <TableCell sx={{ fontSize: "1.1rem", textAlign: "center" }}>{item.name}</TableCell>
-                    <TableCell sx={{ fontSize: "1.1rem", textAlign: "center" }}>{menuItemCategories[index]?.name}</TableCell>
+                    <TableCell sx={{ fontSize: "1.1rem", textAlign: "center" }}>{paginatedCategories[index]?.name}</TableCell>
                     <TableCell sx={{ fontSize: "1.1rem", textAlign: "center" }}>${item.price}</TableCell>
                     <TableCell sx={{ fontSize: "1.1rem", textAlign: "center" }}>{item.isAvailable ? <CheckCircleIcon fontSize="large" sx={{ color: 'green' }} /> : <CancelIcon fontSize="large" sx={{ color: 'red' }} />}</TableCell>
                     <TableCell sx={{ fontSize: "1.1rem", textAlign: "center" }}>
