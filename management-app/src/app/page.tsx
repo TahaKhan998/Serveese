@@ -28,10 +28,10 @@ const preparedIconPath = "/prepared.svg";
 
 interface Order {
   customer: string;
-  tableNo: number;
+  tableNo: string;
   assignee: string;
   orderTime: string;
-  status: "assigned" | "in_progress" | "completed";
+  status: string;
 }
 
 interface Todo {
@@ -45,6 +45,10 @@ const DashboardPage: React.FC = () => {
   const [page, setPage] = useState<number>(1);
   const pageCount = Math.ceil(orders.length / rowsPerPage);
   const { user, authEmployee } = useUserAuth();
+
+  React.useEffect(() => {
+    console.log("Auth context:", authEmployee)
+  }, [authEmployee])
 
   const handlePageChange = (
     event: React.ChangeEvent<unknown>,
@@ -67,7 +71,7 @@ const DashboardPage: React.FC = () => {
   };
 
   // Use Image component for status icons
-  const getStatusIcon = (status: "assigned" | "in_progress" | "completed") => {
+  const getStatusIcon = (status: string) => {
     switch (status) {
       case "assigned":
         return (

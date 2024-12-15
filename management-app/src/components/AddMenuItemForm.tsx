@@ -27,7 +27,6 @@ const AddMenuItemForm = () => {
   const restaurantId = authEmployee?.restaurantId;
 
   useEffect(() => {
-    console.log("restaurantId:", restaurantId)
     const fetchCustomizations = async () => {
       if (!restaurantId) {
         throw new Error('Restaurant ID is undefined');
@@ -59,7 +58,6 @@ const AddMenuItemForm = () => {
       } catch (error) {
         console.error(error);
       }
-
     }
 
     const fetchCategories = async () => {
