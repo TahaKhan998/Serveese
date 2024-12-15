@@ -155,7 +155,7 @@ const CustomizationsPage: React.FC = () => {
     }
     if (!hasErrors) {
       if (isEdit && editIndex !== null) {
-        const selectedCustomization = customizationItems[editIndex];
+        const selectedCustomization = paginatedItems[editIndex];
 
         const hasCustomizationChanged =
           selectedCustomization.name !== dialogData.name ||
@@ -298,13 +298,13 @@ const CustomizationsPage: React.FC = () => {
   const handleDeleteConfirm = async () => {
     if (deleteIndex !== null) {
 
-      const selectedCustomization = customizationItems[deleteIndex];
+      const selectedCustomization = paginatedItems[deleteIndex];
       console.log("cust to delete:", selectedCustomization)
       try {
         const customizationRef = doc(db, `restaurant/${restaurantId}/customizations/${selectedCustomization.id}`);
         await deleteDoc(customizationRef);
 
-        const updatedCustomizations = customizationItems.filter((_, i) => i !== deleteIndex);
+        const updatedCustomizations = customizationItems.filter((c) => c.id !== selectedCustomization.id);
         setCustomizationItems(updatedCustomizations);
         setSnackbarMessage("Customization deleted successfully!");
         setSnackbarSeverity("success");
