@@ -3,7 +3,7 @@ import React, { createContext, useState, useContext } from 'react';
 import AuthProvider from "@/contexts/AuthContext";
 import { Box, Typography, IconButton, SwipeableDrawer, List, ListItem, ListItemText, Button, ListItemIcon, Badge } from "@mui/material";
 import MenuIcon from "@mui/icons-material/Menu";
-import AddShoppingCartIcon from "@mui/icons-material/AddShoppingCart";
+import ShoppingBasketIcon from '@mui/icons-material/ShoppingBasket';
 import SettingsIcon from "@mui/icons-material/Settings";
 import ExitToAppIcon from "@mui/icons-material/ExitToApp";
 import HomeIcon from '@mui/icons-material/Home';
@@ -267,9 +267,9 @@ export default function LayoutMain({
                 >
                   ServEase 
                 </Typography>
-                <IconButton onClick={() => router.push(`mycart`)} sx={{ color: "white" }}>
+                <IconButton onClick={() => router.push(`/mycart`)} sx={{ color: "white" }}>
                   <Badge badgeContent={totalItems} color="secondary">
-                    <AddShoppingCartIcon />
+                    <ShoppingBasketIcon />
                   </Badge>
                 </IconButton>
               </Box>
