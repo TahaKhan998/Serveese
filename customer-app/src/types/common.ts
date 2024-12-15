@@ -1,0 +1,117 @@
+import { Timestamp } from "firebase/firestore";
+
+export interface Employee {
+  employeeEmail: string;
+  employeePhoneNo: string;
+  employeeID: string;
+  employeeName: string;
+  employeeRole: { isEmployee: boolean, isManager: boolean };
+  restaurantId: string;
+}
+
+export interface Restaurant {
+  id: string;
+  name: string;
+  contact: string;
+  contractNo: string;
+  rating: number;
+  employeeCount: number;
+  customCategoryIds: string[];
+  menuItemIds: string[];
+  customizationIds: string[];
+}
+
+export interface MenuItem {
+  id: string;
+  name: string;
+  price: number;
+  calories: number;
+  categoryId: string;
+  customizationIds: string[];
+  description: string;
+  addedBy: string;
+  dateAdded: Timestamp | Date;
+  imageURL: string | File;
+  isAvailable: boolean;
+}
+
+export interface CustomizationSelection {
+  customizationName: string;
+  customizationOptions: CustomizationOption[];
+}
+
+export interface Customization {
+  id: string;
+  name: string;
+  isMandatory: boolean;
+  options: CustomizationOption[];
+  addedBy: string;
+  dateAdded: Timestamp | Date;
+}
+
+export interface CustomizationOption {
+  id: string;
+  name: string;
+  price: number;
+  extraCalories: number;
+}
+
+
+export interface Category {
+  id: string;
+  name: string;
+  addedBy: string;
+  dateAdded: Timestamp | Date;
+  imageURL: string | File;
+}
+
+
+export interface OrderItem {
+  id: string;
+  name: string;
+  price: number;
+  calories: number;
+  selectedCustomizations: CustomizationSelection[];
+  count: number;
+  note: string;
+}
+
+type Received = {
+  name: "Received",
+  timestamp: Timestamp,
+}
+
+type Preparing = {
+  name: "Preparing",
+  timestamp: Timestamp,
+}
+
+type Ready = {
+  name: "Ready",
+  timestamp: Timestamp,
+}
+
+type Served = {
+  name: "Served",
+  timestamp: Timestamp,
+}
+
+// set to done after payment
+type Done = {
+  name: "Done",
+  timestamp: Timestamp,
+}
+
+export interface Order {
+  id: string;
+  customerId: string;
+  sessionId: string;
+  orderItemIds: string[];
+  totalPrice: number;
+  isPaid: boolean;
+  paymentMethod: "Cash" | "Card";
+  status: Received | Preparing | Ready | Served | Done;
+  orderRating: number;
+  isRated: boolean;
+}
+
