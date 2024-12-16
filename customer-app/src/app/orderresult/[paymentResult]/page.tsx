@@ -40,7 +40,6 @@ const OrderResult: React.FC = () => {
     const router = useRouter();
     const { cart, clearCart } = useCart();
       
-    // Extract foodName from pathname
     const paymentResult = decodeURIComponent(pathname.split("/")[2]);
  
     const [result, setResult] = useState(paymentResult === 'success' ? true : false)
@@ -83,6 +82,7 @@ const OrderResult: React.FC = () => {
                     color="primary"
                     fullWidth
                     sx={{backgroundColor: '#462B9C'}}
+                    onClick={() => router.push('/myorders')}
                 >
                     Real-time order tracking
                 </Button>

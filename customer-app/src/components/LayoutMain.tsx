@@ -119,11 +119,11 @@ export default function LayoutMain({
             <ListItemIcon>
               <FastfoodIcon sx={{ color: "#462B9C" }} />
             </ListItemIcon>
-            <ListItemText primary="Order Tracking" />
+            <ListItemText primary="Menu" />
           </ListItem>
         </Button>
 
-        <Button variant="text" sx={{width: '100%', color: 'black'}} onClick={handlePrevOrder}>
+        <Button variant="text" sx={{width: '100%', color: 'black'}} onClick={() => router.push('/myorders')}>
           <ListItem
             key="previous orders"
             sx={{
