@@ -22,13 +22,13 @@ import {
   Alert,
   Select,
   FormControlLabel,
-  Checkbox
+  Checkbox,
 } from "@mui/material";
 import { MenuItem as DropDownItem } from "@mui/material";
 
 // import { menuDummyItems } from "../data";
 import EditNoteIcon from '@mui/icons-material/EditNote';
-// import AttachFileIcon from "@mui/icons-material/AttachFile";
+import AttachFileIcon from "@mui/icons-material/AttachFile";
 import CheckCircleIcon from '@mui/icons-material/CheckCircle';
 import CancelIcon from '@mui/icons-material/Cancel';
 import { Category, Customization, CustomizationOption, MenuItem } from "@/types/common";
@@ -244,17 +244,14 @@ const MenuPage: React.FC = () => {
   //   }
   // };
 
-  // const handleImageUrlChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-  //   setDialogData((prevData) => ({
-  //     ...prevData,
-  //     image: e.target.value,
-  //   }));
-  // };
+  const handleImageUrlChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    setDialogData((prevData) => ({
+      ...prevData,
+      imageURL: e.target.value,
+    }));
+  };
 
-  const handleDialogOpen = (item?: MenuItem, index?: number) => {
-    setErrors({ name: "", price: "", category: "", general: "" });
 
-  // Update page count when menuItems change
   React.useEffect(() => {
     const newPageCount = Math.max(1, Math.floor(menuItems.length / itemsPerPage) + (menuItems.length % itemsPerPage === 0 ? 0 : 1));
     setPageCount(newPageCount);
@@ -263,14 +260,24 @@ const MenuPage: React.FC = () => {
     if (page > newPageCount) {
       setPage(newPageCount);
     }
-  }, [menuItems, page]); // Recalculate when menuItems or page changes
-  }
+  }, [menuItems, page]);
   // Paginate items based on current page
   const paginatedItems = menuItems.slice(
     (page - 1) * itemsPerPage,
     page * itemsPerPage
   );
 
+  const paginatedCategories = menuItemCategories.slice((page - 1) * itemsPerPage,
+    page * itemsPerPage)
+
+  const handleDialogOpen = (item?: MenuItem, index?: number) => {
+    setErrors({ name: "", price: "", category: "", general: "" });
+    setIsEdit(!!item);
+    setEditIndex(index ?? null);
+    setDialogData(item || { isAvailable: true });
+    setDialogOpen(true);
+
+  }
 
   // Handle page change event
   const handlePageChange = (event: React.ChangeEvent<unknown>, value: number) => {
@@ -303,7 +310,7 @@ const MenuPage: React.FC = () => {
     }
     if (!hasErrors) {
       if (isEdit && editIndex !== null) {
-        const selectedMenuItem = menuItems[editIndex]
+        const selectedMenuItem = paginatedItems[editIndex]
 
         const hasMenuItemChanged = selectedMenuItem.name !== dialogData.name ||
           selectedMenuItem.categoryId !== dialogData.categoryId ||
@@ -311,7 +318,8 @@ const MenuPage: React.FC = () => {
           selectedMenuItem.calories !== dialogData.calories ||
           selectedMenuItem.description !== dialogData.description ||
           selectedMenuItem.customizationIds !== dialogData.customizationIds ||
-          selectedMenuItem.isAvailable !== dialogData.isAvailable
+          selectedMenuItem.isAvailable !== dialogData.isAvailable ||
+          selectedMenuItem.imageURL !== dialogData.imageURL
 
         if (hasMenuItemChanged) {
           try {
@@ -326,6 +334,7 @@ const MenuPage: React.FC = () => {
               description: dialogData.description || "",
               customizationIds: dialogData.customizationIds || [],
               isAvailable: dialogData.isAvailable,
+              imageURL: dialogData.imageURL,
               dateAdded: Timestamp.now(),
             });
 
@@ -364,6 +373,7 @@ const MenuPage: React.FC = () => {
             description: dialogData.description || "",
             customizationIds: dialogData.customizationIds || [],
             isAvailable: dialogData.isAvailable,
+            imageURL: dialogData.imageURL,
             addedBy: authEmployee.employeeID,
             dateAdded: Timestamp.now(),
           } as MenuItem;
@@ -397,25 +407,17 @@ const MenuPage: React.FC = () => {
     }
   };
 
-  const handleImageUrlChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    setDialogData((prevData) => ({
-      ...prevData,
-      image: e.target.value,
-    }));
-  };
-
-  
   // Helper function to calculate total pages
   const getTotalPages = (totalItems: number, itemsPerPage: number) => {
     const pages = [];
     let remainingItems = totalItems;
-  
+
     // Create pages based on items per page
     while (remainingItems > 0) {
       pages.push(true); // Representing a page with items
       remainingItems -= itemsPerPage;
     }
-  
+
     return pages.length || 1; // At least 1 page even if there are no items
   };
 
@@ -431,12 +433,13 @@ const MenuPage: React.FC = () => {
 
   const handleDeleteConfirm = async () => {
     if (deleteIndex !== null) {
-      const selectedMenuItem = menuItems[deleteIndex];
+      const selectedMenuItem = paginatedItems[deleteIndex];
+      const selectedId = selectedMenuItem.id
       try {
         const categoryRef = doc(db, `restaurant/${restaurantId}/menuItems/${selectedMenuItem.id}`);
         await deleteDoc(categoryRef);
 
-        const updatedMenuItems = menuItems.filter((_, i) => i !== deleteIndex);
+        const updatedMenuItems = menuItems.filter((m) => m.id !== selectedId);
         setMenuItems(updatedMenuItems);
         setSnackbarMessage("Item deleted successfully!");
         setSnackbarSeverity("success");
@@ -449,7 +452,7 @@ const MenuPage: React.FC = () => {
 
       const totalPages = getTotalPages(menuItems.length, itemsPerPage);
       setPageCount(totalPages);
-  
+
       setSnackbarOpen(true);
     }
     handleDeleteClose();
@@ -489,7 +492,10 @@ const MenuPage: React.FC = () => {
             backgroundColor: "#FFC700",
           },
         }}
-        onClick={() => handleDialogOpen()}
+        onClick={() => {
+          setEditIndex(null)
+          handleDialogOpen()
+        }}
       >
         Add New Item
       </Button>
@@ -533,7 +539,7 @@ const MenuPage: React.FC = () => {
                       />
                     </TableCell>
                     <TableCell sx={{ fontSize: "1.1rem", textAlign: "center" }}>{item.name}</TableCell>
-                    <TableCell sx={{ fontSize: "1.1rem", textAlign: "center" }}>{menuItemCategories[index]?.name}</TableCell>
+                    <TableCell sx={{ fontSize: "1.1rem", textAlign: "center" }}>{paginatedCategories[index]?.name}</TableCell>
                     <TableCell sx={{ fontSize: "1.1rem", textAlign: "center" }}>${item.price}</TableCell>
                     <TableCell sx={{ fontSize: "1.1rem", textAlign: "center" }}>{item.isAvailable ? <CheckCircleIcon fontSize="large" sx={{ color: 'green' }} /> : <CancelIcon fontSize="large" sx={{ color: 'red' }} />}</TableCell>
                     <TableCell sx={{ fontSize: "1.1rem", textAlign: "center" }}>
@@ -614,42 +620,42 @@ const MenuPage: React.FC = () => {
           </Table>
         </Box>
         <Box sx={{ p: 2 }}>
-        <Pagination
-          count={pageCount}
-          page={page}
-          onChange={handlePageChange}
-          sx={{
-            display: "flex",
-            justifyContent: "center",
-            "& .MuiPagination-ul": {
-              backgroundColor: "#f5f7fa",
-              borderRadius: "30px",
-              padding: "10px 20px",
-              boxShadow: "0px 4px 12px rgba(0, 0, 0, 0.1)",
-              width: "auto",
-              minWidth: pageCount === 1 ? "200px" : pageCount === 2 ? "250px" : "300px", // Manual width settings
-            },
-            "& .MuiPaginationItem-root": {
-              color: "#666666",
-              fontSize: "1rem",
-              minWidth: "40px",
-              height: "40px",
-            },
-            "& .MuiPaginationItem-root.Mui-selected": {
-              backgroundColor: "#8c9eff",
-              color: "#ffffff",
-              fontWeight: "bold",
-            },
-            "& .MuiPaginationItem-ellipsis": {
-              color: "#999999",
-            },
-            "& .MuiPaginationItem-icon": {
-              color: "#999999",
-              fontSize: "1.5rem",
-            },
-          }}
-        />
-            </Box>
+          <Pagination
+            count={pageCount}
+            page={page}
+            onChange={handlePageChange}
+            sx={{
+              display: "flex",
+              justifyContent: "center",
+              "& .MuiPagination-ul": {
+                backgroundColor: "#f5f7fa",
+                borderRadius: "30px",
+                padding: "10px 20px",
+                boxShadow: "0px 4px 12px rgba(0, 0, 0, 0.1)",
+                width: "auto",
+                minWidth: pageCount === 1 ? "200px" : pageCount === 2 ? "250px" : "300px", // Manual width settings
+              },
+              "& .MuiPaginationItem-root": {
+                color: "#666666",
+                fontSize: "1rem",
+                minWidth: "40px",
+                height: "40px",
+              },
+              "& .MuiPaginationItem-root.Mui-selected": {
+                backgroundColor: "#8c9eff",
+                color: "#ffffff",
+                fontWeight: "bold",
+              },
+              "& .MuiPaginationItem-ellipsis": {
+                color: "#999999",
+              },
+              "& .MuiPaginationItem-icon": {
+                color: "#999999",
+                fontSize: "1.5rem",
+              },
+            }}
+          />
+        </Box>
       </TableContainer>
       <Dialog open={dialogOpen} onClose={handleDialogClose}>
         <DialogTitle>{isEdit ? "Edit Item" : "Add New Item"}</DialogTitle>
@@ -759,37 +765,62 @@ const MenuPage: React.FC = () => {
               );
             })}
           </Select>
-
-          {/* <TextField
+          <TextField
             fullWidth
             label="Image URL"
-            value={typeof dialogData.image === "string" ? dialogData.image : ""}
+            value={typeof dialogData.imageURL === "string" ? dialogData.imageURL : ""}
             onChange={handleImageUrlChange}
             sx={{ marginBottom: 2 }}
           />
-          <input
+          {/* <input
             accept="image/*"
             style={{ display: "none" }}
             id="image-upload"
             type="file"
             onChange={handleFileChange}
-          />
-          <label htmlFor="image-upload">
-            <Button
-              variant="contained"
-              color="primary"
-              component="span"
-              startIcon={<AttachFileIcon />}
-              sx={{ marginBottom: 2 }}
-            >
-              Upload Image
-            </Button>
-          </label>
-          {dialogData.image && typeof dialogData.image !== "string" && (
+          /> 
+          {dialogData.imageURL && typeof dialogData.imageURL !== "string" && (
             <TextField
               fullWidth
               label="Image File Name"
-              value={dialogData.image.name}
+              value={dialogData.imageURL.name}
+              sx={{ marginBottom: 2 }}
+            />
+          )} 
+          {!dialogData.imageURL && (
+            <label htmlFor="image-upload">
+              <Button
+                variant="contained"
+                color="primary"
+                component="span"
+                startIcon={<AttachFileIcon />}
+                sx={{ marginBottom: 2 }}
+              >
+                Upload Image
+              </Button>
+            </label>
+          )}
+          {dialogData.imageURL && (
+            <div>
+              <label htmlFor="image-upload">
+                <Button
+                  variant="contained"
+                  color="primary"
+                  component="span"
+                  startIcon={<AttachFileIcon />}
+                  sx={{ marginBottom: 2 }}
+                >
+                  Re-upload Image
+                </Button>
+              </label>
+            </div>
+          )}
+
+          {dialogData.imageURL && (
+            <TextField
+              fullWidth
+              label="Image File Name"
+              value={dialogData.imageURL}
               InputProps={{ readOnly: true }}
               sx={{ marginBottom: 2 }}
             />

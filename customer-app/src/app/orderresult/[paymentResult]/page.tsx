@@ -1,11 +1,11 @@
 "use client";
 import React, { useState } from "react";
 import {
-  Box,
-  Typography,
-  Button,
+    Box,
+    Typography,
+    Button,
 } from "@mui/material";
-import { useCart } from "../../contexts/cartContext";
+import { useCart } from "@/contexts/cartContext";
 import dynamic from "next/dynamic";
 const Lottie = dynamic(() => import("lottie-react"), { ssr: false });
 import Success_check from '../../../../public/lotties/success_check.json'
@@ -17,7 +17,7 @@ const SuccessOptions = {
     animationData: Success_check,
     loop: false,
     autoplay: true,
-  };
+};
 
 const ErrorOptions = {
     animationData: Error_cross,
@@ -27,11 +27,11 @@ const ErrorOptions = {
 
 // Define CartItem type
 interface CartItem {
-  id: number;
-  name: string;
-  imgSrc: string;
-  price: number;
-  quantity: number;
+    id: number;
+    name: string;
+    imgSrc: string;
+    price: number;
+    quantity: number;
 }
 
 const OrderResult: React.FC = () => {
@@ -41,21 +41,21 @@ const OrderResult: React.FC = () => {
     const { cart, clearCart } = useCart();
       
     const paymentResult = decodeURIComponent(pathname.split("/")[2]);
- 
+
     const [result, setResult] = useState(paymentResult === 'success' ? true : false)
 
-    if(result && cart.length){
+    if (result && cart.length) {
         clearCart();
     }
 
-    if(result){
+    if (result) {
         return (
             <Box sx={{ padding: 2, textAlign: 'center', display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
                 <Typography
                     sx={{
-                    fontFamily: "Saira, sans-serif",
-                    color: "black",
-                    textAlign: "center",
+                        fontFamily: "Saira, sans-serif",
+                        color: "black",
+                        textAlign: "center",
                     }}
                     variant="h6"
                 >
@@ -63,9 +63,9 @@ const OrderResult: React.FC = () => {
                 </Typography>
                 <Typography
                     sx={{
-                    fontFamily: "Saira, sans-serif",
-                    color: "black",
-                    textAlign: "center",
+                        fontFamily: "Saira, sans-serif",
+                        color: "black",
+                        textAlign: "center",
                     }}
                     variant="h6"
                 >
@@ -90,20 +90,21 @@ const OrderResult: React.FC = () => {
                     variant="contained"
                     color="primary"
                     fullWidth
-                    sx={{backgroundColor: '#462B9C', marginTop: 2}}
+                    sx={{ backgroundColor: '#462B9C', marginTop: 2 }}
                     onClick={() => setResult(!result)}
                 >
-                   Change Result
+                    Change Result
                 </Button>
             </Box>
-    )   }else{
-        return(
+        )
+    } else {
+        return (
             <Box sx={{ padding: 2, textAlign: 'center', display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
                 <Typography
                     sx={{
-                    fontFamily: "Saira, sans-serif",
-                    color: "black",
-                    textAlign: "center",
+                        fontFamily: "Saira, sans-serif",
+                        color: "black",
+                        textAlign: "center",
                     }}
                     variant="h6"
                 >
@@ -111,9 +112,9 @@ const OrderResult: React.FC = () => {
                 </Typography>
                 <Typography
                     sx={{
-                    fontFamily: "Saira, sans-serif",
-                    color: "black",
-                    textAlign: "center",
+                        fontFamily: "Saira, sans-serif",
+                        color: "black",
+                        textAlign: "center",
                     }}
                     variant="h6"
                 >
@@ -121,9 +122,9 @@ const OrderResult: React.FC = () => {
                 </Typography>
                 <Typography
                     sx={{
-                    fontFamily: "Saira, sans-serif",
-                    color: "black",
-                    textAlign: "center",
+                        fontFamily: "Saira, sans-serif",
+                        color: "black",
+                        textAlign: "center",
                     }}
                     variant="h6"
                 >
@@ -139,7 +140,7 @@ const OrderResult: React.FC = () => {
                     variant="contained"
                     color="primary"
                     fullWidth
-                    sx={{backgroundColor: '#462B9C'}}
+                    sx={{ backgroundColor: '#462B9C' }}
                     onClick={() => router.push('/home')}
                 >
                     Back to Home
@@ -148,13 +149,14 @@ const OrderResult: React.FC = () => {
                     variant="contained"
                     color="primary"
                     fullWidth
-                    sx={{backgroundColor: '#462B9C', marginTop: 2}}
+                    sx={{ backgroundColor: '#462B9C', marginTop: 2 }}
                     onClick={() => setResult(!result)}
                 >
-                Change Result
+                    Change Result
                 </Button>
             </Box>
-    )}
+        )
+    }
 };
 
 export default OrderResult;

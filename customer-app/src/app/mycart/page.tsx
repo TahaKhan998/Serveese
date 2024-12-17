@@ -17,13 +17,16 @@ import {
 import RemoveIcon from "@mui/icons-material/Remove";
 import ClearIcon from "@mui/icons-material/Clear";
 import AddIcon from "@mui/icons-material/Add";
-import { useCart } from "../contexts/cartContext";
+import { useCart } from "../../contexts/cartContext";
 import dynamic from "next/dynamic";
 const Lottie = dynamic(() => import("lottie-react"), { ssr: false });
 import Cart from "../../../public/lotties/Cart.json";
 import { ChevronRight } from "@mui/icons-material";
 import { useRouter } from "next/navigation";
 import { Timestamp } from "firebase/firestore";
+import { Order, OrderItem } from "@/types/common";
+import useAddOrderItem from "@/hooks/useAddOrderItem";
+import useAddOrder from "@/hooks/useAddOrder";
 
 const CartOptions = {
   animationData: Cart,
@@ -31,52 +34,6 @@ const CartOptions = {
   autoplay: true,
 };
 
-// Define CartItem type
-interface CartItem {
-  id: number;
-  name: string;
-  imgSrc: string;
-  price: number;
-  quantity: number;
-}
-
-type Received = {
-  name: "Received";
-  timestamp: Timestamp;
-};
-
-type Preparing = {
-  name: "Preparing";
-  timestamp: Timestamp;
-};
-
-type Ready = {
-  name: "Ready";
-  timestamp: Timestamp;
-};
-
-type Served = {
-  name: "Served";
-  timestamp: Timestamp;
-};
-
-type Done = {
-  name: "Done";
-  timestamp: Timestamp;
-};
-
-export interface Order {
-  id: string;
-  customerId: string;
-  sessionId: string;
-  orderItemIds: string[];
-  totalPrice: number;
-  isPaid: boolean;
-  paymentMethod: "Cash" | "Card";
-  status: Received | Preparing | Ready | Served | Done;
-  orderRating: number;
-  isRated: boolean;
-}
 
 const CartPage: React.FC = () => {
   const router = useRouter();
@@ -84,8 +41,10 @@ const CartPage: React.FC = () => {
 
   const [selectedPaymentMethod, setSelectedPaymentMethod] = useState("Cash");
   const [openDialog, setOpenDialog] = useState(false);
-  const [itemToRemove, setItemToRemove] = useState<CartItem | null>(null);
+  const [itemToRemove, setItemToRemove] = useState<OrderItem | null>(null);
   const [paymentResult, setPaymentResult] = useState(true);
+  const addOrderItem = useAddOrderItem()
+  const addOrder = useAddOrder()
 
   // Calculate the total price including service fee
   const calculateTotal = () => {
@@ -106,7 +65,7 @@ const CartPage: React.FC = () => {
   };
 
   // Handle quantity change
-  const handleQuantityChange = (item: CartItem, change: number) => {
+  const handleQuantityChange = (item: OrderItem, change: number) => {
     if (item.quantity + change === 0) {
       setItemToRemove(item);
       setOpenDialog(true);
@@ -115,7 +74,7 @@ const CartPage: React.FC = () => {
     }
   };
 
-  const handleDelete = (itemId: number) => {
+  const handleDelete = (itemId: string) => {
     removeFromCart(itemId);
   };
 
@@ -133,23 +92,36 @@ const CartPage: React.FC = () => {
   };
 
   // Place order function
-  const handlePlaceOrder = () => {
-    const newOrder: Order = {
-      id: `order_${new Date().getTime()}`,
+  const handlePlaceOrder = async () => {
+    const orderItemIds: string[] = []
+    await Promise.all(
+      cart.map(async (item) => {
+        try {
+          const orderItemId = await addOrderItem("rest001", item);
+          orderItemIds.push(orderItemId);
+        } catch (error) {
+          console.error(error);
+        }
+      })
+    )
+    const tempOrder: Partial<Order> = {
+      // need to get some of these from context
       customerId: "customer123",
       sessionId: "session123",
-      orderItemIds: cart.map(item => item.id.toString()),
-      totalPrice: calculateTotal() + calculateServiceFee(),
-      isPaid: false, 
-      paymentMethod: selectedPaymentMethod as "Cash" | "Card",
-      status: { name: "Received", timestamp: Timestamp.now() },
+      orderItemIds: orderItemIds,
+      totalPrice: Number((calculateTotal() + calculateServiceFee()).toFixed(2)),
+      isPaid: false,
+      paymentMethod: "Cash",
+      status: "Received",
+      receivedTime: Timestamp.now(),
       orderRating: 0,
       isRated: false,
-    };
+    }
+    const orderId = addOrder("rest001", tempOrder)
     if (paymentResult) {
-        router.push(`/orderresult/success`)
-    }else{
-        router.push(`/orderresult/failed`)
+      router.push(`/orderresult/success`)
+    } else {
+      router.push(`/orderresult/failed`)
     }
   };
 
@@ -176,19 +148,6 @@ const CartPage: React.FC = () => {
                 position: "relative",
               }}
             >
-              {/* Cart Item Image */}
-              <Box sx={{ marginRight: 2 }}>
-                <img
-                  src={item.imgSrc}
-                  alt={item.name}
-                  style={{
-                    width: 60,
-                    height: 60,
-                    borderRadius: 5,
-                    objectFit: "cover",
-                  }}
-                />
-              </Box>
 
               {/* Cart Item Details */}
               <Box sx={{ flex: 1 }}>
