@@ -122,8 +122,8 @@ const steps = [
 const getAnimationOptions = (status: number) => {
   switch (status) {
     case 0: return <Lottie animationData={receivedorder} loop autoplay style={{ width: 350, height: 250 }} />;
-    case 1: return <Lottie animationData={preparing} loop autoplay style={{ width: 350, height: 250 }} />;
-    case 2: return <Lottie animationData={walking_order} loop autoplay style={{ width: 350, height: 250 }} />;
+    case 1: return <Lottie animationData={walking_order} loop autoplay style={{ width: 350, height: 250 }} />;
+    case 2: return <Lottie animationData={preparing} loop autoplay style={{ width: 350, height: 250 }} />;
     case 3: return <Lottie animationData={payment} loop autoplay style={{ width: 350, height: 250 }} />;
     default: return <Lottie animationData={walking_order} loop autoplay style={{ width: 350, height: 350 }} />;
   }
@@ -146,7 +146,12 @@ export default function FoodOrderStepper() {
   const order = orders.find(item => item.id === orderid);
   const initialStep = order ? getStepIndexForStatus(order.status) : 0;
   const [activeStep, setActiveStep] = React.useState(initialStep);
-  const [rating, setRating] = React.useState<number | undefined>(-1);
+  const [rating, setRating] = React.useState<number>(-1);
+
+  const handleRatingChange = (event: React.ChangeEvent<{}>, newValue: number | null ) => {
+    setRating(newValue ?? -1);
+    //rating push to firebase from here
+  };
 
   const orderDetails = order ? order.orderItemIds.map(id => orderItems.find(item => item.id === id)) : [];
 
@@ -170,15 +175,12 @@ export default function FoodOrderStepper() {
         )}
       </Box>
       <Box>
-        {activeStep < 4 ? getAnimationOptions(activeStep) 
-        : 
-        <RatingComponent
-          defaultValue={rating}
-          onChange={(event, newValue) => {
-            // You can handle the rating change here (e.g., save it to the server)
-            console.log('New Rating:', newValue);
-          }}
-        />}
+        {activeStep < 4 ? getAnimationOptions(activeStep) : (
+          <RatingComponent
+            value={rating} // Pass the rating value to the component
+            onChange={handleRatingChange} // Pass the rating change handler
+          />
+        )}
       </Box>
 
         <Box sx={{ marginTop: 2, width: '100%' }}>

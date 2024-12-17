@@ -14,8 +14,7 @@ const FoodItemPage = () => {
   const pathname = usePathname();
   const menuItems = useMenuItems("rest001");
 
-  // Extract foodName from pathname
-  const id = decodeURIComponent(pathname.split("/")[2]); // Decode the URL-encoded food name
+  const id = decodeURIComponent(pathname.split("/")[2]); 
 
   // Dummy data for price, rating, description, and addons
   const menuItem = menuItems.find(item => item.id === id);
@@ -128,6 +127,25 @@ const FoodItemPage = () => {
   const handleDecrement = () => setItemCount(itemCount > 1 ? itemCount - 1 : 1);
 
   useEffect(() => {
+    const updatePriceBoxTop = () => {
+      const priceBoxElement = document.querySelector("#price-box");
+      if (priceBoxElement) {
+        setPriceBoxTop(priceBoxElement.getBoundingClientRect().top + window.scrollY);
+      }
+    };
+
+    updatePriceBoxTop(); // Initial calculation
+
+    // Update on window resize (to adapt for layout changes)
+    window.addEventListener("resize", updatePriceBoxTop);
+
+    // Clean up event listener
+    return () => {
+      window.removeEventListener("resize", updatePriceBoxTop);
+    };
+  }, []);
+
+  useEffect(() => {
     const handleScroll = () => {
       if (window.scrollY > priceBoxTop) {
         setIsSticky(true);
@@ -136,14 +154,13 @@ const FoodItemPage = () => {
       }
     };
 
-    const priceBoxElement = document.getElementById("price-box");
-    if (priceBoxElement) {
-      setPriceBoxTop(priceBoxElement.offsetTop);
-    }
-
     window.addEventListener("scroll", handleScroll);
-    return () => window.removeEventListener("scroll", handleScroll);
-  }, [priceBoxTop]);
+
+    // Clean up scroll listener
+    return () => {
+      window.removeEventListener("scroll", handleScroll);
+    };
+  }, [priceBoxTop]); 
 
 
   const handleOptionSelection = (customization: Customization, option: CustomizationOption) => {
@@ -236,42 +253,6 @@ const FoodItemPage = () => {
             }}
           >
             <Box
-              id="price-box"
-              sx={{
-                backgroundColor: isSticky ? "white" : "transparent",
-                padding: isSticky ? "16px 10px" : "10px 20px",
-                borderRadius: "0px",
-                position: isSticky ? "fixed" : "static",
-                top: isSticky ? "50px" : "auto",
-                zIndex: 1,
-                boxShadow: isSticky ? "0 0 15px 5px rgba(50, 43, 50, 0.7)" : "",
-                width: isSticky ? "100%" : "auto",
-                display: "flex",
-                alignItems: "center",
-                justifyContent: "space-between",
-              }}
-            >
-              <Typography sx={{ fontWeight: "bold", fontSize: "1.4rem", color: "#EEA734" }}>
-                {`$ ${(totalPrice).toFixed(2)}`}
-              </Typography>
-
-              {isSticky && (
-                <Typography
-                  sx={{
-                    fontWeight: "bold",
-                    fontSize: "1.4rem",
-                    letterSpacing: 3,
-                    color: caloriesColor,
-                    marginLeft: "20px",
-                    textShadow: '0.5px 0.5px 0px black, -0.5px -0.5px 0px black, 0.5px -0.5px 0px black, -0.5px 0.5px 0px black',
-                  }}
-                >
-                  {`${totalCalories} kCal`}
-                </Typography>
-              )}
-            </Box>
-
-            <Box
               sx={{
                 backgroundColor: "#462B9C",
                 borderRadius: 20,
@@ -279,6 +260,7 @@ const FoodItemPage = () => {
                 display: "flex",
                 alignItems: "center",
                 justifyContent: "center",
+                marginLeft: 2,
               }}
             >
               <Typography variant="h6" sx={{ color: "white", fontWeight: "bold" }}>
@@ -294,6 +276,59 @@ const FoodItemPage = () => {
                 </span>
               </Typography>
             </Box>
+            <Box
+              sx={{
+                backgroundColor: "transparent",
+                padding: "10px 20px",
+                borderRadius: "0px",
+                position: "static",
+                top: "auto",
+                zIndex: 1,
+                width: "auto",
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "space-between",
+                transition: "all 0.3s ease",
+              }}>
+              <Typography sx={{ fontWeight: "bold", fontSize: "1.4rem", color: "#EEA734" }}>
+                  {`$ ${(totalPrice).toFixed(2)}`}
+                </Typography>
+            </Box>
+            {isSticky && (<Box
+              id="price-box"
+              sx={{
+                backgroundColor: "white",
+                padding: "16px 10px",
+                borderRadius: "0px",
+                position: "fixed",
+                top: "50px",
+                zIndex: 1,
+                boxShadow: "0 0 15px 5px rgba(50, 43, 50, 0.7)",
+                width: "100%",
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "space-between",
+                transition: "all 0.3s ease",
+              }}
+            >
+                <Typography sx={{ fontWeight: "bold", fontSize: "1.4rem", color: "#EEA734" }}>
+                  {`$ ${(totalPrice).toFixed(2)}`}
+                </Typography>
+                <Typography
+                  sx={{
+                    fontWeight: "bold",
+                    fontSize: "1.4rem",
+                    letterSpacing: 3,
+                    color: caloriesColor,
+                    marginLeft: "20px",
+                    textShadow:
+                      "0.5px 0.5px 0px black, -0.5px -0.5px 0px black, 0.5px -0.5px 0px black, -0.5px 0.5px 0px black",
+                  }}
+                >
+                  {`${totalCalories} kCal`}
+                </Typography>
+            </Box>
+            )}
           </Box>
 
           <Box sx={{ padding: 2 }}>
@@ -321,72 +356,85 @@ const FoodItemPage = () => {
             <Typography variant="body1" sx={{ marginBottom: 2 }}>
               Best paired with Chianti and Garlic Bread
             </Typography>
-
+            {menuItemCustomizations.length > 0 && (<>
             <Typography variant="h4" sx={{ marginBottom: 1 }}>Add-ons</Typography>
 
 
-            {menuItemCustomizations.map((customization) => (
-              <Box key={customization.id} sx={{ marginBottom: 2 }}>
-                <Typography
-                  variant="h6"
-                  sx={{
-                    width: "80%",
-                    marginBottom: 1,
-                    borderBottomWidth: 1,
-                    borderBottomColor: "rgba(0,0,0,0.2)",
-                  }}
-                >
-                  {customization.name}
-                </Typography>
-                <Box sx={{ display: "flex", flexDirection: "column", marginLeft: 4 }}>
-                  {customization.isMandatory
-                    ? customization.options.map((option) => (
-                      <FormControlLabel
-                        key={option.id}
-                        control={
-                          <Radio
-                            checked={selectedCustomizations.some(
-                              (c) =>
-                                c.customizationName === customization.name &&
-                                c.customizationOptions.some((o) => o.id === option.id)
-                            )}
-                            onChange={() => handleOptionSelection(customization, option)}
-                            value={option.name}
-                            sx={{ color: "#462B9C" }}
+            {menuItemCustomizations
+              .map((customization) => ({
+                ...customization,
+                // Sort options by price for each customization
+                options: customization.options.sort((a, b) => a.price - b.price),
+              }))
+              // Sort menuItemCustomizations by the lowest price of its options
+              .sort((a, b) => {
+                // Find the minimum price in each customization's options
+                const minPriceA = Math.min(...a.options.map((option) => option.price));
+                const minPriceB = Math.min(...b.options.map((option) => option.price));
+                return minPriceA - minPriceB; // Sort by the lowest price
+              })
+              .map((customization) => (
+                <Box key={customization.id} sx={{ marginBottom: 2 }}>
+                  <Typography
+                    variant="h6"
+                    sx={{
+                      width: "80%",
+                      marginBottom: 1,
+                      borderBottomWidth: 1,
+                      borderBottomColor: "rgba(0,0,0,0.2)",
+                    }}
+                  >
+                    {customization.name}
+                  </Typography>
+                  <Box sx={{ display: "flex", flexDirection: "column", marginLeft: 4 }}>
+                    {customization.isMandatory
+                      ? customization.options.map((option) => (
+                          <FormControlLabel
+                            key={option.id}
+                            control={
+                              <Radio
+                                checked={selectedCustomizations.some(
+                                  (c) =>
+                                    c.customizationName === customization.name &&
+                                    c.customizationOptions.some((o) => o.id === option.id)
+                                )}
+                                onChange={() => handleOptionSelection(customization, option)}
+                                value={option.name}
+                                sx={{ color: "#462B9C" }}
+                              />
+                            }
+                            label={
+                              option.price > 0
+                                ? `${option.name} (+ $${option.price.toFixed(2)})`
+                                : `${option.name}`
+                            }
                           />
-                        }
-                        label={
-                          option.price > 0
-                            ? `${option.name} (+ $${option.price.toFixed(2)})`
-                            : `${option.name}`
-                        }
-                      />
-                    ))
-                    : customization.options.map((option) => (
-                      <FormControlLabel
-                        key={option.id}
-                        control={
-                          <Checkbox
-                            checked={selectedCustomizations.some(
-                              (c) =>
-                                c.customizationName === customization.name &&
-                                c.customizationOptions.some((o) => o.id === option.id)
-                            )}
-                            onChange={() => handleOptionSelection(customization, option)}
-                            name={option.name}
-                            sx={{ color: "#462B9C" }}
+                        ))
+                      : customization.options.map((option) => (
+                          <FormControlLabel
+                            key={option.id}
+                            control={
+                              <Checkbox
+                                checked={selectedCustomizations.some(
+                                  (c) =>
+                                    c.customizationName === customization.name &&
+                                    c.customizationOptions.some((o) => o.id === option.id)
+                                )}
+                                onChange={() => handleOptionSelection(customization, option)}
+                                name={option.name}
+                                sx={{ color: "#462B9C" }}
+                              />
+                            }
+                            label={
+                              option.price > 0
+                                ? `${option.name} (+ $${option.price.toFixed(2)})`
+                                : `${option.name}`
+                            }
                           />
-                        }
-                        label={
-                          option.price > 0
-                            ? `${option.name} (+ $${option.price.toFixed(2)})`
-                            : `${option.name}`
-                        }
-                      />
-                    ))}
+                        ))}
+                  </Box>
                 </Box>
-              </Box>
-            ))}
+              ))}</>)}
 
           </Box>
           <Box sx={{ padding: 2 }}>

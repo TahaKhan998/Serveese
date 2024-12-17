@@ -10,11 +10,11 @@ import SentimentVerySatisfiedIcon from '@mui/icons-material/SentimentVerySatisfi
 // Style the Rating component
 const StyledRating = styled(Rating)(({ theme }) => ({
   '& .MuiRating-icon': {
-    fontSize: 50, // Increase icon size
+    fontSize: 60, // Increase the base icon size
     transition: 'transform 0.2s ease', // Smooth transition for scaling
   },
-  '& .MuiRating-iconSelected': {
-    transform: 'scale(1.2)', // Enlarge selected icon
+  '& .MuiRating-iconFilled ': {
+    transform: 'scale(1.3)', // Enlarge the selected icon more (scale factor)
   },
   '& .MuiRating-iconEmpty .MuiSvgIcon-root': {
     color: theme.palette.action.disabled,
@@ -28,23 +28,23 @@ const customIcons: {
   };
 } = {
   1: {
-    icon: <SentimentVeryDissatisfiedIcon color="error" />,
+    icon: <SentimentVeryDissatisfiedIcon fontSize='large' color="error" sx={{marginRight: 2}} />,
     label: 'Very Dissatisfied',
   },
   2: {
-    icon: <SentimentDissatisfiedIcon color="error" />,
+    icon: <SentimentDissatisfiedIcon fontSize='large' color="error" sx={{marginRight: 2}} />,
     label: 'Dissatisfied',
   },
   3: {
-    icon: <SentimentSatisfiedIcon color="warning" />,
+    icon: <SentimentSatisfiedIcon fontSize='large' color="warning" sx={{marginRight: 2}} />,
     label: 'Neutral',
   },
   4: {
-    icon: <SentimentSatisfiedAltIcon color="success" />,
+    icon: <SentimentSatisfiedAltIcon fontSize='large' color="success" sx={{marginRight: 2}} />,
     label: 'Satisfied',
   },
   5: {
-    icon: <SentimentVerySatisfiedIcon color="success" />,
+    icon: <SentimentVerySatisfiedIcon fontSize='large' color="success" sx={{marginRight: 2}} />,
     label: 'Very Satisfied',
   },
 };
@@ -56,19 +56,19 @@ function IconContainer(props: IconContainerProps) {
 }
 
 interface RatingProps {
-  defaultValue?: number;
-  onChange?: (event: React.ChangeEvent<{}>, newValue: number | null) => void;
+  value: number | null; // Accept nullable value
+  onChange: (event: React.ChangeEvent<{}>, newValue: number | null) => void; // Handle rating change
 }
 
-const RatingComponent: React.FC<RatingProps> = ({ defaultValue = 2, onChange }) => {
+const RatingComponent: React.FC<RatingProps> = ({ value, onChange }) => {
   return (
     <StyledRating
       name="highlight-selected-only"
-      defaultValue={defaultValue}
+      value={value} // Bind to state value
       IconContainerComponent={IconContainer}
       getLabelText={(value: number) => customIcons[value].label}
       highlightSelectedOnly
-      onChange={onChange} // If you want to capture the rating change
+      onChange={onChange} // Capture the rating change
     />
   );
 };
