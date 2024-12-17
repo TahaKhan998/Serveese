@@ -1,7 +1,11 @@
 "use client"
 import React, { useEffect, useState, useTransition } from 'react';
 import { auth } from "@/app/firebase/config";
-import { ConfirmationResult, signInWithPhoneNumber } from "firebase/auth";
+import {
+  ConfirmationResult,
+  RecaptchaVerifier,
+  signInWithPhoneNumber,
+} from "firebase/auth";
 import { useRouter } from "next/navigation";
 
 import { Box, Button, Typography, FormHelperText, CircularProgress } from '@mui/material';
@@ -11,19 +15,20 @@ import OTPInput from '../OTPInput';
 
 const LoginForm: React.FC = () => {
   const router = useRouter();
-  const [mobileNumber, setMobileNumber] = useState("");
-  const [otp, setOtp] = useState("");
-  const [step, setStep] = useState<"mobile" | "otp">("mobile");
-  const [confirmationResult, setConfirmationResult] =
-    useState<ConfirmationResult | null>(null);
+  const [mobileNumber, setMobileNumber] = useState('');
+  const [otp, setOtp] = useState('');
+  const [step, setStep] = useState<'mobile' | 'otp'>('mobile');
+  const [recaptchaVerifier, setRecaptchaVerifier] = useState<RecaptchaVerifier | null>(null);
+  const [confirmationResult, setConfirmationResult] = useState<ConfirmationResult | null>(null);
   const [isPending, startTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
   const [resendCountdown, setResendCountdown] = useState(0);
-  
+
 
   const maskPhoneNumber = (phoneNumber: string): string => {
-    return phoneNumber.replace(/.(?=.{4})/g, "*");
-  };
+    // Replace all digits except the last 4 with '*'
+    return phoneNumber.replace(/.(?=.{4})/g, '*');
+  }
 
   useEffect(() => {
     let timer: NodeJS.Timeout;
@@ -34,48 +39,57 @@ const LoginForm: React.FC = () => {
   }, [resendCountdown]);
 
   useEffect(() => {
+    const recaptchaVerifier = new RecaptchaVerifier(
+      auth,
+      "recaptcha-container",
+      {
+        size: "invisible",
+      }
+    );
+
+    setRecaptchaVerifier(recaptchaVerifier);
+
+    return () => {
+      recaptchaVerifier.clear();
+    };
+  }, [auth]);
+
+
+  useEffect(() => {
     const hasEnteredAllDigits = otp.length === 6;
     if (hasEnteredAllDigits) {
-        handleOtpSubmit();
+      handleOtpSubmit();
     }
   }, [otp]);
 
   const handleMobileSubmit = async () => {
-    startTransition( async () => {
-        setError('')  
-        setOtp('')
+    startTransition(async () => {
+      setError('')
+      setOtp('')
 
-      const cleanedMobileNumber = mobileNumber.replace(/\s+/g, ""); // Remove all spaces
-      const phonePattern = /^\+(\d{1,4})\d{6,12}$/; // Validate phone number format
+      const cleanedMobileNumber = mobileNumber.replace(/\s+/g, ''); // Remove all spaces
+      const phonePattern = /^\+(\d{1,4})\d{6,12}$/;
       if (!phonePattern.test(cleanedMobileNumber)) {
-        setError(
-          "Phone number must start with '+' and be followed by the country code and number."
-        );
-        return;
+        return setError("Phone number must start with '+' and be followed by the country code and number.");
       }
-
-      setMobileNumber(cleanedMobileNumber);
+      setMobileNumber(cleanedMobileNumber)
 
       if (!recaptchaVerifier) {
-        setError("RecaptchaVerifier is not initialized.");
-        return;
+        return setError("RecaptchaVerifier is not initialized.");
       }
-
       try {
-        // Send OTP via Firebase
         const confirmationResult = await signInWithPhoneNumber(
           auth,
-          cleanedMobileNumber,
+          mobileNumber,
           recaptchaVerifier
         );
 
         setConfirmationResult(confirmationResult);
-        setStep("otp");
+
+        setStep('otp');
         setResendCountdown(180);
       } catch (err: any) {
-        console.error(err);
-
-        // Handle different error codes
+        console.log(err);
         if (err.code === "auth/invalid-phone-number") {
           setError("Invalid phone number. Please check the number.");
         } else if (err.code === "auth/too-many-requests") {
@@ -88,26 +102,26 @@ const LoginForm: React.FC = () => {
   };
 
   const handleOtpSubmit = async () => {
-    if (resendCountdown === 0){
-        return
+    if (resendCountdown === 0) {
+      return
     }
 
     startTransition(async () => {
-        setError("");
+      setError("");
 
-        if (!confirmationResult) {
-          setError("Please request OTP first.");
-          return;
-        }
-  
-        try {
-          await confirmationResult?.confirm(otp);
-          router.replace("/");
-        } catch (error) {
-          console.log(error); 
-          setError("Failed to verify OTP. Please check the OTP.");
-        }
-      });
+      if (!confirmationResult) {
+        setError("Please request OTP first.");
+        return;
+      }
+
+      try {
+        await confirmationResult?.confirm(otp);
+        router.replace("/");
+      } catch (error) {
+        console.log(error);
+        setError("Failed to verify OTP. Please check the OTP.");
+      }
+    });
   };
 
   const handleGoBack = () => {
@@ -124,36 +138,37 @@ const LoginForm: React.FC = () => {
 
       {step === 'mobile' ? (
         <>
-            <MobileNumberInput value={mobileNumber} onChange={setMobileNumber} isPending={isPending} />
-            <Box mt={2} display="flex" flexDirection="column" width="100%" gap={1} my="25px">
-                <Button variant="contained" color="primary" onClick={handleMobileSubmit} fullWidth disabled={isPending || !mobileNumber}>
-                    Log In
-                </Button>
-            </Box>
+          <MobileNumberInput value={mobileNumber} onChange={setMobileNumber} isPending={isPending} />
+          <Box mt={2} display="flex" flexDirection="column" width="100%" gap={1} my="25px">
+            <Button variant="contained" color="primary" onClick={handleMobileSubmit} fullWidth disabled={isPending || !mobileNumber}>
+              Log In
+            </Button>
+          </Box>
         </>
       ) : (
         <>
           <Box display="flex" flexDirection="column" alignItems="center" p={2} width="100%" maxWidth="400px" mx="auto">
             <Typography variant="body1" textAlign="center" mb="25px">
-                A text message with six-digit verification code has been sent to your phone number {maskPhoneNumber(mobileNumber)}
+              A text message with six-digit verification code has been sent to your phone number {maskPhoneNumber(mobileNumber)}
             </Typography>
-            <OTPInput value={otp} onChange={setOtp} isPending={isPending} resendCountDown={resendCountdown}/>
+            <OTPInput value={otp} onChange={setOtp} isPending={isPending} resendCountDown={resendCountdown} />
             <Box mt={2} display="flex" flexDirection="column" width="100%" gap={1}>
-                <Button variant="contained" color="primary" 
-                onClick={resendCountdown > 0 ? handleOtpSubmit : handleMobileSubmit} 
-                disabled={isPending || resendCountdown > 0 && otp.length !== 6 }>
-                    {(resendCountdown > 0)? `Verify` : `Resend`} 
-                </Button>
-                <Button variant="outlined" onClick={handleGoBack} fullWidth disabled={isPending}>
+              <Button variant="contained" color="primary"
+                onClick={resendCountdown > 0 ? handleOtpSubmit : handleMobileSubmit}
+                disabled={isPending || resendCountdown > 0 && otp.length !== 6}>
+                {(resendCountdown > 0) ? `Verify` : `Resend`}
+              </Button>
+              <Button variant="outlined" onClick={handleGoBack} fullWidth disabled={isPending}>
                 Go Back
-                </Button>               
+              </Button>
             </Box>
-            {resendCountdown > 0 && !isPending && (
+            {
+              resendCountdown > 0 && !isPending &&
               <Typography variant="body1" textAlign="center" mt="25px">
-                Resend in {Math.floor(resendCountdown / 60)}:
-                {(resendCountdown % 60).toString().padStart(2, "0")} sec
+                Resend in {Math.floor(resendCountdown / 60)}:{(resendCountdown % 60).toString().padStart(2, '0')} sec
               </Typography>
-            )}
+            }
+
           </Box>
         </>
       )}
