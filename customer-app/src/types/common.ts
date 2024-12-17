@@ -31,7 +31,7 @@ export interface MenuItem {
   description: string;
   addedBy: string;
   dateAdded: Timestamp | Date;
-  imageURL: string | File;
+  imageURL: string;
   isAvailable: boolean;
 }
 
@@ -57,12 +57,12 @@ export interface CustomizationOption {
 }
 
 
-export interface Category {
+export interface Categocry {
   id: string;
   name: string;
   addedBy: string;
   dateAdded: Timestamp | Date;
-  imageURL: string | File;
+  imageURL: string;
 }
 
 
@@ -72,35 +72,10 @@ export interface OrderItem {
   price: number;
   calories: number;
   selectedCustomizations: CustomizationSelection[];
-  count: number;
+  quantity: number;
   note: string;
 }
 
-type Received = {
-  name: "Received",
-  timestamp: Timestamp,
-}
-
-type Preparing = {
-  name: "Preparing",
-  timestamp: Timestamp,
-}
-
-type Ready = {
-  name: "Ready",
-  timestamp: Timestamp,
-}
-
-type Served = {
-  name: "Served",
-  timestamp: Timestamp,
-}
-
-// set to done after payment
-type Done = {
-  name: "Done",
-  timestamp: Timestamp,
-}
 
 export interface Order {
   id: string;
@@ -110,7 +85,12 @@ export interface Order {
   totalPrice: number;
   isPaid: boolean;
   paymentMethod: "Cash" | "Card";
-  status: Received | Preparing | Ready | Served | Done;
+  status: "Received" | "Preparing" | "Ready" | "Served" | "Done";
+  receivedTime: Timestamp | Date;
+  preparingTime: Timestamp | Date;
+  readyTime: Timestamp | Date;
+  servedTime: Timestamp | Date;
+  doneTime: Timestamp | Date;
   orderRating: number;
   isRated: boolean;
 }

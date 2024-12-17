@@ -4,7 +4,7 @@ import { usePathname } from "next/navigation";
 import { Box, Typography, IconButton, FormControlLabel, Radio, Checkbox, Button, TextField } from "@mui/material";
 import AddIcon from "@mui/icons-material/Add";
 import RemoveIcon from "@mui/icons-material/Remove";
-import { useCart } from "@/app/contexts/cartContext";
+import { useCart } from "@/contexts/cartContext";
 import useMenuItems from "@/hooks/useMenuItems";
 import { Customization, CustomizationOption, CustomizationSelection, OrderItem } from "@/types/common";
 import useOneMenuItemCustomizations from "@/hooks/useOneMenuItemCustomizations";
@@ -48,7 +48,7 @@ const FoodItemPage = () => {
   const handleAddCart = () => {
     if (menuItem) {
       const cartItem: OrderItem = {
-        id: "cart1",
+        id: cart.cart.length.toString(),
         name: menuItem.name,
         price: totalPrice,
         calories: totalCalories,
@@ -100,6 +100,19 @@ const FoodItemPage = () => {
   useEffect(() => {
     setCaloriesColor(updateCaloriesColor(totalCalories)); // Runs initially on mount
   }, []);
+  useEffect(() => {
+    if (menuItemCustomizations && menuItemCustomizations.length > 0) {
+      const initialSelections = menuItemCustomizations
+        .filter((customization) => customization.isMandatory) // Only mandatory customizations
+        .map((customization) => ({
+          customizationName: customization.name,
+          customizationOptions: [customization.options[0]], // Select the first option
+        }));
+
+      setSelectedCustomizations(initialSelections);
+    }
+  }, [menuItemCustomizations]);
+
 
   // Function to calculate gradient color based on calorie range
   const updateCaloriesColor = (calories: number) => {

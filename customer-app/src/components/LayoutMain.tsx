@@ -15,7 +15,7 @@ import FastfoodIcon from '@mui/icons-material/Fastfood';
 import FavoriteIcon from '@mui/icons-material/Favorite';
 import DriveFileMoveIcon from '@mui/icons-material/DriveFileMove';
 import { useRouter } from 'next/navigation'
-import { useCart } from '@/app/contexts/cartContext';
+import { useCart } from '@/contexts/cartContext';
 
 
 const AvatarOptions = {
@@ -80,12 +80,12 @@ export default function LayoutMain({
             }}
             variant="h6"
           >
-            Welcome Amir! 
+            Welcome Amir!
           </Typography>
         </Box>
-        )}
+      )}
       <List>
-        <Button variant="text" sx={{width: '100%', color: 'black'}} onClick={() => router.push("/home")}>
+        <Button variant="text" sx={{ width: '100%', color: 'black' }} onClick={() => router.push("/home")}>
           <ListItem
             key="Home"
             sx={{
@@ -104,7 +104,7 @@ export default function LayoutMain({
           </ListItem>
         </Button>
 
-        <Button variant="text" sx={{width: '100%', color: 'black'}} onClick={handleCurrentOrder}>
+        <Button variant="text" sx={{ width: '100%', color: 'black' }} onClick={handleCurrentOrder}>
           <ListItem
             key="Order Tracking"
             sx={{
@@ -123,7 +123,7 @@ export default function LayoutMain({
           </ListItem>
         </Button>
 
-        <Button variant="text" sx={{width: '100%', color: 'black'}} onClick={handlePrevOrder}>
+        <Button variant="text" sx={{ width: '100%', color: 'black' }} onClick={handlePrevOrder}>
           <ListItem
             key="previous orders"
             sx={{
@@ -142,7 +142,7 @@ export default function LayoutMain({
           </ListItem>
         </Button>
 
-        <Button variant="text" sx={{width: '100%', color: 'black'}} onClick={handleFavorites}>
+        <Button variant="text" sx={{ width: '100%', color: 'black' }} onClick={handleFavorites}>
           <ListItem
             key="Favorites"
             sx={{
@@ -161,7 +161,7 @@ export default function LayoutMain({
           </ListItem>
         </Button>
 
-        <Button variant="text" sx={{width: '100%', color: 'black'}} onClick={() => router.push("/account")}>
+        <Button variant="text" sx={{ width: '100%', color: 'black' }} onClick={() => router.push("/account")}>
           <ListItem
             key="Account"
             sx={{
@@ -183,7 +183,7 @@ export default function LayoutMain({
 
       {/* Add new items at the bottom */}
       <List sx={{ marginTop: "auto" }}>
-        <Button variant="text" sx={{width: '100%', color: 'black'}} onClick={() => router.push("/settings")}>
+        <Button variant="text" sx={{ width: '100%', color: 'black' }} onClick={() => router.push("/settings")}>
           <ListItem
             key="Settings"
             sx={{
@@ -202,7 +202,7 @@ export default function LayoutMain({
           </ListItem>
         </Button>
 
-        <Button variant="text" sx={{width: '100%', color: 'black'}} onClick={() => router.push("/logout")}>
+        <Button variant="text" sx={{ width: '100%', color: 'black' }} onClick={() => router.push("/logout")}>
           <ListItem
             key="Logout"
             sx={{
@@ -225,108 +225,108 @@ export default function LayoutMain({
   );
 
   return (
-          <Box
+    <Box
+      sx={{
+        display: "flex",
+        flexDirection: "column",
+        minHeight: "100vh",
+      }}
+    >
+      {/* Sticky Header */}
+      <Box
+        sx={{
+          position: "sticky",
+          top: 0,
+          height: "8%",
+          backgroundColor: "#462B9C",
+          zIndex: 10,
+          display: "flex",
+          flexDirection: "column",
+        }}
+      >
+        <Box
+          sx={{
+            display: "flex",
+            justifyContent: "space-between",
+            alignItems: "center",
+            padding: 1,
+            height: "100%",
+          }}
+        >
+          {/* Menu Icon to open drawer */}
+          <IconButton sx={{ color: "white" }} onClick={() => toggleDrawer(true)}>
+            <MenuIcon />
+          </IconButton>
+          <Typography
             sx={{
-              display: "flex",
-              flexDirection: "column",
-              minHeight: "100vh",
+              fontFamily: "Saira, sans-serif",
+              color: "white",
+              textAlign: "center",
             }}
+            variant="h4"
           >
-            {/* Sticky Header */}
-            <Box
-              sx={{
-                position: "sticky",
-                top: 0,
-                height: "8%",
-                backgroundColor: "#462B9C",
-                zIndex: 10,
-                display: "flex",
-                flexDirection: "column",
-              }}
-            >
-              <Box
-                sx={{
-                  display: "flex",
-                  justifyContent: "space-between",
-                  alignItems: "center",
-                  padding: 1,
-                  height: "100%",
-                }}
-              >
-                {/* Menu Icon to open drawer */}
-                <IconButton sx={{ color: "white" }} onClick={() => toggleDrawer(true)}>
-                  <MenuIcon />
-                </IconButton>
-                <Typography
-                  sx={{
-                    fontFamily: "Saira, sans-serif",
-                    color: "white",
-                    textAlign: "center",
-                  }}
-                  variant="h4"
-                >
-                  ServEase 
-                </Typography>
-                <IconButton onClick={() => router.push(`/mycart`)} sx={{ color: "white" }}>
-                  <Badge badgeContent={totalItems} color="secondary">
-                    <ShoppingBasketIcon />
-                  </Badge>
-                </IconButton>
-              </Box>
-            </Box>
+            ServEase
+          </Typography>
+          <IconButton onClick={() => router.push(`/mycart`)} sx={{ color: "white" }}>
+            <Badge badgeContent={totalItems} color="secondary">
+              <ShoppingBasketIcon />
+            </Badge>
+          </IconButton>
+        </Box>
+      </Box>
 
-            {/* Main Content Section */}
-            <Box sx={{ flex: 1, overflowY: "auto" }}>
-              {children}
-            </Box>
+      {/* Main Content Section */}
+      <Box sx={{ flex: 1, overflowY: "auto" }}>
+        {children}
+      </Box>
 
-            {/* Sticky Footer */}
-            <Box
-              sx={{
-                position: "sticky",
-                bottom: -2,
-                height: "8%",
-                backgroundColor: "#462B9C",
-                zIndex: 10,
-                display: "flex",
-                flexDirection: "row",
-                padding: 2,
-              }}
-            >
-              <Typography sx={{ fontFamily: "Saira, sans-serif", color: "white" }} variant="h5">
-                ServEase
-              </Typography>
-              <Box sx={{ display: "flex", flexDirection: "column", marginLeft: "auto", marginRight: 2 }}>
-                <Typography sx={{ color: "white" }} variant="body2">
-                  Privacy Policy
-                </Typography>
-                <Typography sx={{ color: "white" }} variant="body2">
-                  Need Help?
-                </Typography>
-              </Box>
-              <Box sx={{ display: "flex", flexDirection: "column", marginLeft: 1 }}>
-                <Typography sx={{ color: "white" }} variant="body2">
-                  About Us
-                </Typography>
-                <Typography sx={{ color: "white" }} variant="body2">
-                  Contact Us
-                </Typography>
-              </Box>
-            </Box>
+      {/* Sticky Footer */}
+      <Box
+        sx={{
+          position: "sticky",
+          bottom: -2,
+          height: "8%",
+          backgroundColor: "#462B9C",
+          zIndex: 10,
+          display: "flex",
+          flexDirection: "row",
+          padding: 2,
+        }}
+      >
+        <Typography sx={{ fontFamily: "Saira, sans-serif", color: "white" }} variant="h5">
+          ServEase
+        </Typography>
+        <Box sx={{ display: "flex", flexDirection: "column", marginLeft: "auto", marginRight: 2 }}>
+          <Typography sx={{ color: "white" }} variant="body2">
+            Privacy Policy
+          </Typography>
+          <Typography sx={{ color: "white" }} variant="body2">
+            Need Help?
+          </Typography>
+        </Box>
+        <Box sx={{ display: "flex", flexDirection: "column", marginLeft: 1 }}>
+          <Typography sx={{ color: "white" }} variant="body2">
+            About Us
+          </Typography>
+          <Typography sx={{ color: "white" }} variant="body2">
+            Contact Us
+          </Typography>
+        </Box>
+      </Box>
 
-          {/* Swipeable Drawer */}
-          <SwipeableDrawer
-            anchor="left"
-            open={drawerOpen}
-            onClose={() => toggleDrawer(false)}
-            onOpen={() => toggleDrawer(true)}
-            sx={{
-              width: 250,
-              flexShrink: 0,
-            }}
-          >
-            {drawerList()}
-          </SwipeableDrawer>
-          </Box>
+      {/* Swipeable Drawer */}
+      <SwipeableDrawer
+        anchor="left"
+        open={drawerOpen}
+        onClose={() => toggleDrawer(false)}
+        onOpen={() => toggleDrawer(true)}
+        sx={{
+          width: 250,
+          flexShrink: 0,
+        }}
+      >
+        {drawerList()}
+      </SwipeableDrawer>
+    </Box>
   );
 }

@@ -1,22 +1,14 @@
 import React, { createContext, useState, useContext, ReactNode, Dispatch, SetStateAction, useEffect } from 'react';
-
+import { OrderItem } from "@/types/common"
 // Define types for a cart item and cart state
-export interface CartItem {
-  id: number;
-  name: string;
-  imgSrc: string;
-  price: number;
-  calories: number;
-  quantity: number;
-}
 
 interface CartContextType {
-  cart: CartItem[];
-  addToCart: (item: CartItem) => void;
-  removeFromCart: (itemId: number) => void;
-  updateCartItemQuantity: (itemId: number, quantity: number) => void; // Function to update item quantity
+  cart: OrderItem[];
+  addToCart: (item: OrderItem) => void;
+  removeFromCart: (itemId: string) => void;
+  updateCartItemQuantity: (itemId: string, quantity: number) => void; // Function to update item quantity
   clearCart: () => void;
-  setCart: Dispatch<SetStateAction<CartItem[]>>; // Allow direct manipulation of cart if needed
+  setCart: Dispatch<SetStateAction<OrderItem[]>>; // Allow direct manipulation of cart if needed
 }
 
 // Create the CartContext with a default empty context
@@ -33,7 +25,7 @@ export const useCart = (): CartContextType => {
 
 // CartProvider component to manage the cart state
 export const CartProvider: React.FC<{ children: ReactNode }> = ({ children }) => {
-  const [cart, setCart] = useState<CartItem[]>([]);
+  const [cart, setCart] = useState<OrderItem[]>([]);
 
   // Load cart from localStorage if available
   useEffect(() => {
@@ -53,38 +45,34 @@ export const CartProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
     }
   }, [cart]);
 
-  const addToCart = (item: CartItem) => {
+  const addToCart = (item: OrderItem) => {
     setCart((prevCart) => {
       const updatedCart = [...prevCart, item];
-      localStorage.setItem('cart', JSON.stringify(updatedCart)); // Update localStorage
       return updatedCart;
     });
   };
 
-  const removeFromCart = (itemId: number) => {
+  const removeFromCart = (itemId: string) => {
     setCart((prevCart) => {
       const updatedCart = prevCart.filter((item) => item.id !== itemId);
-      localStorage.setItem('cart', JSON.stringify(updatedCart)); // Update localStorage
       return updatedCart;
     });
   };
 
   // Function to update the quantity of a cart item
-  const updateCartItemQuantity = (itemId: number, quantity: number) => {
+  const updateCartItemQuantity = (itemId: string, quantity: number) => {
     setCart((prevCart) => {
       const updatedCart = prevCart.map((item) =>
         item.id === itemId
           ? { ...item, quantity: Math.max(quantity, 1) } // Ensure quantity is at least 1
           : item
       );
-      localStorage.setItem('cart', JSON.stringify(updatedCart)); // Update localStorage
       return updatedCart;
     });
   };
 
   const clearCart = () => {
     setCart([]); // Clear cart in state
-    localStorage.removeItem('cart'); // Remove cart from localStorage
   };
 
   const value: CartContextType = {

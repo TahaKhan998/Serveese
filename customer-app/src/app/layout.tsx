@@ -2,7 +2,7 @@
 import React from 'react';
 import "./globals.css";
 import AuthProvider from "@/contexts/AuthContext";
-import { CartProvider } from './contexts/cartContext';
+import { CartProvider } from '../contexts/cartContext';
 import LayoutMain from '@/components/LayoutMain';
 
 export default function RootLayout({
@@ -14,14 +14,14 @@ export default function RootLayout({
   return (
     <html lang="en">
       <head>
-        <link href="https://fonts.googleapis.com/css2?family=Saira:ital,wght@0,100..900;1,100..900&display=swap" rel="stylesheet"/>
+        <link href="https://fonts.googleapis.com/css2?family=Saira:ital,wght@0,100..900;1,100..900&display=swap" rel="stylesheet" />
       </head>
       <body>
-      <AuthProvider>
-        <CartProvider>
-           <LayoutMain>
-             {children}
-           </LayoutMain>
+        <AuthProvider>
+          <CartProvider>
+            <LayoutMain>
+              {children}
+            </LayoutMain>
           </CartProvider>
         </AuthProvider>
       </body>
