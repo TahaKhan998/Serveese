@@ -9,9 +9,6 @@ import Link from "next/link";
 const LoginPage: React.FC = () => {
   return (
     <>
-      <NavBar type="back" />
-
-      {/* Wrap LoginForm with Box for margin control */}
       <Box mt={12}>
         <LoginForm />
 
@@ -71,8 +68,6 @@ const LoginPage: React.FC = () => {
           </Button>
         </Link>
       </Box>
-
-      <Footer />
     </>
   );
 };
