@@ -1,19 +1,13 @@
-"use client";
-import React, { useEffect, useState, useTransition } from "react";
+"use client"
+import React, { useEffect, useState, useTransition } from 'react';
 import { auth } from "@/app/firebase/config";
 import { ConfirmationResult, signInWithPhoneNumber } from "firebase/auth";
 import { useRouter } from "next/navigation";
 
-import {
-  Box,
-  Button,
-  Typography,
-  FormHelperText,
-  CircularProgress,
-} from "@mui/material";
+import { Box, Button, Typography, FormHelperText, CircularProgress } from '@mui/material';
 
-import MobileNumberInput from "../MobileNumberInput";
-import OTPInput from "../OTPInput";
+import MobileNumberInput from '../MobileNumberInput';
+import OTPInput from '../OTPInput';
 
 const LoginForm: React.FC = () => {
   const router = useRouter();
@@ -25,6 +19,7 @@ const LoginForm: React.FC = () => {
   const [isPending, startTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
   const [resendCountdown, setResendCountdown] = useState(0);
+  
 
   const maskPhoneNumber = (phoneNumber: string): string => {
     return phoneNumber.replace(/.(?=.{4})/g, "*");
@@ -41,14 +36,14 @@ const LoginForm: React.FC = () => {
   useEffect(() => {
     const hasEnteredAllDigits = otp.length === 6;
     if (hasEnteredAllDigits) {
-      handleOtpSubmit();
+        handleOtpSubmit();
     }
   }, [otp]);
 
   const handleMobileSubmit = async () => {
-    startTransition(async () => {
-      setError("");
-      setOtp("");
+    startTransition( async () => {
+        setError('')  
+        setOtp('')
 
       const cleanedMobileNumber = mobileNumber.replace(/\s+/g, ""); // Remove all spaces
       const phonePattern = /^\+(\d{1,4})\d{6,12}$/; // Validate phone number format
@@ -93,135 +88,65 @@ const LoginForm: React.FC = () => {
   };
 
   const handleOtpSubmit = async () => {
-    if (resendCountdown === 0) {
-      return;
+    if (resendCountdown === 0){
+        return
     }
 
     startTransition(async () => {
-      setError("");
+        setError("");
 
-      if (!confirmationResult) {
-        setError("Please request OTP first.");
-        return;
-      }
-
-      try {
-        await confirmationResult?.confirm(otp);
-        router.replace("/");
-      } catch (error) {
-        console.log(error);
-        setError("Failed to verify OTP. Please check the OTP.");
-      }
-    });
+        if (!confirmationResult) {
+          setError("Please request OTP first.");
+          return;
+        }
+  
+        try {
+          await confirmationResult?.confirm(otp);
+          router.replace("/");
+        } catch (error) {
+          console.log(error); 
+          setError("Failed to verify OTP. Please check the OTP.");
+        }
+      });
   };
 
   const handleGoBack = () => {
-    setStep("mobile");
-    setOtp("");
-    setError("");
+    setStep('mobile');
+    setOtp('');
+    setError('');
     setResendCountdown(0);
     setConfirmationResult(null);
   };
 
   return (
-    <Box
-      display="flex"
-      flexDirection="column"
-      alignItems="center"
-      p={2}
-      width="100%"
-      maxWidth="400px"
-      mx="auto"
-    >
-      <Typography variant="h4" my="25px">
-        {step === "mobile" ? "Login" : "SMS Verification"}
-      </Typography>
+    <Box display="flex" flexDirection="column" alignItems="center" p={2} width="100%" maxWidth="400px" mx="auto">
+      <Typography variant="h4" my="25px">{step === 'mobile' ? 'Login' : 'SMS Verification'}</Typography>
 
-      {step === "mobile" ? (
+      {step === 'mobile' ? (
         <>
-          <MobileNumberInput
-            value={mobileNumber}
-            onChange={setMobileNumber}
-            isPending={isPending}
-          />
-          <Box
-            mt={2}
-            display="flex"
-            flexDirection="column"
-            width="100%"
-            gap={1}
-            my="25px"
-          >
-            <Button
-              variant="contained"
-              onClick={handleMobileSubmit}
-              fullWidth
-              disabled={isPending || !mobileNumber}
-              sx={{
-                backgroundColor: "#5E2DBF",
-                color: "white",
-                borderRadius: "4px",
-                padding: "1rem",
-                fontWeight: "bold",
-                textTransform: "none",
-                fontSize: "24px",
-                "&:hover": {
-                  backgroundColor: "#4a1fa3",
-                },
-              }}
-            >
-              Log In
-            </Button>
-          </Box>
+            <MobileNumberInput value={mobileNumber} onChange={setMobileNumber} isPending={isPending} />
+            <Box mt={2} display="flex" flexDirection="column" width="100%" gap={1} my="25px">
+                <Button variant="contained" color="primary" onClick={handleMobileSubmit} fullWidth disabled={isPending || !mobileNumber}>
+                    Log In
+                </Button>
+            </Box>
         </>
       ) : (
         <>
-          <Box
-            display="flex"
-            flexDirection="column"
-            alignItems="center"
-            p={2}
-            width="100%"
-            maxWidth="400px"
-            mx="auto"
-          >
+          <Box display="flex" flexDirection="column" alignItems="center" p={2} width="100%" maxWidth="400px" mx="auto">
             <Typography variant="body1" textAlign="center" mb="25px">
-              A text message with six-digit verification code has been sent to
-              your phone number {maskPhoneNumber(mobileNumber)}
+                A text message with six-digit verification code has been sent to your phone number {maskPhoneNumber(mobileNumber)}
             </Typography>
-            <OTPInput
-              value={otp}
-              onChange={setOtp}
-              isPending={isPending}
-              resendCountDown={resendCountdown}
-            />
-            <Box
-              mt={2}
-              display="flex"
-              flexDirection="column"
-              width="100%"
-              gap={1}
-            >
-              <Button
-                variant="contained"
-                color="primary"
-                onClick={
-                  resendCountdown > 0 ? handleOtpSubmit : handleMobileSubmit
-                }
-                disabled={
-                  isPending || (resendCountdown > 0 && otp.length !== 6)
-                }
-              >
-                {resendCountdown > 0 ? `Verify` : `Resend`}
-              </Button>
-              <Button
-                variant="outlined"
-                onClick={handleGoBack}
-                fullWidth
-                disabled={isPending}
-              >
+            <OTPInput value={otp} onChange={setOtp} isPending={isPending} resendCountDown={resendCountdown}/>
+            <Box mt={2} display="flex" flexDirection="column" width="100%" gap={1}>
+                <Button variant="contained" color="primary" 
+                onClick={resendCountdown > 0 ? handleOtpSubmit : handleMobileSubmit} 
+                disabled={isPending || resendCountdown > 0 && otp.length !== 6 }>
+                    {(resendCountdown > 0)? `Verify` : `Resend`} 
+                </Button>
+                <Button variant="outlined" onClick={handleGoBack} fullWidth disabled={isPending}>
                 Go Back
-              </Button>
+                </Button>               
             </Box>
             {resendCountdown > 0 && !isPending && (
               <Typography variant="body1" textAlign="center" mt="25px">
@@ -235,6 +160,8 @@ const LoginForm: React.FC = () => {
       {isPending && <CircularProgress />}
 
       {error && <FormHelperText error>{error}</FormHelperText>}
+
+      <div id="recaptcha-container" />
     </Box>
   );
 };

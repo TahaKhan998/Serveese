@@ -8,14 +8,19 @@ import Link from "next/link";
 import "./promotion.css";
 import { categories, categoryItems, menuItems } from "../data";
 import { useRouter } from "next/navigation";
+import useMenuItems from "@/hooks/useMenuItems";
+import useMenuItemCustomizations from "@/hooks/useMenuItemCustomizations";
 
 const promotion: any = {
   "Onion Burger": "https://foodish-api.com/images/burger/burger21.jpg"
 };
 
-
 const Home = () => {
   const router = useRouter()
+  const menuItems = useMenuItems("rest001")
+  const menuItemCustomizations = useMenuItemCustomizations("rest001", menuItems)
+  const menuItemCategories = useMenuItemCustomizations("rest001", menuItems)
+
   return (
     <Box sx={{ display: "flex", flexDirection: "column" }}>
 
@@ -24,7 +29,7 @@ const Home = () => {
         <Typography sx={{ color: "black" }} variant="h5">
           IF Sokak (Tepe Prime)
         </Typography>
-        <IconButton size="large" sx={{color: "black" }}>
+        <IconButton size="large" sx={{ color: "black" }}>
           <MicIcon />
         </IconButton>
       </Box>
@@ -35,9 +40,9 @@ const Home = () => {
           <Typography variant="h5" sx={{ marginTop: 1 }}>
             Categories
           </Typography>
-          <Button sx={{paddingTop: 2}} onClick={() => router.push("/categories")}>
-            <Typography 
-              variant="subtitle2" 
+          <Button sx={{ paddingTop: 2 }} onClick={() => router.push("/categories")}>
+            <Typography
+              variant="subtitle2"
               sx={{ display: 'flex', alignItems: 'center', cursor: 'pointer' }}
             >
               See All <ChevronRightIcon sx={{ paddingTop: 1, marginBottom: '12px' }} />
@@ -54,65 +59,65 @@ const Home = () => {
         paddingLeft: '16px',
         paddingRight: '16px',
         paddingTop: '6px',
-        scrollbarWidth: 'none',  
+        scrollbarWidth: 'none',
         msOverflowStyle: 'none',
-        width: '100%' 
-        }}>
+        width: '100%'
+      }}>
         {categories.map((category) => (
-            <div key={category.name} style={{
+          <div key={category.name} style={{
             textAlign: 'center',
             margin: '5px',
-            width: '80px', 
-            flexShrink: 0 
-            }}>
+            width: '80px',
+            flexShrink: 0
+          }}>
             <img
-                src={category.imgSrc}
-                alt={category.name}
-                style={{
-                width: '80px',  
-                height: '80px',  
-                objectFit: 'cover', 
+              src={category.imgSrc}
+              alt={category.name}
+              style={{
+                width: '80px',
+                height: '80px',
+                objectFit: 'cover',
                 borderRadius: '8px',
-                }}
+              }}
             />
             <div style={{ fontSize: '0.75rem', color: '#000' }}>{category.name}</div>  {/* Typography equivalent */}
-            </div>
+          </div>
         ))}
-        </div>
+      </div>
       {/* Promotions Section */}
       <Container sx={{ marginTop: 2, marginBottom: 2 }}>
-      <Box className="promotions-box">
-        <Box sx={{ display: "flex", flexDirection: "column" }}>
-          <Typography sx={{ marginBottom: 1 }} variant="h6">
-            Onion Burger Special
-          </Typography>
-          <Typography sx={{ fontWeight: "bolder", marginBottom: "7px", marginLeft: 2 }} variant="body1">
-            Free Can of Soda
-          </Typography>
-          <Typography sx={{ marginLeft: 2 }} variant="body2">
-            Just for $19.99
-          </Typography>
+        <Box className="promotions-box">
+          <Box sx={{ display: "flex", flexDirection: "column" }}>
+            <Typography sx={{ marginBottom: 1 }} variant="h6">
+              Onion Burger Special
+            </Typography>
+            <Typography sx={{ fontWeight: "bolder", marginBottom: "7px", marginLeft: 2 }} variant="body1">
+              Free Can of Soda
+            </Typography>
+            <Typography sx={{ marginLeft: 2 }} variant="body2">
+              Just for $19.99
+            </Typography>
+          </Box>
+          <img
+            src={promotion["Onion Burger"]}
+            alt="Onion Burger"
+            style={{
+              width: "100px",
+              height: "100px",
+              borderRadius: "8px",
+            }}
+          />
         </Box>
-        <img
-          src={promotion["Onion Burger"]}
-          alt="Onion Burger"
-          style={{
-            width: "100px",
-            height: "100px",
-            borderRadius: "8px",
-          }}
-        />
-      </Box>
-    </Container>
-      
+      </Container>
+
 
       {/* Popular Items Section */}
       <Container>
-        <Box sx={{display: 'flex', flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center'}}>
-        <Typography variant="h5" sx={{ paddingTop: 1 }}>Popular</Typography>
-        <Button sx={{paddingTop: 2}} onClick={() => router.push("/popular")}>
-            <Typography 
-              variant="subtitle2" 
+        <Box sx={{ display: 'flex', flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
+          <Typography variant="h5" sx={{ paddingTop: 1 }}>Popular</Typography>
+          <Button sx={{ paddingTop: 2 }} onClick={() => router.push("/popular")}>
+            <Typography
+              variant="subtitle2"
               sx={{ display: 'flex', alignItems: 'center', cursor: 'pointer' }}
             >
               See All <ChevronRightIcon sx={{ paddingTop: 1, marginBottom: '12px' }} />
@@ -124,19 +129,18 @@ const Home = () => {
       {/* Scrollable Images Section for Popular Items */}
       <div style={{
         display: 'flex',
-        overflowX: 'scroll',  
+        overflowX: 'scroll',
         flexDirection: 'row',
-        scrollbarWidth: 'none', 
+        scrollbarWidth: 'none',
         msOverflowStyle: 'none',
-        padding: '16px',  
+        padding: '16px',
         width: '100%',
-        boxSizing: 'border-box', 
-        }}>
+        boxSizing: 'border-box',
+      }}>
         {menuItems
-        .map((item) => {
-          if (item.id % 5 === 0) {
+          .map((item) => {
             return (
-              <Box key={item.id} onClick={() => router.push(`/menuItems/${item.name}`)}>
+              <Box key={item.id} onClick={() => router.push(`/menuItems/${item.id}`)}>
                 <div
                   style={{
                     textAlign: 'center',
@@ -147,7 +151,7 @@ const Home = () => {
                   }}
                 >
                   <img
-                    src={item.imgSrc}
+                    src={item.imageURL}
                     alt={item.name}
                     style={{
                       width: '170px',
@@ -156,7 +160,7 @@ const Home = () => {
                       borderRadius: '8px',
                     }}
                   />
-                  
+
                   {/* Add to Cart Button */}
                   <div
                     style={{
@@ -177,10 +181,9 @@ const Home = () => {
               </Box>
             );
           }
-          return null; // Skip rendering for items where index % 3 !== 0
-        })
-        .filter(Boolean)}
-        </div>
+          )
+          .filter(Boolean)}
+      </div>
     </Box>
   );
 };
