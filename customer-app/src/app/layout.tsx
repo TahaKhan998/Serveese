@@ -3,6 +3,7 @@ import React from 'react';
 import "./globals.css";
 import AuthProvider from "@/contexts/AuthContext";
 import { CartProvider } from '../contexts/cartContext';
+import TableSessionProvider from '@/contexts/TableSessionContext';
 import LayoutMain from '@/components/LayoutMain';
 
 export default function RootLayout({
@@ -19,9 +20,11 @@ export default function RootLayout({
       <body>
         <AuthProvider>
           <CartProvider>
-            <LayoutMain>
-              {children}
-            </LayoutMain>
+            <TableSessionProvider>
+              <LayoutMain>
+                {children}
+              </LayoutMain>
+            </TableSessionProvider>            
           </CartProvider>
         </AuthProvider>
       </body>

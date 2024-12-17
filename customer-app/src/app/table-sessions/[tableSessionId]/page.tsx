@@ -6,7 +6,7 @@ import { doc, onSnapshot, updateDoc, arrayUnion, arrayRemove } from "firebase/fi
 import { useAuth } from "@/contexts/AuthContext";
 import { useRouter } from "next/navigation";
 import { CircularProgress, Container, Typography, Button, List, ListItem, Divider, Alert } from "@mui/material";
-
+import { useTableSession } from "@/contexts/TableSessionContext";
 
 interface Customer {
     userId: string;
@@ -14,7 +14,7 @@ interface Customer {
   }
 
 
-interface SessionData {
+interface TableSessionData {
   id: string;
   restaurantId: string;
   restaurantName: string;
@@ -28,63 +28,66 @@ interface SessionData {
   orders: string[];
 }
 
-const SessionPage = ({ params }: { params: Promise<{ sessionId: string }> }) => {
+const TableSessionPage = ({ params }: { params: Promise<{ tableSessionId: string }> }) => {
+  const { tableSessionId } = use(params);
   const { user } = useAuth();
-  const { sessionId } = use(params);
-  const [sessionData, setSessionData] = useState<SessionData | null>(null);
+  const { setTableSessionId } = useTableSession();
+  const [TableSessionData, setTableSessionData] = useState<TableSessionData | null>(null);
   const [joining, setJoining] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const router = useRouter();
+  
 
   useEffect(() => {
-    const sessionRef = doc(db, "tableSessions", sessionId);
+    const sessionRef = doc(db, "tableSessions", tableSessionId);
 
     const unsubscribe = onSnapshot(
       sessionRef,
       (docSnapshot) => {
         if (docSnapshot.exists()) {
-          const sessionData = { id: docSnapshot.id, ...docSnapshot.data() } as SessionData;
-          setSessionData(sessionData);
+          const TableSessionData = { id: docSnapshot.id, ...docSnapshot.data() } as TableSessionData;
+          setTableSessionData(TableSessionData);
+          setTableSessionId(tableSessionId);
         } else {
-          setError("Session not found");
+          setError("Table session not found");
         }
       },
       (err) => {
-        console.error("Error fetching session data:", err);
-        setError("Failed to fetch session data.");
+        console.error("Error fetching table session data:", err);
+        setError("Failed to fetch table session data.");
       }
     );
 
     return () => unsubscribe();
-  }, [sessionId]);
+  }, [tableSessionId]);
 
-  const handleJoinSession = async () => {
-    if (!user || !sessionId) return;
+  const handleJoinTableSession = async () => {
+    if (!user || !tableSessionId) return;
 
     setJoining(true);
 
     try {
-      const sessionRef = doc(db, "tableSessions", sessionId);
+      const sessionRef = doc(db, "tableSessions", tableSessionId);
       const customerData = { userId: user.uid, email: user.email || "" };
       await updateDoc(sessionRef, {
         customers: arrayUnion(customerData),
       });
     } catch (error) {
-      console.error("Error joining session:", error);
-      setError("Error joining session. Please try again.");
+      console.error("Error joining table session:", error);
+      setError("Error joining table session. Please try again.");
     } finally {
       setJoining(false);
     }
   };
 
-  const handleLeaveSession = async () => {
-    if (!user || !sessionId) return;
+  const handleLeaveTableSession = async () => {
+    if (!user || !tableSessionId) return;
 
     setLoading(true);
 
     try {
-      const sessionRef = doc(db, "tableSessions", sessionId);
+      const sessionRef = doc(db, "tableSessions", tableSessionId);
       const customerData = { userId: user.uid, email: user.email || "" };
       await updateDoc(sessionRef, {
         customers: arrayRemove(customerData),
@@ -100,7 +103,7 @@ const SessionPage = ({ params }: { params: Promise<{ sessionId: string }> }) => 
 
 
   if (error) return <Alert severity="error">{error}</Alert>;
-  if (!sessionData) return <Container
+  if (!TableSessionData) return <Container
   maxWidth="md"
   sx={{
       marginTop: "2rem",
@@ -123,30 +126,30 @@ const SessionPage = ({ params }: { params: Promise<{ sessionId: string }> }) => 
         }}
     >
       <Typography variant="h4" gutterBottom>
-        Session for {sessionData.tableName}
+        Session for {TableSessionData.tableName}
       </Typography>
       <Typography variant="body1">
-        <strong>Restaurant Name:</strong> {sessionData.restaurantName}
+        <strong>Restaurant Name:</strong> {TableSessionData.restaurantName}
       </Typography>
       <Typography variant="body1">
-        <strong>Table Number:</strong> {sessionData.tableNumber}
+        <strong>Table Number:</strong> {TableSessionData.tableNumber}
       </Typography>
       <Typography variant="body1">
-        <strong>Started At:</strong> {sessionData.startedAt ? new Date(sessionData.startedAt.seconds * 1000).toLocaleString() : "N/A"}
+        <strong>Started At:</strong> {TableSessionData.startedAt ? new Date(TableSessionData.startedAt.seconds * 1000).toLocaleString() : "N/A"}
       </Typography>
       <Typography variant="body1">
-        <strong>Completed At:</strong> {sessionData.completedAt ? new Date(sessionData.completedAt.seconds * 1000).toLocaleString() : "N/A"}
+        <strong>Completed At:</strong> {TableSessionData.completedAt ? new Date(TableSessionData.completedAt.seconds * 1000).toLocaleString() : "N/A"}
       </Typography>
       <Typography variant="body1">
-        <strong>Is Active:</strong> {sessionData.isActive ? "Yes" : "No"}
+        <strong>Is Active:</strong> {TableSessionData.isActive ? "Yes" : "No"}
       </Typography>
 
       <Divider style={{ margin: "1rem 0" }} />
 
       <Typography variant="h6">Customers:</Typography>
       <List>
-        {sessionData.customers && sessionData.customers.length > 0 ? (
-          sessionData.customers.map((customer) => (
+        {TableSessionData.customers && TableSessionData.customers.length > 0 ? (
+          TableSessionData.customers.map((customer) => (
             <ListItem key={customer.userId}>{customer.email} (User ID: {customer.userId})</ListItem>
           ))
         ) : (
@@ -156,8 +159,8 @@ const SessionPage = ({ params }: { params: Promise<{ sessionId: string }> }) => 
 
       <Typography variant="h6">Orders:</Typography>
       <List>
-        {sessionData.orders && sessionData.orders.length > 0 ? (
-          sessionData.orders.map((order, index) => (
+        {TableSessionData.orders && TableSessionData.orders.length > 0 ? (
+          TableSessionData.orders.map((order, index) => (
             <ListItem key={index}>{order}</ListItem>
           ))
         ) : (
@@ -165,13 +168,13 @@ const SessionPage = ({ params }: { params: Promise<{ sessionId: string }> }) => 
         )}
       </List>
 
-      {user && sessionData.isActive && (
+      {user && TableSessionData.isActive && (
         <>
-          {!sessionData.customers?.some((customer) => customer.userId === user.uid) ? (
+          {!TableSessionData.customers?.some((customer) => customer.userId === user.uid) ? (
             <Button
               variant="contained"
               color="primary"
-              onClick={handleJoinSession}
+              onClick={handleJoinTableSession}
               disabled={loading}
               style={{ marginTop: "1rem" }}
             >
@@ -181,7 +184,7 @@ const SessionPage = ({ params }: { params: Promise<{ sessionId: string }> }) => 
             <Button
               variant="contained"
               color="secondary"
-              onClick={handleLeaveSession}
+              onClick={handleLeaveTableSession}
               disabled={loading}
               style={{ marginTop: "1rem" }}
             >
@@ -200,4 +203,4 @@ const SessionPage = ({ params }: { params: Promise<{ sessionId: string }> }) => 
   );
 };
 
-export default SessionPage;
+export default TableSessionPage;

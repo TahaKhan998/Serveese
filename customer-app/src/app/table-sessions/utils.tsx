@@ -9,11 +9,11 @@ interface TableData {
   restaurantName: string;
 }
 
-export const createSession = async (tableData: TableData): Promise<string> => {
+export const createTableSession = async (tableData: TableData): Promise<string> => {
   try {
     // Create a new session in the tableSessions collection
-    const sessionsRef = collection(db, "tableSessions");
-    const sessionRef = await addDoc(sessionsRef, {
+    const tableSessionsRef = collection(db, "tableSessions");
+    const tableSessionRef = await addDoc(tableSessionsRef, {
       restaurantId: tableData.restaurantId,
       restaurantName: tableData.restaurantName,
       tableId: tableData.id,
@@ -24,9 +24,9 @@ export const createSession = async (tableData: TableData): Promise<string> => {
     });
 
     // Return the session ID
-    return sessionRef.id;
+    return tableSessionRef.id;
   } catch (error) {
-    console.error("Error creating session:", error);
-    throw new Error("Could not create session");
+    console.error("Error table creating session:", error);
+    throw new Error("Could not create table session");
   }
 };
