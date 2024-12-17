@@ -1,0 +1,417 @@
+"use client";
+import React, { useState, useEffect } from "react";
+import { usePathname } from "next/navigation";
+import { Box, Typography, IconButton, FormControlLabel, Radio, Checkbox, Button, TextField } from "@mui/material";
+import AddIcon from "@mui/icons-material/Add";
+import RemoveIcon from "@mui/icons-material/Remove";
+import { useCart } from "@/app/contexts/cartContext";
+import useMenuItems from "@/hooks/useMenuItems";
+import { Customization, CustomizationOption, CustomizationSelection, OrderItem } from "@/types/common";
+import useOneMenuItemCustomizations from "@/hooks/useOneMenuItemCustomizations";
+
+const FoodItemPage = () => {
+  // Access the dynamic path parameter using usePathname
+  const pathname = usePathname();
+  const menuItems = useMenuItems("rest001");
+
+  // Extract foodName from pathname
+  const id = decodeURIComponent(pathname.split("/")[2]); // Decode the URL-encoded food name
+
+  // Dummy data for price, rating, description, and addons
+  const menuItem = menuItems.find(item => item.id === id);
+  const menuItemCustomizations = useOneMenuItemCustomizations("rest001", menuItem);
+  const [itemCount, setItemCount] = useState(1);
+  const [selectedCustomizations, setSelectedCustomizations] = useState<CustomizationSelection[]>([]);
+
+  const [note, setNote] = useState("");
+  const [totalCalories, setTotalCalories] = useState<number>(0);
+  const [totalPrice, setTotalPrice] = useState<number>(0);
+  const [caloriesColor, setCaloriesColor] = useState("");
+  const cart = useCart()
+
+  // Track scroll position for sticky behavior
+  const [isSticky, setIsSticky] = useState(false);
+  const [priceBoxTop, setPriceBoxTop] = useState(0);
+
+  useEffect(() => {
+    if (menuItem) {
+      setTotalPrice(menuItem.price)
+      setTotalCalories(menuItem.price)
+    }
+
+    console.log("menu item:", menuItem)
+  }, [menuItem])
+  useEffect(() => {
+    console.log("totalPrice:", totalPrice)
+  }, [totalPrice])
+
+  const handleAddCart = () => {
+    if (menuItem) {
+      const cartItem: OrderItem = {
+        id: "cart1",
+        name: menuItem.name,
+        price: totalPrice,
+        calories: totalCalories,
+        selectedCustomizations: selectedCustomizations,
+        quantity: itemCount,
+        note: note,
+      };
+      cart.addToCart(cartItem);
+    }
+  };
+
+  const rating = 4.8;
+  const calculateTotalPrice = () => {
+    if (menuItem) {
+      // Calculate total price and total calories
+      let totalCustomizationsPrice = 0.0
+      selectedCustomizations.map((c) => {
+        c.customizationOptions.map((o) => {
+          totalCustomizationsPrice += o.price
+        })
+      })
+
+      setTotalPrice(menuItem.price + totalCustomizationsPrice);
+    }
+  }
+
+  // Total calories computation
+  const calculateTotalCalories = () => {
+    if (menuItem) {
+      // Calculate total price and total calories
+      let totalCustomizationsCalories = 0.0
+      selectedCustomizations.map((c) => {
+        c.customizationOptions.map((o) => {
+          totalCustomizationsCalories += o.extraCalories
+        })
+      })
+      setTotalCalories(menuItem.price + totalCustomizationsCalories);
+      setCaloriesColor(updateCaloriesColor(menuItem.price + totalCustomizationsCalories));
+    }
+  };
+
+
+  // Update total calories and color
+  useEffect(() => {
+    calculateTotalCalories();
+    calculateTotalPrice();
+  }, [selectedCustomizations])
+
+  useEffect(() => {
+    setCaloriesColor(updateCaloriesColor(totalCalories)); // Runs initially on mount
+  }, []);
+
+  // Function to calculate gradient color based on calorie range
+  const updateCaloriesColor = (calories: number) => {
+    if (calories < 500) return "#00cb12";
+    else if (calories >= 500 && calories < 700) return "#fbeb00";
+    else if (calories >= 700) return "#eb7200";
+    return "#000";
+  };
+
+
+  // Handle item count change
+  const handleIncrement = () => setItemCount(itemCount + 1);
+  const handleDecrement = () => setItemCount(itemCount > 1 ? itemCount - 1 : 1);
+
+  useEffect(() => {
+    const handleScroll = () => {
+      if (window.scrollY > priceBoxTop) {
+        setIsSticky(true);
+      } else {
+        setIsSticky(false);
+      }
+    };
+
+    const priceBoxElement = document.getElementById("price-box");
+    if (priceBoxElement) {
+      setPriceBoxTop(priceBoxElement.offsetTop);
+    }
+
+    window.addEventListener("scroll", handleScroll);
+    return () => window.removeEventListener("scroll", handleScroll);
+  }, [priceBoxTop]);
+
+
+  const handleOptionSelection = (customization: Customization, option: CustomizationOption) => {
+    const existingCustomizationIdx = selectedCustomizations.findIndex((c) => c.customizationName == customization.name)
+    // customization already exists in selection
+    if (existingCustomizationIdx !== -1) {
+      const updatedSelectedCustomizations = [...selectedCustomizations]
+      const existingCustomization = {
+        ...updatedSelectedCustomizations[existingCustomizationIdx],
+        customizationOptions: [...updatedSelectedCustomizations[existingCustomizationIdx].customizationOptions]
+      };
+      if (customization.isMandatory) {
+        // must have one option
+        existingCustomization.customizationOptions = [option]
+      }
+      else {
+        const optionIndex = existingCustomization.customizationOptions.findIndex(
+          (o) => o.id === option.id
+        );
+        if (optionIndex !== -1) {
+          // option already selected, remove it
+          existingCustomization.customizationOptions = existingCustomization.customizationOptions.filter(
+            (o) => o.id !== option.id
+          );
+        } else {
+          // option not selected, add it
+          existingCustomization.customizationOptions = [
+            ...existingCustomization.customizationOptions,
+            option,
+          ];
+        }
+      }
+      updatedSelectedCustomizations[existingCustomizationIdx] = existingCustomization;
+      setSelectedCustomizations(updatedSelectedCustomizations);
+    }
+    // need to create new customizationSelection
+    else {
+      const updatedSelectedCustomizations = [
+        ...selectedCustomizations,
+        {
+          customizationName: customization.name,
+          customizationOptions: [option],
+        },
+      ];
+      setSelectedCustomizations(updatedSelectedCustomizations);
+    }
+
+  }
+
+  if (menuItem) {
+    return (
+      <div>
+        <Box
+          sx={{
+            backgroundColor: "#462B9C",
+            height: "40vh",
+            display: "flex",
+            justifyContent: "center",
+            alignItems: "center",
+            position: "relative",
+            borderBottomLeftRadius: 50,
+            borderBottomRightRadius: 50,
+            boxShadow: "0 0 15px 5px rgba(70, 43, 156, 0.7)",
+          }}
+        >
+          <img
+            src={menuItem.imageURL}
+            alt={menuItem.name}
+            style={{
+              objectFit: "cover",
+              width: "80%",
+              boxShadow: "0 0 20px 5px rgba(200, 200, 200, 0.2)",
+              height: "80%",
+              borderTopLeftRadius: 20,
+              borderTopRightRadius: 20,
+              borderBottomLeftRadius: 50,
+              borderBottomRightRadius: 50,
+            }}
+          />
+        </Box>
+
+        {/* Food Info */}
+        <Box sx={{ paddingTop: 2 }}>
+          <Box
+            sx={{
+              display: "flex",
+              justifyContent: "space-between",
+              alignItems: "center",
+              marginBottom: 2,
+            }}
+          >
+            <Box
+              id="price-box"
+              sx={{
+                backgroundColor: isSticky ? "white" : "transparent",
+                padding: isSticky ? "16px 10px" : "10px 20px",
+                borderRadius: "0px",
+                position: isSticky ? "fixed" : "static",
+                top: isSticky ? "50px" : "auto",
+                zIndex: 1,
+                boxShadow: isSticky ? "0 0 15px 5px rgba(50, 43, 50, 0.7)" : "",
+                width: isSticky ? "100%" : "auto",
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "space-between",
+              }}
+            >
+              <Typography sx={{ fontWeight: "bold", fontSize: "1.4rem", color: "#EEA734" }}>
+                {`$ ${(totalPrice).toFixed(2)}`}
+              </Typography>
+
+              {isSticky && (
+                <Typography
+                  sx={{
+                    fontWeight: "bold",
+                    fontSize: "1.4rem",
+                    letterSpacing: 3,
+                    color: caloriesColor,
+                    marginLeft: "20px",
+                    textShadow: '0.5px 0.5px 0px black, -0.5px -0.5px 0px black, 0.5px -0.5px 0px black, -0.5px 0.5px 0px black',
+                  }}
+                >
+                  {`${totalCalories} kCal`}
+                </Typography>
+              )}
+            </Box>
+
+            <Box
+              sx={{
+                backgroundColor: "#462B9C",
+                borderRadius: 20,
+                padding: "4px 20px",
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "center",
+              }}
+            >
+              <Typography variant="h6" sx={{ color: "white", fontWeight: "bold" }}>
+                {rating}{" "}
+                <span
+                  style={{
+                    color: "#EEA734",
+                    fontWeight: "bold",
+                    fontSize: "1.4rem",
+                  }}
+                >
+                  ★
+                </span>
+              </Typography>
+            </Box>
+          </Box>
+
+          <Box sx={{ padding: 2 }}>
+            <Box sx={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 2 }}>
+              <Typography variant="h4">{menuItem.name}</Typography>
+              <Box sx={{ display: "flex", alignItems: "center" }}>
+                <IconButton onClick={handleDecrement} disabled={itemCount === 1}>
+                  <RemoveIcon />
+                </IconButton>
+                <Typography sx={{ margin: "0 10px" }} variant="h6">
+                  {itemCount}
+                </Typography>
+                <IconButton onClick={handleIncrement}>
+                  <AddIcon />
+                </IconButton>
+              </Box>
+            </Box>
+
+            <Typography variant="body1" sx={{ marginBottom: 1 }}>
+              {menuItem.description}
+            </Typography>
+            <Typography variant="body1" sx={{ marginBottom: 1 }}>
+              Base Calories: {menuItem.calories} kCal
+            </Typography>
+            <Typography variant="body1" sx={{ marginBottom: 2 }}>
+              Best paired with Chianti and Garlic Bread
+            </Typography>
+
+            <Typography variant="h4" sx={{ marginBottom: 1 }}>Add-ons</Typography>
+
+
+            {menuItemCustomizations.map((customization) => (
+              <Box key={customization.id} sx={{ marginBottom: 2 }}>
+                <Typography
+                  variant="h6"
+                  sx={{
+                    width: "80%",
+                    marginBottom: 1,
+                    borderBottomWidth: 1,
+                    borderBottomColor: "rgba(0,0,0,0.2)",
+                  }}
+                >
+                  {customization.name}
+                </Typography>
+                <Box sx={{ display: "flex", flexDirection: "column", marginLeft: 4 }}>
+                  {customization.isMandatory
+                    ? customization.options.map((option) => (
+                      <FormControlLabel
+                        key={option.id}
+                        control={
+                          <Radio
+                            checked={selectedCustomizations.some(
+                              (c) =>
+                                c.customizationName === customization.name &&
+                                c.customizationOptions.some((o) => o.id === option.id)
+                            )}
+                            onChange={() => handleOptionSelection(customization, option)}
+                            value={option.name}
+                            sx={{ color: "#462B9C" }}
+                          />
+                        }
+                        label={
+                          option.price > 0
+                            ? `${option.name} (+ $${option.price.toFixed(2)})`
+                            : `${option.name}`
+                        }
+                      />
+                    ))
+                    : customization.options.map((option) => (
+                      <FormControlLabel
+                        key={option.id}
+                        control={
+                          <Checkbox
+                            checked={selectedCustomizations.some(
+                              (c) =>
+                                c.customizationName === customization.name &&
+                                c.customizationOptions.some((o) => o.id === option.id)
+                            )}
+                            onChange={() => handleOptionSelection(customization, option)}
+                            name={option.name}
+                            sx={{ color: "#462B9C" }}
+                          />
+                        }
+                        label={
+                          option.price > 0
+                            ? `${option.name} (+ $${option.price.toFixed(2)})`
+                            : `${option.name}`
+                        }
+                      />
+                    ))}
+                </Box>
+              </Box>
+            ))}
+
+          </Box>
+          <Box sx={{ padding: 2 }}>
+            {/* Notes Section */}
+            <TextField
+              multiline
+              rows={3}
+              placeholder="Do you have a note for your order?"
+              fullWidth
+              variant="outlined"
+              sx={{
+                backgroundColor: "#F9F9F9",
+                borderRadius: "8px",
+                "& .MuiOutlinedInput-root": {
+                  "& fieldset": {
+                    borderColor: "#462B9C",
+                  },
+                  "&.Mui-focused fieldset": {
+                    borderColor: "#462B9C",
+                    borderWidth: "2px",
+                  },
+                },
+              }}
+              value={note}
+              onChange={(e) => setNote(e.target.value)}
+            />
+          </Box>
+          <Box sx={{ padding: 2 }}>
+            <Button onClick={() => handleAddCart()} sx={{ width: '100%', paddingLeft: 2, paddingRight: 2, backgroundColor: "#462B9C", color: 'white' }}>
+              Add to Cart
+            </Button>
+          </Box>
+        </Box>
+
+
+      </div>
+    )
+  };
+};
+
+export default FoodItemPage;
