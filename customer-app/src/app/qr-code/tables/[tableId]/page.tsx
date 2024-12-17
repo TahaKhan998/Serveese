@@ -1,7 +1,7 @@
 "use client";
 import { use, useEffect, useState } from "react";
 import { doc, onSnapshot, updateDoc } from "firebase/firestore";
-import { createSession } from "@/app/sessions/utils";
+import { createTableSession } from "@/app/table-sessions/utils";
 import { db } from "@/app/firebase/config";
 import { QRCodeSVG } from 'qrcode.react';
 import { Box, Typography, Button, Paper } from '@mui/material';
@@ -13,7 +13,7 @@ interface TableData {
   number: number;
   restaurantId: string;
   restaurantName: string;
-  activeSessionId?: string;
+  currentTableSessionId?: string;
 }
 
 const QRCodePage = ({ params }: { params: Promise<{ tableId: string }> }) => {
@@ -33,9 +33,9 @@ const QRCodePage = ({ params }: { params: Promise<{ tableId: string }> }) => {
         const tableData = { id: snapshot.id, ...snapshot.data() } as TableData;
         setTableData(tableData);
 
-        if (tableData.activeSessionId) {
+        if (tableData.currentTableSessionId) {
           setHasActiveSession(true);
-          const sessionURL = `http://localhost:3000/sessions/${tableData.activeSessionId}`;
+          const sessionURL = `http://localhost:3000/table-sessions/${tableData.currentTableSessionId}`;
           setQRCodeURL(sessionURL);
         } else {
           setHasActiveSession(false);
@@ -51,30 +51,30 @@ const QRCodePage = ({ params }: { params: Promise<{ tableId: string }> }) => {
     return () => unsubscribe();
   }, [tableId]);
 
-  const handleCreateSession = async () => {
+  const handleCreateTableSession = async () => {
     if (tableData) {
       try {
-        const sessionId = await createSession(tableData);
+        const sessionId = await createTableSession(tableData);
         const tableRef = doc(db, "tables", tableId);
-        await updateDoc(tableRef, { activeSessionId: sessionId });
+        await updateDoc(tableRef, { currentTableSessionId: sessionId });
       } catch (error) {
-        console.error("Error creating session:", error);
+        console.error("Error creating table session:", error);
       }
     }
   };
 
-  const handleSessionComplete = async () => {
-    if (tableData?.activeSessionId) {
+  const handleTableSessionComplete = async () => {
+    if (tableData?.currentTableSessionId) {
       try {
         const tableRef = doc(db, "tables", tableId);
-        await updateDoc(tableRef, { activeSessionId: null });
+        await updateDoc(tableRef, { currentTableSessionId: null });
       } catch (error) {
-        console.error("Error completing session:", error);
+        console.error("Error completing table session:", error);
       }
     }
   };
 
-  const handleJoinSession = () => {
+  const handleJoinTableSession = () => {
     if (qrCodeURL) {
       router.push(qrCodeURL);
     }
@@ -104,7 +104,7 @@ const QRCodePage = ({ params }: { params: Promise<{ tableId: string }> }) => {
               <Button
                 variant="contained"
                 color="primary"
-                onClick={handleJoinSession}
+                onClick={handleJoinTableSession}
                 sx={{ marginTop: 2 }}
               >
                 Join Session
@@ -114,10 +114,10 @@ const QRCodePage = ({ params }: { params: Promise<{ tableId: string }> }) => {
               <Button
                 variant="contained"
                 color="secondary"
-                onClick={handleSessionComplete}
+                onClick={handleTableSessionComplete}
                 sx={{ marginTop: 2 }}
               >
-                Complete Session
+                Complete 
               </Button>
             </Box>
           </>
@@ -129,10 +129,10 @@ const QRCodePage = ({ params }: { params: Promise<{ tableId: string }> }) => {
             <Button
               variant="contained"
               color="primary"
-              onClick={handleCreateSession}
+              onClick={handleCreateTableSession}
               sx={{ marginTop: 2 }}
             >
-              Create New Session
+              Create Session
             </Button>
           </>
         )}
