@@ -1,6 +1,7 @@
 export const categoryItems = [
   {
     category: 'Appetizer', 
+    imgSrc: 'https://images.unsplash.com/photo-1613135373494-d1f6a77d159b?q=80&w=2672&auto=format&fit=crop&ixlib=rb-4.0.3&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D',
     subcategories: [
       {
         name: 'Snacks', 
@@ -13,7 +14,8 @@ export const categoryItems = [
         ]
       },
       {
-        name: 'Soups', 
+        name: 'Soups',
+        imgSrc: 'https://images.unsplash.com/photo-1547592166-23ac45744acd?q=80&w=2671&auto=format&fit=crop&ixlib=rb-4.0.3&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D',
         count: 3, // Count for the subcategory
         items: [
           { id: 3, name: 'Tomato Soup', imgSrc: 'https://images.unsplash.com/photo-1547592166-23ac45744acd?q=80&w=2671&auto=format&fit=crop&ixlib=rb-4.0.3&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D' },
@@ -24,7 +26,8 @@ export const categoryItems = [
     ]
   },
   {
-    category: 'Food', 
+    category: 'Main Dish', 
+    imgSrc: 'https://images.unsplash.com/photo-1508737027454-e6454ef45afd?q=80&w=2572&auto=format&fit=crop&ixlib=rb-4.0.3&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D',
     subcategories: [
       {
         name: 'Burgers',
@@ -74,6 +77,7 @@ export const categoryItems = [
   },
   {
     category: 'Dessert', 
+    imgSrc: 'https://images.unsplash.com/photo-1582577829927-897c60e62d52?q=80&w=2574&auto=format&fit=crop&ixlib=rb-4.0.3&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D',
     subcategories: [
       {
         name: 'Cakes',
@@ -106,6 +110,7 @@ export const categoryItems = [
   },
   {
     category: 'Drinks',
+    imgSrc: 'https://images.unsplash.com/photo-1730390772308-0ae7f139d042?q=80&w=2564&auto=format&fit=crop&ixlib=rb-4.0.3&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D',
     subcategories: [
       {
         name: 'Cocktails',

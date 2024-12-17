@@ -107,6 +107,18 @@ const orders: Order[] = [
     paymentMethod: 'Card',
     status: 'Done',
     orderRating: 4.8,
+    isRated: false,
+  },
+  {
+    id: '6',
+    customerId: 'C123',
+    sessionId: 'S006',
+    orderItemIds: ['28', '50'],
+    totalPrice: 19.0,
+    isPaid: true,
+    paymentMethod: 'Card',
+    status: 'Done',
+    orderRating: 4.8,
     isRated: true,
   },
 ];
@@ -163,22 +175,21 @@ export default function FoodOrderStepper() {
             <Step key={step.label}>
               <StepLabel>{step.label}</StepLabel>
               <StepContent>
-                <Typography>{step.description}</Typography>
+              {activeStep >= 4 && order?.isRated ? (
+                <Typography sx={{marginTop: 4}}>Thanks for rating the order! 👋</Typography>
+              ):
+              <Typography sx={{marginTop: 4}}>{step.description}</Typography>}
               </StepContent>
             </Step>
           ))}
         </Stepper>
-        {activeStep === steps.length && (
-          <Paper square elevation={0} sx={{ p: 3 }}>
-            <Typography>Thanks for rating the order! 👋</Typography>
-          </Paper>
-        )}
+        
       </Box>
       <Box>
-        {activeStep < 4 ? getAnimationOptions(activeStep) : (
+        {activeStep < 4 || order?.isRated ? getAnimationOptions(activeStep) : (
           <RatingComponent
-            value={rating} // Pass the rating value to the component
-            onChange={handleRatingChange} // Pass the rating change handler
+            value={rating}
+            onChange={handleRatingChange}
           />
         )}
       </Box>

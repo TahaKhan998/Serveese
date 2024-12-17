@@ -2,6 +2,7 @@
 import * as React from 'react';
 import { Box, Card, CardContent, Typography, Button, Grid, Chip } from '@mui/material';
 import { useRouter } from 'next/navigation';
+import { styled } from '@mui/system';
 import CalendarMonthIcon from '@mui/icons-material/CalendarMonth';
 
 export interface Order {
@@ -22,7 +23,7 @@ const orders: Order[] = [
     id: '1',
     customerId: 'C123',
     sessionId: 'S001',
-    orderItemIds: ['Item1', 'Item2'],
+    orderItemIds: ["28"],
     totalPrice: 45.5,
     isPaid: true,
     paymentMethod: 'Card',
@@ -34,7 +35,7 @@ const orders: Order[] = [
     id: '2',
     customerId: 'C123',
     sessionId: 'S002',
-    orderItemIds: ['Item3', 'Item4'],
+    orderItemIds: ['35', '50'],
     totalPrice: 30.0,
     isPaid: false,
     paymentMethod: 'Cash',
@@ -46,7 +47,7 @@ const orders: Order[] = [
     id: '3',
     customerId: 'C123',
     sessionId: 'S003',
-    orderItemIds: ['Item3', 'Item4'],
+    orderItemIds: ['28', '50'],
     totalPrice: 38.0,
     isPaid: false,
     paymentMethod: 'Cash',
@@ -58,7 +59,7 @@ const orders: Order[] = [
     id: '4',
     customerId: 'C123',
     sessionId: 'S004',
-    orderItemIds: ['Item5', 'Item6'],
+    orderItemIds: ['28', '35', "50"],
     totalPrice: 60.0,
     isPaid: true,
     paymentMethod: 'Card',
@@ -70,7 +71,19 @@ const orders: Order[] = [
     id: '5',
     customerId: 'C123',
     sessionId: 'S005',
-    orderItemIds: ['Item5', 'Item6'],
+    orderItemIds: ['50'],
+    totalPrice: 19.0,
+    isPaid: true,
+    paymentMethod: 'Card',
+    status: 'Done',
+    orderRating: 4.8,
+    isRated: false,
+  },
+  {
+    id: '6',
+    customerId: 'C123',
+    sessionId: 'S006',
+    orderItemIds: ['28', '50'],
     totalPrice: 19.0,
     isPaid: true,
     paymentMethod: 'Card',
@@ -79,6 +92,37 @@ const orders: Order[] = [
     isRated: true,
   },
 ];
+
+const PulsingButton = styled(Button)({
+  position: 'relative',
+  borderWidth: '2px',
+  borderColor: 'black',
+  borderRadius: '4px',
+  background: 'transparent',
+  color: 'black',
+  overflow: 'hidden',
+  backgroundColor: 'gold',
+  transition: 'all 0.3s ease',
+
+  // Pulse effect always active
+  animation: 'pulse 1.5s infinite',  // Animation applied at all times
+
+  '@keyframes pulse': {
+    '0%': {
+      borderColor: '#1976d2',
+      boxShadow: '0 0 3px 3px rgba(0, 0, 0, 0.2)', // Light shadow on initial state
+    },
+    '50%': {
+      borderColor: '#1976d2',
+      boxShadow: '0 0 7px 7px rgba(0, 0, 0, 0.1)', // Expand shadow in pulse
+    },
+    '100%': {
+      borderColor: '#1976d2',
+      boxShadow: '0 0 3px 3px rgba(0, 0, 0, 0.2)', // Reset shadow
+    },
+  },
+});
+
 
 
 const OrderListPage: React.FC = () => {
@@ -109,7 +153,14 @@ const OrderListPage: React.FC = () => {
                         </Typography>
                     </Box>
                     <Box sx={{ mt: 2 }}>
-                    {order.status != 'Done' ? <Button onClick={() => router.push(`/myorders/${order.id}`)} variant="contained">Track Order</Button> : <Button onClick={() => router.push(`/myorders/${order.id}`)} variant="contained">Details</Button>}
+                    {order.status != 'Done' ? 
+                      <Button onClick={() => router.push(`/myorders/${order.id}`)} variant="contained">Track Order</Button> 
+                      : 
+                      order.isRated ? 
+                      <Button onClick={() => router.push(`/myorders/${order.id}`)} variant="contained">Details</Button>  
+                      :
+                      <PulsingButton onClick={() => router.push(`/myorders/${order.id}`)} variant="contained">Rate Your Order</PulsingButton>
+                      }
                     </Box>
                 </Box>
               </CardContent>
