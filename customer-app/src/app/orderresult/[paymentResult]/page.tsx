@@ -118,7 +118,7 @@ const OrderResult: React.FC = () => {
                     }}
                     variant="h6"
                 >
-                    Your order ran into [dummyerror]
+                    Sorry we can't process your order at the moment 😢
                 </Typography>
                 <Typography
                     sx={{
@@ -128,7 +128,7 @@ const OrderResult: React.FC = () => {
                     }}
                     variant="h6"
                 >
-                    our waiter will be with you shortly!
+                    our waitperson will be with you shortly!
                 </Typography>
                 <Lottie
                     animationData={ErrorOptions.animationData}

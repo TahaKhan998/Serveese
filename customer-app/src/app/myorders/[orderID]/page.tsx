@@ -14,8 +14,9 @@ import preparing from '../../../../public/lotties/preparing.json';
 import receivedorder from '../../../../public/lotties/receivedorder.json';
 import payment from '../../../../public/lotties/payment.json';
 import { usePathname } from 'next/navigation';
-import { IconButton, List, ListItem, ListItemText, Box as MUIBox } from '@mui/material';
+import { Button, IconButton, List, ListItem, ListItemText, Box as MUIBox } from '@mui/material';
 import RatingComponent from '@/components/rating';
+import './../../globals.css'
 
 // Order and Item Interfaces
 export interface Order {
@@ -186,6 +187,17 @@ export default function FoodOrderStepper() {
         
       </Box>
       <Box>
+        {activeStep === 3 && (
+          <Box sx={{display: 'flex', justifyContent: 'center', alignItems: 'center', marginTop: 1, marginBottom: 1}}>
+            <Button sx={{background: "linear-gradient(-30deg, #3d0b0b 50%, #2b0808 50%)", padding: '10px 20px', fontSize: '20px', color: '#fff', boxShadow: '0 20px 50px rgba(0, 0, 0, 0.5)'}} className='border-button-animation'>
+              <span></span>
+              <span></span>
+              <span></span>
+              <span></span>
+              Proceed to checkout
+            </Button>
+          </Box>
+        )}
         {activeStep < 4 || order?.isRated ? getAnimationOptions(activeStep) : (
           <RatingComponent
             value={rating}
