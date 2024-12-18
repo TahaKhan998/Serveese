@@ -4,6 +4,7 @@ import { Box, Card, CardContent, Typography, Button, Grid, Chip } from '@mui/mat
 import { useRouter } from 'next/navigation';
 import { styled } from '@mui/system';
 import CalendarMonthIcon from '@mui/icons-material/CalendarMonth';
+import './../globals.css'
 
 export interface Order {
   id: string;
@@ -159,7 +160,16 @@ const OrderListPage: React.FC = () => {
                       order.isRated ? 
                       <Button onClick={() => router.push(`/myorders/${order.id}`)} variant="contained">Details</Button>  
                       :
-                      <PulsingButton onClick={() => router.push(`/myorders/${order.id}`)} variant="contained">Rate Your Order</PulsingButton>
+                      <Button 
+                        onClick={() => router.push(`/myorders/${order.id}`)}  
+                        sx={{background: "linear-gradient(-30deg, #FFD700 50%, #FFC107 50%)", fontSize: '14px', color: '#000', boxShadow: '0 5px 10px rgba(0, 0, 0, 0.3)'}} 
+                        className='border-button-animation'>
+                          <span></span>
+                          <span></span>
+                          <span></span>
+                          <span></span>
+                          Rate Order
+                        </Button>
                       }
                     </Box>
                 </Box>

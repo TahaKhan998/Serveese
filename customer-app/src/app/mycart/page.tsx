@@ -176,8 +176,9 @@ const CartPage: React.FC = () => {
                   <ListItemText
                     primary={
                       <Typography
+                        component="span" // Changed to "div" to avoid nested <p> issue
                         sx={{
-                          marginTop: 2,  
+                          marginTop: 2,
                           color: 'black',
                           fontSize: 20,
                           fontWeight: 'bolder',
@@ -187,12 +188,13 @@ const CartPage: React.FC = () => {
                       </Typography>
                     }
                     secondary={
-                      <Box>
+                      <>
                         <Typography
+                          component="span" // Changed to "div" to avoid nested <p> issue
                           sx={{
-                            marginTop: 2, 
+                            marginTop: 2,
                             color: 'purple',
-                            fontWeight: 'bolder', 
+                            fontWeight: 'bolder',
                           }}
                         >
                           ${ (item.price * item.quantity).toFixed(2) }
@@ -201,11 +203,12 @@ const CartPage: React.FC = () => {
                         {/* Display customizations */}
                         {customizationsList && (
                           <Typography
+                            component="span" // Changed to "div" to avoid nested <p> issue
                             sx={{
                               marginTop: 0,
                               color: 'black',
                               fontWeight: 'normal',
-                              fontSize: 12
+                              fontSize: 12,
                             }}
                           >
                             {customizationsList}
@@ -215,6 +218,7 @@ const CartPage: React.FC = () => {
                         {/* Display the note if available */}
                         {item.note && (
                           <Typography
+                            component="span" // Changed to "div" to avoid nested <p> issue
                             sx={{
                               marginTop: 1,
                               color: 'gray',
@@ -224,10 +228,11 @@ const CartPage: React.FC = () => {
                             Note: {item.note}
                           </Typography>
                         )}
-                      </Box>
+                      </>
                     }
                   />
                 </Box>
+
 
                 {/* Quantity Selector */}
                 <Box sx={{ display: "flex", borderRadius: 15, borderWidth: '1px', borderColor: '#ddd', alignItems: "center", marginTop: 4 }}>
