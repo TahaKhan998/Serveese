@@ -68,7 +68,7 @@ export function UserAuthContextProvider({ children }: UserAuthContextProviderPro
 
       const userCredential = await signInWithEmailAndPassword(auth, employeeEmail, password);
       setAuthEmployee(employeeData);
-      //localStorage.setItem("authEmployee", JSON.stringify(employeeData));
+      localStorage.setItem("authEmployee", JSON.stringify(employeeData));
 
       return userCredential;
 
