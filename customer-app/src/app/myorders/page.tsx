@@ -1,14 +1,22 @@
-"use client"
-import * as React from 'react';
-import { Box, Card, CardContent, Typography, Button, Grid, Chip } from '@mui/material';
-import { useRouter } from 'next/navigation';
-import { styled } from '@mui/system';
-import CalendarMonthIcon from '@mui/icons-material/CalendarMonth';
-import { Order } from '@/types/common';
-import useOrders from '@/hooks/order/useOrders';
-import { Timestamp } from 'firebase/firestore';
-import useAddOrder from '@/hooks/order/useAddOrder';
-import useUpdateOrder from '@/hooks/order/useUpdateOrder';
+"use client";
+import * as React from "react";
+import {
+  Box,
+  Card,
+  CardContent,
+  Typography,
+  Button,
+  Grid,
+  Chip,
+} from "@mui/material";
+import { useRouter } from "next/navigation";
+import { styled } from "@mui/system";
+import CalendarMonthIcon from "@mui/icons-material/CalendarMonth";
+import { Order } from "@/types/common";
+import useOrders from "@/hooks/order/useOrders";
+import { Timestamp } from "firebase/firestore";
+import useAddOrder from "@/hooks/order/useAddOrder";
+import useUpdateOrder from "@/hooks/order/useUpdateOrder";
 
 // const customOrders: Partial<Order>[] = [
 //   {
@@ -133,49 +141,46 @@ import useUpdateOrder from '@/hooks/order/useUpdateOrder';
 // ];
 
 const PulsingButton = styled(Button)({
-  position: 'relative',
-  borderWidth: '2px',
-  borderColor: 'black',
-  borderRadius: '4px',
-  background: 'transparent',
-  color: 'black',
-  overflow: 'hidden',
-  backgroundColor: 'gold',
-  transition: 'all 0.3s ease',
+  position: "relative",
+  borderWidth: "2px",
+  borderColor: "black",
+  borderRadius: "4px",
+  background: "transparent",
+  color: "black",
+  overflow: "hidden",
+  backgroundColor: "gold",
+  transition: "all 0.3s ease",
 
   // Pulse effect always active
-  animation: 'pulse 1.5s infinite',  // Animation applied at all times
+  animation: "pulse 1.5s infinite", // Animation applied at all times
 
-  '@keyframes pulse': {
-    '0%': {
-      borderColor: '#1976d2',
-      boxShadow: '0 0 3px 3px rgba(0, 0, 0, 0.2)', // Light shadow on initial state
+  "@keyframes pulse": {
+    "0%": {
+      borderColor: "#1976d2",
+      boxShadow: "0 0 3px 3px rgba(0, 0, 0, 0.2)", // Light shadow on initial state
     },
-    '50%': {
-      borderColor: '#1976d2',
-      boxShadow: '0 0 7px 7px rgba(0, 0, 0, 0.1)', // Expand shadow in pulse
+    "50%": {
+      borderColor: "#1976d2",
+      boxShadow: "0 0 7px 7px rgba(0, 0, 0, 0.1)", // Expand shadow in pulse
     },
-    '100%': {
-      borderColor: '#1976d2',
-      boxShadow: '0 0 3px 3px rgba(0, 0, 0, 0.2)', // Reset shadow
+    "100%": {
+      borderColor: "#1976d2",
+      boxShadow: "0 0 3px 3px rgba(0, 0, 0, 0.2)", // Reset shadow
     },
   },
 });
-
-
 
 const OrderListPage: React.FC = () => {
   const router = useRouter();
   const getOrders = useOrders();
   const addOrder = useAddOrder();
   const updateOrderStatus = useUpdateOrder();
-  const [orders, setOrders] = React.useState<Order[]>([])
+  const [orders, setOrders] = React.useState<Order[]>([]);
 
   React.useEffect(() => {
     const fetchOrders = async () => {
       const orders = await getOrders("rest001", "customer123");
-      if (orders)
-        setOrders(orders);
+      if (orders) setOrders(orders);
     };
     fetchOrders();
 
@@ -218,17 +223,17 @@ const OrderListPage: React.FC = () => {
                     label={order.status}
                     sx={{
                       backgroundColor: getStatusChipColor(order.status),
-                      color: 'white',
+                      color: "white",
                     }}
                     variant="outlined"
                   />
                 </Box>
                 <Box
                   sx={{
-                    display: 'flex',
-                    flexDirection: 'row',
-                    alignItems: 'center',
-                    justifyContent: 'space-between',
+                    display: "flex",
+                    flexDirection: "row",
+                    alignItems: "center",
+                    justifyContent: "space-between",
                   }}
                 >
                   <Box>
@@ -284,18 +289,18 @@ const OrderListPage: React.FC = () => {
 
 const getStatusChipColor = (status: string) => {
   switch (status) {
-    case 'Received':
-      return '#05b733';
-    case 'Preparing':
-      return '#5f47ff';
-    case 'Served':
-      return '#df9800';
-    case 'Payment':
-      return '#103ff0';
-    case 'Done':
-      return '#9e9e9e';
+    case "Received":
+      return "#05b733";
+    case "Preparing":
+      return "#5f47ff";
+    case "Served":
+      return "#df9800";
+    case "Payment":
+      return "#103ff0";
+    case "Done":
+      return "#9e9e9e";
     default:
-      return '#9e9e9e';
+      return "#9e9e9e";
   }
 };
 

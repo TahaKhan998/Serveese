@@ -1,23 +1,31 @@
 "use client";
-import * as React from 'react';
-import Box from '@mui/material/Box';
-import Stepper from '@mui/material/Stepper';
-import Step from '@mui/material/Step';
-import StepLabel from '@mui/material/StepLabel';
-import StepContent from '@mui/material/StepContent';
+import * as React from "react";
+import Box from "@mui/material/Box";
+import Stepper from "@mui/material/Stepper";
+import Step from "@mui/material/Step";
+import StepLabel from "@mui/material/StepLabel";
+import StepContent from "@mui/material/StepContent";
 import dynamic from "next/dynamic";
 const Lottie = dynamic(() => import("lottie-react"), { ssr: false });
-import Typography from '@mui/material/Typography';
-import walking_order from '../../../../public/lotties/walking_order.json';
-import preparing from '../../../../public/lotties/preparing.json';
-import receivedorder from '../../../../public/lotties/receivedorder.json';
-import payment from '../../../../public/lotties/payment.json';
-import { usePathname } from 'next/navigation';
-import { Button, IconButton, List, ListItem, ListItemText, Box as MUIBox } from '@mui/material';
-import RatingComponent from '@/components/rating';
-import { Order, OrderItem } from '@/types/common';
-import useOrder from '@/hooks/order/useOrder';
-import useOrderItem from '@/hooks/orderitem/useOrderItem';
+import Paper from "@mui/material/Paper";
+import Typography from "@mui/material/Typography";
+import walking_order from "../../../../public/lotties/walking_order.json";
+import preparing from "../../../../public/lotties/preparing.json";
+import receivedorder from "../../../../public/lotties/receivedorder.json";
+import payment from "../../../../public/lotties/payment.json";
+import { usePathname, useRouter } from "next/navigation";
+import {
+  Button,
+  IconButton,
+  List,
+  ListItem,
+  ListItemText,
+  Box as MUIBox,
+} from "@mui/material";
+import RatingComponent from "@/components/rating";
+import { Order, OrderItem } from "@/types/common";
+import useOrder from "@/hooks/order/useOrder";
+import useOrderItem from "@/hooks/orderitem/useOrderItem";
 
 // Order and Item Interfaces
 
@@ -29,46 +37,111 @@ import useOrderItem from '@/hooks/orderitem/useOrderItem';
 // ];
 
 const steps = [
-  { label: 'Received', description: `Your order has been received and is being processed.` },
-  { label: 'Preparing', description: 'Your order is being prepared by the kitchen.' },
-  { label: 'Served', description: `Your order has been served. Enjoy your meal!` },
-  { label: 'Payment', description: `Please proceed with payment to complete the order.` },
-  { label: 'Done', description: `We hope you enjoyed your meal. Please rate your order! 😊` },
+  {
+    label: "Received",
+    description: `Your order has been received and is being processed.`,
+  },
+  {
+    label: "Preparing",
+    description: "Your order is being prepared by the kitchen.",
+  },
+  {
+    label: "Served",
+    description: `Your order has been served. Enjoy your meal!`,
+  },
+  {
+    label: "Payment",
+    description: `Please proceed with payment to complete the order.`,
+  },
+  {
+    label: "Done",
+    description: `We hope you enjoyed your meal. Please rate your order! 😊`,
+  },
 ];
 
 const getAnimationOptions = (status: number) => {
   switch (status) {
-    case 0: return <Lottie animationData={receivedorder} loop autoplay style={{ width: 350, height: 250 }} />;
-    case 1: return <Lottie animationData={walking_order} loop autoplay style={{ width: 350, height: 250 }} />;
-    case 2: return <Lottie animationData={preparing} loop autoplay style={{ width: 350, height: 250 }} />;
-    case 3: return <Lottie animationData={payment} loop autoplay style={{ width: 350, height: 250 }} />;
-    default: return <Lottie animationData={walking_order} loop autoplay style={{ width: 350, height: 350 }} />;
+    case 0:
+      return (
+        <Lottie
+          animationData={receivedorder}
+          loop
+          autoplay
+          style={{ width: 350, height: 250 }}
+        />
+      );
+    case 1:
+      return (
+        <Lottie
+          animationData={walking_order}
+          loop
+          autoplay
+          style={{ width: 350, height: 250 }}
+        />
+      );
+    case 2:
+      return (
+        <Lottie
+          animationData={preparing}
+          loop
+          autoplay
+          style={{ width: 350, height: 250 }}
+        />
+      );
+    case 3:
+      return (
+        <Lottie
+          animationData={payment}
+          loop
+          autoplay
+          style={{ width: 350, height: 250 }}
+        />
+      );
+    default:
+      return (
+        <Lottie
+          animationData={walking_order}
+          loop
+          autoplay
+          style={{ width: 350, height: 350 }}
+        />
+      );
   }
 };
 
 const getStepIndexForStatus = (status: string): number => {
   switch (status) {
-    case "Received": return 0;
-    case "Preparing": return 1;
-    case "Served": return 2;
-    case "Payment": return 3;
-    case "Done": return 4;
-    default: return 0;
+    case "Received":
+      return 0;
+    case "Preparing":
+      return 1;
+    case "Served":
+      return 2;
+    case "Payment":
+      return 3;
+    case "Done":
+      return 4;
+    default:
+      return 0;
   }
 };
 
 export default function FoodOrderStepper() {
   const pathname = usePathname();
+  const router = useRouter();
   const orderid = decodeURIComponent(pathname.split("/")[2]);
-  const [order, setOrder] = React.useState<Order | null>(null)
-  const [orderDetails, setOrderDetails] = React.useState<OrderItem[]>([])
+  const [order, setOrder] = React.useState<Order | null>(null);
+  const [orderDetails, setOrderDetails] = React.useState<OrderItem[]>([]);
   const [activeStep, setActiveStep] = React.useState(0);
   const [rating, setRating] = React.useState<number>(-1);
 
-  const getOrderByID = useOrder()
-  const getOrderItemByID = useOrderItem()
+  const getOrderByID = useOrder();
+  const getOrderItemByID = useOrderItem();
 
-  const handleRatingChange = (event: React.ChangeEvent<{}>, newValue: number | null) => {
+  const handleRatingChange = (
+    event: React.ChangeEvent<{}>,
+    newValue: number | null
+  ) => {
     setRating(newValue ?? -1);
     //rating push to firebase from here
   };
@@ -76,25 +149,22 @@ export default function FoodOrderStepper() {
   React.useEffect(() => {
     const fetchOrder = async () => {
       const order = await getOrderByID("rest001", orderid);
-      if (order){
+      if (order) {
         setOrder(order);
         setActiveStep(getStepIndexForStatus(order.status));
       }
-      console.log("order:", order)
+      console.log("order:", order);
     };
     fetchOrder();
-  }, [])
+  }, []);
 
   React.useEffect(() => {
-
-    console.log("orderDetails:", orderDetails)
-
-  }, [orderDetails])
-
+    console.log("orderDetails:", orderDetails);
+  }, [orderDetails]);
 
   React.useEffect(() => {
     const fetchOrderItem = async (order: Order | null) => {
-      const tempOrderDetails: OrderItem[] = []
+      const tempOrderDetails: OrderItem[] = [];
       if (order) {
         await Promise.all(
           order.orderItemIds.map(async (id) => {
@@ -103,20 +173,27 @@ export default function FoodOrderStepper() {
               tempOrderDetails.push(orderItem);
             }
           })
-        )
-        console.log(tempOrderDetails)
-        setOrderDetails(tempOrderDetails)
+        );
+        setOrderDetails(tempOrderDetails);
       }
     };
     fetchOrderItem(order);
-
-  }, [order])
-
+  }, [order]);
 
   // const orderDetails = order ? order.orderItemIds.map(id => orderItems.find(item => item.id === id)) : [];
   if(order){
   return (
-    <Box sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', marginTop: 2, marginLeft: 4, marginRight: 4 }}>
+    <Box
+      sx={{
+        display: "flex",
+        flexDirection: "column",
+        alignItems: "center",
+        justifyContent: "center",
+        marginTop: 2,
+        marginLeft: 4,
+        marginRight: 4,
+      }}
+    >
       <Box sx={{ maxWidth: 400, marginBottom: 1 }}>
         <Stepper activeStep={activeStep} orientation="vertical">
           {steps.map((step, index) => (
@@ -124,25 +201,41 @@ export default function FoodOrderStepper() {
               <StepLabel>{step.label}</StepLabel>
               <StepContent>
                 {activeStep >= 4 && order?.isRated ? (
-                  <Typography sx={{ marginTop: 4 }}>Thanks for rating the order! 👋</Typography>
-                ) :
-                  <Typography sx={{ marginTop: 4 }}>{step.description}</Typography>}
+                  <Typography sx={{ marginTop: 4 }}>
+                    Thanks for rating the order! 👋
+                  </Typography>
+                ) : (
+                  <Typography sx={{ marginTop: 4 }}>
+                    {step.description}
+                  </Typography>
+                )}
               </StepContent>
             </Step>
           ))}
         </Stepper>
-
       </Box>
       <Box>
         {activeStep === 3 && (
-          <Box sx={{display: 'flex', justifyContent: 'center', alignItems: 'center', marginTop: 1, marginBottom: 1}}>
-            <Button sx={{background: "linear-gradient(-30deg, #3d0b0b 50%, #2b0808 50%)", padding: '10px 20px', fontSize: '20px', color: '#fff', boxShadow: '0 20px 50px rgba(0, 0, 0, 0.5)'}} className='border-button-animation' title={
-              order?.paymentMethod === 'Card'
-                ? 'Proceed to checkout'
-                : order?.paymentMethod === 'Cash'
-                ? 'Payment Call'
-                : 'Action'
-            }>
+          <Box
+            sx={{
+              display: "flex",
+              justifyContent: "center",
+              alignItems: "center",
+              marginTop: 1,
+              marginBottom: 1,
+            }}
+          >
+            <Button
+              onClick={() => router.push(`/payment?orderid=${orderid}`)}
+              sx={{
+                background: "linear-gradient(-30deg, #3d0b0b 50%, #2b0808 50%)",
+                padding: "10px 20px",
+                fontSize: "20px",
+                color: "#fff",
+                boxShadow: "0 20px 50px rgba(0, 0, 0, 0.5)",
+              }}
+              className="border-button-animation"
+            >
               <span></span>
               <span></span>
               <span></span>
@@ -154,16 +247,19 @@ export default function FoodOrderStepper() {
             </Button>
           </Box>
         )}
-        {activeStep < 4 || order?.isRated ? getAnimationOptions(activeStep) : (
-          <RatingComponent
-            value={rating}
-            onChange={handleRatingChange}
-          />
+        {activeStep < 4 || order?.isRated ? (
+          getAnimationOptions(activeStep)
+        ) : (
+          <RatingComponent value={rating} onChange={handleRatingChange} />
         )}
       </Box>
 
-      <Box sx={{ marginTop: 2, width: '100%' }}>
-        <Typography variant="h4" gutterBottom sx={{ borderBottomWidth: '1px', borderBottomColor: '#ddd' }}>
+      <Box sx={{ marginTop: 2, width: "100%" }}>
+        <Typography
+          variant="h4"
+          gutterBottom
+          sx={{ borderBottomWidth: "1px", borderBottomColor: "#ddd" }}
+        >
           Order Details
         </Typography>
         <List sx={{ marginBottom: 2 }}>

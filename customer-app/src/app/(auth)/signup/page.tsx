@@ -8,7 +8,7 @@ const SignUpPage: React.FC = () => {
   return (
     <>
       {/* Full Name Input and Sign In Button Section */}
-      <Box textAlign="center" mt={20} mb={20}>
+      <Box textAlign="center" mt={4} mb={10}>
         <Typography variant="h5" sx={{ mb: 6, fontSize: "18px", color: "red" }}>
           No account registered to this phone number
         </Typography>
@@ -59,7 +59,7 @@ const SignUpPage: React.FC = () => {
       </Box>
 
       {/* Promotional Message Section */}
-      <Box textAlign="center" mt={6} mb={12}>
+      <Box textAlign="center" mt={6} mb={4}>
         <Typography variant="h6" sx={{ fontWeight: "bold", mb: 2 }}>
           Join Now for a Personalized Dining Experience
         </Typography>
