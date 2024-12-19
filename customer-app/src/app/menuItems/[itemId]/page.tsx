@@ -5,16 +5,16 @@ import { Box, Typography, IconButton, FormControlLabel, Radio, Checkbox, Button,
 import AddIcon from "@mui/icons-material/Add";
 import RemoveIcon from "@mui/icons-material/Remove";
 import { useCart } from "@/contexts/cartContext";
-import useMenuItems from "@/hooks/useMenuItems";
+import useMenuItems from "@/hooks/menuitem/useMenuItems";
 import { Customization, CustomizationOption, CustomizationSelection, OrderItem } from "@/types/common";
-import useOneMenuItemCustomizations from "@/hooks/useOneMenuItemCustomizations";
+import useOneMenuItemCustomizations from "@/hooks/customization/useOneMenuItemCustomizations";
 
 const FoodItemPage = () => {
   // Access the dynamic path parameter using usePathname
   const pathname = usePathname();
   const menuItems = useMenuItems("rest001");
 
-  const id = decodeURIComponent(pathname.split("/")[2]); 
+  const id = decodeURIComponent(pathname.split("/")[2]);
 
   // Dummy data for price, rating, description, and addons
   const menuItem = menuItems.find(item => item.id === id);
@@ -160,7 +160,7 @@ const FoodItemPage = () => {
     return () => {
       window.removeEventListener("scroll", handleScroll);
     };
-  }, [priceBoxTop]); 
+  }, [priceBoxTop]);
 
 
   const handleOptionSelection = (customization: Customization, option: CustomizationOption) => {
@@ -291,8 +291,8 @@ const FoodItemPage = () => {
                 transition: "all 0.3s ease",
               }}>
               <Typography sx={{ fontWeight: "bold", fontSize: "1.4rem", color: "#EEA734" }}>
-                  {`$ ${(totalPrice).toFixed(2)}`}
-                </Typography>
+                {`$ ${(totalPrice).toFixed(2)}`}
+              </Typography>
             </Box>
             {isSticky && (<Box
               id="price-box"
@@ -311,22 +311,22 @@ const FoodItemPage = () => {
                 transition: "all 0.3s ease",
               }}
             >
-                <Typography sx={{ fontWeight: "bold", fontSize: "1.4rem", color: "#EEA734" }}>
-                  {`$ ${(totalPrice).toFixed(2)}`}
-                </Typography>
-                <Typography
-                  sx={{
-                    fontWeight: "bold",
-                    fontSize: "1.4rem",
-                    letterSpacing: 3,
-                    color: caloriesColor,
-                    marginLeft: "20px",
-                    textShadow:
-                      "0.5px 0.5px 0px black, -0.5px -0.5px 0px black, 0.5px -0.5px 0px black, -0.5px 0.5px 0px black",
-                  }}
-                >
-                  {`${totalCalories} kCal`}
-                </Typography>
+              <Typography sx={{ fontWeight: "bold", fontSize: "1.4rem", color: "#EEA734" }}>
+                {`$ ${(totalPrice).toFixed(2)}`}
+              </Typography>
+              <Typography
+                sx={{
+                  fontWeight: "bold",
+                  fontSize: "1.4rem",
+                  letterSpacing: 3,
+                  color: caloriesColor,
+                  marginLeft: "20px",
+                  textShadow:
+                    "0.5px 0.5px 0px black, -0.5px -0.5px 0px black, 0.5px -0.5px 0px black, -0.5px 0.5px 0px black",
+                }}
+              >
+                {`${totalCalories} kCal`}
+              </Typography>
             </Box>
             )}
           </Box>
@@ -357,38 +357,38 @@ const FoodItemPage = () => {
               Best paired with Chianti and Garlic Bread
             </Typography>
             {menuItemCustomizations.length > 0 && (<>
-            <Typography variant="h4" sx={{ marginBottom: 1 }}>Add-ons</Typography>
+              <Typography variant="h4" sx={{ marginBottom: 1 }}>Add-ons</Typography>
 
 
-            {menuItemCustomizations
-              .map((customization) => ({
-                ...customization,
-                // Sort options by price for each customization
-                options: customization.options.sort((a, b) => a.price - b.price),
-              }))
-              // Sort menuItemCustomizations by the lowest price of its options
-              .sort((a, b) => {
-                // Find the minimum price in each customization's options
-                const minPriceA = Math.min(...a.options.map((option) => option.price));
-                const minPriceB = Math.min(...b.options.map((option) => option.price));
-                return minPriceA - minPriceB; // Sort by the lowest price
-              })
-              .map((customization) => (
-                <Box key={customization.id} sx={{ marginBottom: 2 }}>
-                  <Typography
-                    variant="h6"
-                    sx={{
-                      width: "80%",
-                      marginBottom: 1,
-                      borderBottomWidth: 1,
-                      borderBottomColor: "rgba(0,0,0,0.2)",
-                    }}
-                  >
-                    {customization.name}
-                  </Typography>
-                  <Box sx={{ display: "flex", flexDirection: "column", marginLeft: 4 }}>
-                    {customization.isMandatory
-                      ? customization.options.map((option) => (
+              {menuItemCustomizations
+                .map((customization) => ({
+                  ...customization,
+                  // Sort options by price for each customization
+                  options: customization.options.sort((a, b) => a.price - b.price),
+                }))
+                // Sort menuItemCustomizations by the lowest price of its options
+                .sort((a, b) => {
+                  // Find the minimum price in each customization's options
+                  const minPriceA = Math.min(...a.options.map((option) => option.price));
+                  const minPriceB = Math.min(...b.options.map((option) => option.price));
+                  return minPriceA - minPriceB; // Sort by the lowest price
+                })
+                .map((customization) => (
+                  <Box key={customization.id} sx={{ marginBottom: 2 }}>
+                    <Typography
+                      variant="h6"
+                      sx={{
+                        width: "80%",
+                        marginBottom: 1,
+                        borderBottomWidth: 1,
+                        borderBottomColor: "rgba(0,0,0,0.2)",
+                      }}
+                    >
+                      {customization.name}
+                    </Typography>
+                    <Box sx={{ display: "flex", flexDirection: "column", marginLeft: 4 }}>
+                      {customization.isMandatory
+                        ? customization.options.map((option) => (
                           <FormControlLabel
                             key={option.id}
                             control={
@@ -410,7 +410,7 @@ const FoodItemPage = () => {
                             }
                           />
                         ))
-                      : customization.options.map((option) => (
+                        : customization.options.map((option) => (
                           <FormControlLabel
                             key={option.id}
                             control={
@@ -432,9 +432,9 @@ const FoodItemPage = () => {
                             }
                           />
                         ))}
+                    </Box>
                   </Box>
-                </Box>
-              ))}</>)}
+                ))}</>)}
 
           </Box>
           <Box sx={{ padding: 2 }}>

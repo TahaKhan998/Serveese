@@ -8,9 +8,8 @@ import Link from "next/link";
 import "./promotion.css";
 import { categories, categoryItems, menuItems } from "../data";
 import { useRouter } from "next/navigation";
-import useMenuItems from "@/hooks/useMenuItems";
-import useMenuItemCustomizations from "@/hooks/useMenuItemCustomizations";
-import { Order } from "@/types/common";
+import useMenuItems from "@/hooks/menuitem/useMenuItems";
+import useMenuItemCustomizations from "@/hooks/customization/useMenuItemCustomizations";
 
 const promotion: any = {
   "Onion Burger": "https://foodish-api.com/images/burger/burger21.jpg"

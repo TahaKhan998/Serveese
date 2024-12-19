@@ -16,113 +16,18 @@ import payment from '../../../../public/lotties/payment.json';
 import { usePathname } from 'next/navigation';
 import { Button, IconButton, List, ListItem, ListItemText, Box as MUIBox } from '@mui/material';
 import RatingComponent from '@/components/rating';
-import './../../globals.css'
+import { Order, OrderItem } from '@/types/common';
+import useOrder from '@/hooks/order/useOrder';
+import useOrderItem from '@/hooks/orderitem/useOrderItem';
 
 // Order and Item Interfaces
-export interface Order {
-  id: string;
-  customerId: string;
-  sessionId: string;
-  orderItemIds: string[];
-  totalPrice: number;
-  isPaid: boolean;
-  paymentMethod: 'Cash' | 'Card';
-  status: 'Received' | 'Preparing' | 'Served' | 'Payment' | 'Done';
-  orderRating: number;
-  isRated: boolean;
-}
-
-export interface OrderItem {
-  id: string;
-  name: string;
-  imgSrc: string;
-  price: number;
-  calories: number;
-  quantity: number;
-}
 
 // Example static list of order items
-const orderItems: OrderItem[] = [
-  { id: "28", name: 'Margherita Pizza', imgSrc: 'https://images.unsplash.com/photo-1600028068383-ea11a7a101f3?q=80&w=2574&auto=format&fit=crop&ixlib=rb-4.0.3&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D', price: 12.99, calories: 350, quantity: 2 },
-  { id: "35", name: 'Alfredo Pasta', imgSrc: 'https://images.unsplash.com/photo-1662197480393-2a82030b7b83?q=80&w=2576&auto=format&fit=crop&ixlib=rb-4.0.3&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D', price: 12.49, calories: 380, quantity: 1 },
-  { id: "50", name: 'Corona 33CL', imgSrc: 'https://images.unsplash.com/photo-1600213903598-25be92abde40?q=80&w=2574&auto=format&fit=crop&ixlib=rb-4.0.3&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D', price: 4.79, calories: 160, quantity: 3 }
-];
-
-// Orders data (can be fetched from an API)
-const orders: Order[] = [
-  {
-    id: '1',
-    customerId: 'C123',
-    sessionId: 'S001',
-    orderItemIds: ["28"],
-    totalPrice: 45.5,
-    isPaid: true,
-    paymentMethod: 'Card',
-    status: 'Received',
-    orderRating: 4.5,
-    isRated: false,
-  },
-  {
-    id: '2',
-    customerId: 'C123',
-    sessionId: 'S002',
-    orderItemIds: ['35', '50'],
-    totalPrice: 30.0,
-    isPaid: false,
-    paymentMethod: 'Cash',
-    status: 'Preparing',
-    orderRating: 5,
-    isRated: true,
-  },
-  {
-    id: '3',
-    customerId: 'C123',
-    sessionId: 'S003',
-    orderItemIds: ['28', '50'],
-    totalPrice: 38.0,
-    isPaid: false,
-    paymentMethod: 'Cash',
-    status: 'Served',
-    orderRating: 5,
-    isRated: true,
-  },
-  {
-    id: '4',
-    customerId: 'C123',
-    sessionId: 'S004',
-    orderItemIds: ['28', '35', "50"],
-    totalPrice: 60.0,
-    isPaid: true,
-    paymentMethod: 'Card',
-    status: 'Payment',
-    orderRating: 3,
-    isRated: true,
-  },
-  {
-    id: '5',
-    customerId: 'C123',
-    sessionId: 'S005',
-    orderItemIds: ['50'],
-    totalPrice: 19.0,
-    isPaid: true,
-    paymentMethod: 'Card',
-    status: 'Done',
-    orderRating: 4.8,
-    isRated: false,
-  },
-  {
-    id: '6',
-    customerId: 'C123',
-    sessionId: 'S006',
-    orderItemIds: ['28', '50'],
-    totalPrice: 19.0,
-    isPaid: true,
-    paymentMethod: 'Card',
-    status: 'Done',
-    orderRating: 4.8,
-    isRated: true,
-  },
-];
+// const orderItems: OrderItem[] = [
+//   { id: "28", name: 'Margherita Pizza', imgURL: 'https://images.unsplash.com/photo-1600028068383-ea11a7a101f3?q=80&w=2574&auto=format&fit=crop&ixlib=rb-4.0.3&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D', price: 12.99, calories: 350, quantity: 2 },
+//   { id: "35", name: 'Alfredo Pasta', imgURL: 'https://images.unsplash.com/photo-1662197480393-2a82030b7b83?q=80&w=2576&auto=format&fit=crop&ixlib=rb-4.0.3&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D', price: 12.49, calories: 380, quantity: 1 },
+//   { id: "50", name: 'Corona 33CL', imgURL: 'https://images.unsplash.com/photo-1600213903598-25be92abde40?q=80&w=2574&auto=format&fit=crop&ixlib=rb-4.0.3&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D', price: 4.79, calories: 160, quantity: 3 }
+// ];
 
 const steps = [
   { label: 'Received', description: `Your order has been received and is being processed.` },
@@ -156,17 +61,58 @@ const getStepIndexForStatus = (status: string): number => {
 export default function FoodOrderStepper() {
   const pathname = usePathname();
   const orderid = decodeURIComponent(pathname.split("/")[2]);
-  const order = orders.find(item => item.id === orderid);
+  const [order, setOrder] = React.useState<Order | null>(null)
+  const [orderDetails, setOrderDetails] = React.useState<OrderItem[]>([])
   const initialStep = order ? getStepIndexForStatus(order.status) : 0;
   const [activeStep, setActiveStep] = React.useState(initialStep);
   const [rating, setRating] = React.useState<number>(-1);
 
-  const handleRatingChange = (event: React.ChangeEvent<{}>, newValue: number | null ) => {
+  const getOrderByID = useOrder()
+  const getOrderItemByID = useOrderItem()
+
+  const handleRatingChange = (event: React.ChangeEvent<{}>, newValue: number | null) => {
     setRating(newValue ?? -1);
     //rating push to firebase from here
   };
 
-  const orderDetails = order ? order.orderItemIds.map(id => orderItems.find(item => item.id === id)) : [];
+  React.useEffect(() => {
+    const fetchOrder = async () => {
+      const order = await getOrderByID("rest001", orderid);
+      if (order)
+        setOrder(order);
+      console.log("order:", order)
+    };
+    fetchOrder();
+  }, [])
+
+  React.useEffect(() => {
+
+    console.log("orderDetails:", orderDetails)
+
+  }, [orderDetails])
+
+
+  React.useEffect(() => {
+    const fetchOrderItem = async (order: Order | null) => {
+      const tempOrderDetails: OrderItem[] = []
+      if (order) {
+        await Promise.all(
+          order.orderItemIds.map(async (id) => {
+            const orderItem = await getOrderItemByID("rest001", id);
+            if (orderItem) {
+              tempOrderDetails.push(orderItem);
+            }
+          })
+        )
+        setOrderDetails(tempOrderDetails)
+      }
+    };
+    fetchOrderItem(order);
+
+  }, [order])
+
+
+  // const orderDetails = order ? order.orderItemIds.map(id => orderItems.find(item => item.id === id)) : [];
 
   return (
     <Box sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', marginTop: 2, marginLeft: 4, marginRight: 4 }}>
@@ -176,15 +122,15 @@ export default function FoodOrderStepper() {
             <Step key={step.label}>
               <StepLabel>{step.label}</StepLabel>
               <StepContent>
-              {activeStep >= 4 && order?.isRated ? (
-                <Typography sx={{marginTop: 4}}>Thanks for rating the order! 👋</Typography>
-              ):
-              <Typography sx={{marginTop: 4}}>{step.description}</Typography>}
+                {activeStep >= 4 && order?.isRated ? (
+                  <Typography sx={{ marginTop: 4 }}>Thanks for rating the order! 👋</Typography>
+                ) :
+                  <Typography sx={{ marginTop: 4 }}>{step.description}</Typography>}
               </StepContent>
             </Step>
           ))}
         </Stepper>
-        
+
       </Box>
       <Box>
         {activeStep === 3 && (
@@ -206,50 +152,47 @@ export default function FoodOrderStepper() {
         )}
       </Box>
 
-        <Box sx={{ marginTop: 2, width: '100%' }}>
-          <Typography variant="h4" gutterBottom sx={{borderBottomWidth: '1px', borderBottomColor: '#ddd'}}>
-            Order Details
-          </Typography>
-          <List>
-                {orderDetails.map(item => item && (
-                    <ListItem
-                    key={item.id}
-                    sx={{
-                        backgroundColor: "white",
-                        borderRadius: 2,
-                        boxShadow: 1,
-                        marginBottom: 2,
-                        padding: 2,
-                        display: "flex",
-                        alignItems: "center",
-                        position: "relative",
-                    }}
-                    >
-                    {/* Cart Item Image */}
-                    <Box sx={{ marginRight: 2 }}>
-                        <img
-                        src={item.imgSrc}
-                        alt={item.name}
-                        style={{
-                            width: 60,
-                            height: 60,
-                            borderRadius: 5,
-                            objectFit: "cover",
-                        }}
-                        />
-                    </Box>
-        
-                    {/* Cart Item Details */}
-                    <Box sx={{ flex: 1 }}>
-                        <ListItemText
-                        primary={item.name}
-                        secondary={`$${item.price.toFixed(2)} x ${item.quantity}`}
-                        />
-                    </Box>
-                    </ListItem>
-                ))}
-          </List>
-        </Box>
+      <Box sx={{ marginTop: 2, width: '100%' }}>
+        <Typography variant="h4" gutterBottom sx={{ borderBottomWidth: '1px', borderBottomColor: '#ddd' }}>
+          Order Details
+        </Typography>
+        <List>
+          {orderDetails.map(item => item && (
+            <ListItem
+              key={item.id}
+              sx={{
+                backgroundColor: "white",
+                borderRadius: 2,
+                boxShadow: 1,
+                marginBottom: 2,
+                padding: 2,
+                display: "flex",
+                alignItems: "center",
+                position: "relative",
+              }}
+            >
+              <Box sx={{ marginRight: 2 }}>
+                <img
+                  alt={item.name}
+                  style={{
+                    width: 60,
+                    height: 60,
+                    borderRadius: 5,
+                    objectFit: "cover",
+                  }}
+                />
+              </Box>
+
+              <Box sx={{ flex: 1 }}>
+                <ListItemText
+                  primary={item.name}
+                  secondary={`$${item.price.toFixed(2)} x ${item.quantity}`}
+                />
+              </Box>
+            </ListItem>
+          ))}
+        </List>
+      </Box>
     </Box>
   );
 }

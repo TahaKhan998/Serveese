@@ -5,10 +5,14 @@ import { Grid, Typography, Card, CardContent, CardMedia, Box, TextField, Accordi
 import ExpandMoreIcon from '@mui/icons-material/ExpandMore';
 import { categoryItems } from '../data';
 import { useRouter } from 'next/navigation';
+import { Category } from '@/types/common';
+import useCategories from '@/hooks/category/useCategories'
 
 const CategoryPage = () => {
   const [searchQuery, setSearchQuery] = useState('');
   const [expanded, setExpanded] = useState<string | false>(false);
+  const getCategories = useCategories()
+  const [categories, setCategories] = useState<Category[]>([])
 
   const router = useRouter();
 
@@ -20,7 +24,7 @@ const CategoryPage = () => {
     if (!searchQuery) return true;
     const query = searchQuery.toLowerCase();
     return (
-      subcategory.name.toLowerCase().includes(query) || 
+      subcategory.name.toLowerCase().includes(query) ||
       subcategory.items.some((item: any) => item.name.toLowerCase().includes(query))
     );
   };
@@ -66,7 +70,7 @@ const CategoryPage = () => {
                   image={category.imgSrc} // Assuming category image URL is stored in the category object
                   alt={category.category}
                 />
-                
+
                 {/* Dark overlay */}
                 <Box
                   sx={{
