@@ -7,12 +7,17 @@ import { categoryItems } from '../data';
 import { useRouter } from 'next/navigation';
 import { Category } from '@/types/common';
 import useCategories from '@/hooks/category/useCategories'
+import useMenuItems from '@/hooks/menuitem/useMenuItems';
+import useMenuItemCustomizations from '@/hooks/customization/useMenuItemCustomizations';
 
 const CategoryPage = () => {
   const [searchQuery, setSearchQuery] = useState('');
   const [expanded, setExpanded] = useState<string | false>(false);
   const getCategories = useCategories()
   const [categories, setCategories] = useState<Category[]>([])
+  const menuItems = useMenuItems("rest001")
+  const menuItemCustomizations = useMenuItemCustomizations("rest001", menuItems)
+  const menuItemCategories = useMenuItemCustomizations("rest001", menuItems)
 
   const router = useRouter();
 

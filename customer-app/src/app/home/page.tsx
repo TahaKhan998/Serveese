@@ -10,98 +10,15 @@ import { categories, categoryItems, menuItems } from "../data";
 import { useRouter } from "next/navigation";
 import useMenuItems from "@/hooks/menuitem/useMenuItems";
 import useMenuItemCustomizations from "@/hooks/customization/useMenuItemCustomizations";
+import useOrders from "@/hooks/order/useOrders";
+import useAddOrder from "@/hooks/order/useAddOrder";
+import useUpdateOrder from "@/hooks/order/useUpdateOrder";
+import { Order } from "@/types/common";
+import { Timestamp } from "firebase/firestore";
 
 const promotion: any = {
   "Onion Burger": "https://foodish-api.com/images/burger/burger21.jpg"
 };
-
-export interface semiOrder {
-  id: string;
-  customerId: string;
-  sessionId: string;
-  orderItemIds: string[];
-  totalPrice: number;
-  isPaid: boolean;
-  paymentMethod: "Cash" | "Card";
-  status: "Received" | "Preparing" | "Served" | "Payment" | "Done";
-  orderRating: number;
-  isRated: boolean;
-}
-
-const orders: semiOrder[] = [
-  {
-    id: '1',
-    customerId: 'C123',
-    sessionId: 'S001',
-    orderItemIds: ["28"],
-    totalPrice: 45.5,
-    isPaid: true,
-    paymentMethod: 'Card',
-    status: 'Received',
-    orderRating: 4.5,
-    isRated: false,
-  },
-  {
-    id: '2',
-    customerId: 'C123',
-    sessionId: 'S002',
-    orderItemIds: ['35', '50'],
-    totalPrice: 30.0,
-    isPaid: false,
-    paymentMethod: 'Cash',
-    status: 'Preparing',
-    orderRating: 5,
-    isRated: true,
-  },
-  {
-    id: '3',
-    customerId: 'C123',
-    sessionId: 'S003',
-    orderItemIds: ['28', '50'],
-    totalPrice: 38.0,
-    isPaid: false,
-    paymentMethod: 'Cash',
-    status: 'Served',
-    orderRating: 5,
-    isRated: true,
-  },
-  {
-    id: '4',
-    customerId: 'C123',
-    sessionId: 'S004',
-    orderItemIds: ['28', '35', "50"],
-    totalPrice: 60.0,
-    isPaid: true,
-    paymentMethod: 'Card',
-    status: 'Payment',
-    orderRating: 3,
-    isRated: true,
-  },
-  {
-    id: '5',
-    customerId: 'C123',
-    sessionId: 'S005',
-    orderItemIds: ['50'],
-    totalPrice: 19.0,
-    isPaid: true,
-    paymentMethod: 'Card',
-    status: 'Done',
-    orderRating: 4.8,
-    isRated: false,
-  },
-  {
-    id: '6',
-    customerId: 'C123',
-    sessionId: 'S006',
-    orderItemIds: ['28', '50'],
-    totalPrice: 19.0,
-    isPaid: true,
-    paymentMethod: 'Card',
-    status: 'Done',
-    orderRating: 4.8,
-    isRated: true,
-  },
-];
 
 const getStatusChipColor = (status: string) => {
   switch (status) {
@@ -120,11 +37,28 @@ const getStatusChipColor = (status: string) => {
   }
 };
 
+
 const Home = () => {
   const router = useRouter()
   const menuItems = useMenuItems("rest001")
   const menuItemCustomizations = useMenuItemCustomizations("rest001", menuItems)
   const menuItemCategories = useMenuItemCustomizations("rest001", menuItems)
+  const getOrders = useOrders();
+  const [orders, setOrders] = React.useState<Order[]>([])
+
+  React.useEffect(() => {
+    const fetchOrders = async () => {
+      const orders = await getOrders("rest001", "customer123");
+      if (orders)
+        setOrders(orders);
+    };
+    fetchOrders();
+
+  }, [])
+  const formatDate = (time: Date | Timestamp): string => {
+      const date = time instanceof Date ? time : time.toDate(); 
+      return date.toLocaleDateString('en-GB');
+    };
 
   return (
     <Box sx={{ display: "flex", flexDirection: "column" }}>
@@ -132,16 +66,19 @@ const Home = () => {
       {/* Menu Section */}
       <Box sx={{ display: "flex", justifyContent: "space-between", alignItems: "center", height: "7%", marginTop: 2, marginLeft: 2, marginRight: 3, borderBottomWidth: 1, borderBottomColor: '#d0d0d0' }}>
         <Typography sx={{ color: "black" }} variant="h5">
-          IF Sokak (Tepe Prime)
+          Aspava (Beytepe)
         </Typography>
         <IconButton size="large" sx={{ color: "black" }}>
           <MicIcon />
         </IconButton>
       </Box>
       {orders.length > 0 && (() => {
-        const lastPendingOrder = [...orders]
-          .reverse()
-          .find(order => order.status !== "Done");
+        const lastPendingOrder = orders.slice()
+                .sort((a: Order, b: Order) => {
+                  const dateA = a.receivedTime instanceof Date ? a.receivedTime : a.receivedTime.toDate();
+                  const dateB = b.receivedTime instanceof Date ? b.receivedTime : b.receivedTime.toDate();
+                  return dateB.getTime() - dateA.getTime();
+                })[0]
         return lastPendingOrder ? (
           <Button onClick={() => router.push(`/myorders/${lastPendingOrder.id}`)} variant="outlined" sx={{borderWidth: '2px', borderColor: '#0066c4', display: 'flex', color: '#fff', flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', margin: 2, background: "linear-gradient(-30deg, #8ce0ff 40%, #8cc8ff 60%)", padding: 2.5, borderRadius: 2}}>
             <Typography
@@ -150,7 +87,7 @@ const Home = () => {
                 fontSize: 18,
               }}
             >
-              Order #{lastPendingOrder.id} On-going
+              Order #{orders.length} On-going
             </Typography>
             <Chip label={lastPendingOrder.status} sx={{backgroundColor: getStatusChipColor(lastPendingOrder.status), color: 'white'}} variant="outlined" />
             <ChevronRightIcon />
@@ -210,25 +147,26 @@ const Home = () => {
       </div>
       {/* Promotions Section */}
       <Container sx={{ marginTop: 2, marginBottom: 2 }}>
-        <Box className="promotions-box">
-          <Box sx={{ display: "flex", flexDirection: "column" }}>
-            <Typography sx={{ marginBottom: 1 }} variant="h6">
-              Onion Burger Special
+        <Box component='button' onClick={() => router.push('/menuItems/eT6Qb3Ei9sFreeDffCmJ')} className="promotions-box" sx={{width: '100%'}}>
+          <Box sx={{ display: "flex", flexDirection: "column", alignItems: 'center', justifyContent: 'center' }}>
+            <Typography sx={{ fontWeight: "bolder", fontSize: 26, marginBottom: 1 }} variant="h6">
+              Cheese Burger
             </Typography>
-            <Typography sx={{ fontWeight: "bolder", marginBottom: "7px", marginLeft: 2 }} variant="body1">
+            <Typography sx={{ fontWeight: "bolder", marginBottom: "7px", marginLeft: 0 }} variant="body1">
               Free Can of Soda
             </Typography>
-            <Typography sx={{ marginLeft: 2 }} variant="body2">
-              Just for $19.99
+            <Typography sx={{ marginLeft: 0 }} variant="body2">
+              Just for $12.29
             </Typography>
           </Box>
           <img
-            src={promotion["Onion Burger"]}
-            alt="Onion Burger"
+            src="https://images.unsplash.com/photo-1508737027454-e6454ef45afd?q=80&w=2572&auto=format&fit=crop&ixlib=rb-4.0.3&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D"
+            alt="Cheese Burger"
             style={{
               width: "100px",
               height: "100px",
               borderRadius: "8px",
+              objectFit: 'cover'
             }}
           />
         </Box>
@@ -239,7 +177,7 @@ const Home = () => {
       <Container>
         <Box sx={{ display: 'flex', flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
           <Typography variant="h5" sx={{ paddingTop: 1 }}>Popular</Typography>
-          <Button sx={{ paddingTop: 2 }} onClick={() => router.push("/popular")}>
+          <Button sx={{ paddingTop: 2 }} onClick={() => router.push("/categories")}>
             <Typography
               variant="subtitle2"
               sx={{ display: 'flex', alignItems: 'center', cursor: 'pointer' }}

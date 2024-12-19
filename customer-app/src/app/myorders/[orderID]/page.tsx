@@ -7,7 +7,6 @@ import StepLabel from '@mui/material/StepLabel';
 import StepContent from '@mui/material/StepContent';
 import dynamic from "next/dynamic";
 const Lottie = dynamic(() => import("lottie-react"), { ssr: false });
-import Paper from '@mui/material/Paper';
 import Typography from '@mui/material/Typography';
 import walking_order from '../../../../public/lotties/walking_order.json';
 import preparing from '../../../../public/lotties/preparing.json';
@@ -63,8 +62,7 @@ export default function FoodOrderStepper() {
   const orderid = decodeURIComponent(pathname.split("/")[2]);
   const [order, setOrder] = React.useState<Order | null>(null)
   const [orderDetails, setOrderDetails] = React.useState<OrderItem[]>([])
-  const initialStep = order ? getStepIndexForStatus(order.status) : 0;
-  const [activeStep, setActiveStep] = React.useState(initialStep);
+  const [activeStep, setActiveStep] = React.useState(0);
   const [rating, setRating] = React.useState<number>(-1);
 
   const getOrderByID = useOrder()
@@ -78,8 +76,10 @@ export default function FoodOrderStepper() {
   React.useEffect(() => {
     const fetchOrder = async () => {
       const order = await getOrderByID("rest001", orderid);
-      if (order)
+      if (order){
         setOrder(order);
+        setActiveStep(getStepIndexForStatus(order.status));
+      }
       console.log("order:", order)
     };
     fetchOrder();
@@ -104,6 +104,7 @@ export default function FoodOrderStepper() {
             }
           })
         )
+        console.log(tempOrderDetails)
         setOrderDetails(tempOrderDetails)
       }
     };
@@ -113,7 +114,7 @@ export default function FoodOrderStepper() {
 
 
   // const orderDetails = order ? order.orderItemIds.map(id => orderItems.find(item => item.id === id)) : [];
-
+  if(order){
   return (
     <Box sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', marginTop: 2, marginLeft: 4, marginRight: 4 }}>
       <Box sx={{ maxWidth: 400, marginBottom: 1 }}>
@@ -135,12 +136,21 @@ export default function FoodOrderStepper() {
       <Box>
         {activeStep === 3 && (
           <Box sx={{display: 'flex', justifyContent: 'center', alignItems: 'center', marginTop: 1, marginBottom: 1}}>
-            <Button sx={{background: "linear-gradient(-30deg, #3d0b0b 50%, #2b0808 50%)", padding: '10px 20px', fontSize: '20px', color: '#fff', boxShadow: '0 20px 50px rgba(0, 0, 0, 0.5)'}} className='border-button-animation'>
+            <Button sx={{background: "linear-gradient(-30deg, #3d0b0b 50%, #2b0808 50%)", padding: '10px 20px', fontSize: '20px', color: '#fff', boxShadow: '0 20px 50px rgba(0, 0, 0, 0.5)'}} className='border-button-animation' title={
+              order?.paymentMethod === 'Card'
+                ? 'Proceed to checkout'
+                : order?.paymentMethod === 'Cash'
+                ? 'Payment Call'
+                : 'Action'
+            }>
               <span></span>
               <span></span>
               <span></span>
               <span></span>
-              Proceed to checkout
+              {order?.paymentMethod == "Card" && (
+              "Proceed to checkout")}
+              {order?.paymentMethod == "Cash" && (
+              "Payment Call")}
             </Button>
           </Box>
         )}
@@ -156,43 +166,99 @@ export default function FoodOrderStepper() {
         <Typography variant="h4" gutterBottom sx={{ borderBottomWidth: '1px', borderBottomColor: '#ddd' }}>
           Order Details
         </Typography>
-        <List>
-          {orderDetails.map(item => item && (
-            <ListItem
-              key={item.id}
-              sx={{
-                backgroundColor: "white",
-                borderRadius: 2,
-                boxShadow: 1,
-                marginBottom: 2,
-                padding: 2,
-                display: "flex",
-                alignItems: "center",
-                position: "relative",
-              }}
-            >
-              <Box sx={{ marginRight: 2 }}>
-                <img
-                  alt={item.name}
-                  style={{
-                    width: 60,
-                    height: 60,
-                    borderRadius: 5,
-                    objectFit: "cover",
-                  }}
-                />
-              </Box>
+        <List sx={{ marginBottom: 2 }}>
+          {orderDetails.map((item) => {
+            const customizationsList = item.selectedCustomizations
+              .map((customization) =>
+                customization.customizationOptions ? customization.customizationOptions
+                  .map((option) => option.name)
+                  .join(", ") : null
+              )
+              .join(", "); 
 
-              <Box sx={{ flex: 1 }}>
-                <ListItemText
-                  primary={item.name}
-                  secondary={`$${item.price.toFixed(2)} x ${item.quantity}`}
-                />
-              </Box>
-            </ListItem>
-          ))}
+            return (
+              <ListItem
+                key={item.id}
+                sx={{
+                  backgroundColor: "white",
+                  borderBottomWidth: '1px',
+                  borderBottomColor: '#ddd',
+                  marginBottom: 2,
+                  padding: 2,
+                  display: "flex",
+                  alignItems: "center",
+                  position: "relative",
+                }}
+              >
+                {/* Cart Item Details */}
+                <Box sx={{ flex: 1 }}>
+                  <ListItemText
+                    primary={
+                      <Typography
+                        component="span"
+                        sx={{
+                          marginTop: 2,
+                          color: 'black',
+                          fontSize: 20,
+                          fontWeight: 'bolder',
+                        }}
+                      >
+                        {item.name} x {item.quantity}
+                      </Typography>
+                    }
+                    secondary={
+                      <>
+                        <Typography
+                          component="span"
+                          sx={{
+                            marginTop: 2,
+                            color: 'purple',
+                            fontWeight: 'bolder',
+                            display: 'block',
+                          }}
+                        >
+                          ${ (item.price * item.quantity).toFixed(2) }
+                        </Typography>
+
+                        {/* Display customizations */}
+                        {customizationsList && (
+                          <Typography
+                            component="span"
+                            sx={{
+                              marginTop: 0,
+                              color: 'black',
+                              fontWeight: 'normal',
+                              fontSize: 12,
+                              display: 'block',
+                            }}
+                          >
+                            {customizationsList}
+                          </Typography>
+                        )}
+
+                        {/* Display the note if available */}
+                        {item.note && (
+                          <Typography
+                            component="span"
+                            sx={{
+                              marginTop: 1,
+                              color: 'gray',
+                              fontStyle: 'italic',
+                              display: 'block',
+                            }}
+                          >
+                            Note: {item.note}
+                          </Typography>
+                        )}
+                      </>
+                    }
+                  />
+                </Box>
+              </ListItem>
+            );
+          })}
         </List>
       </Box>
     </Box>
-  );
+  );}
 }

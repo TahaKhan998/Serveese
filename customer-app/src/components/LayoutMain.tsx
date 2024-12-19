@@ -104,7 +104,7 @@ export default function LayoutMain({
           </ListItem>
         </Button>
 
-        <Button variant="text" sx={{ width: '100%', color: 'black' }} onClick={handleCurrentOrder}>
+        <Button variant="text" sx={{ width: '100%', color: 'black' }} onClick={() => router.push("/categories")}>
           <ListItem
             key="Order Tracking"
             sx={{
