@@ -57,7 +57,7 @@ export interface CustomizationOption {
 }
 
 
-export interface Categocry {
+export interface Category {
   id: string;
   name: string;
   addedBy: string;
@@ -85,12 +85,13 @@ export interface Order {
   totalPrice: number;
   isPaid: boolean;
   paymentMethod: "Cash" | "Card";
-  status: "Received" | "Preparing" | "Ready" | "Served" | "Done";
+  status: "Received" | "Preparing" | "Ready" | "Served" | "Payment" | "Done";
   receivedTime: Timestamp | Date;
-  preparingTime: Timestamp | Date;
-  readyTime: Timestamp | Date;
-  servedTime: Timestamp | Date;
-  doneTime: Timestamp | Date;
+  preparingTime: Timestamp | Date | null;
+  readyTime: Timestamp | Date | null;
+  servedTime: Timestamp | Date | null;
+  paymentTime: Timestamp | Date | null;
+  doneTime: Timestamp | Date | null;
   orderRating: number;
   isRated: boolean;
 }
