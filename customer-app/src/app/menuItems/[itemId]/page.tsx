@@ -35,7 +35,7 @@ const FoodItemPage = () => {
   useEffect(() => {
     if (menuItem) {
       setTotalPrice(menuItem.price)
-      setTotalCalories(menuItem.price)
+      setTotalCalories(0)
     }
 
     console.log("menu item:", menuItem)
@@ -78,14 +78,16 @@ const FoodItemPage = () => {
   const calculateTotalCalories = () => {
     if (menuItem) {
       // Calculate total price and total calories
-      let totalCustomizationsCalories = 0.0
+      let totalCustomizationsCalories = menuItem.calories;
       selectedCustomizations.map((c) => {
         c.customizationOptions.map((o) => {
           totalCustomizationsCalories += o.extraCalories
         })
       })
-      setTotalCalories(menuItem.price + totalCustomizationsCalories);
-      setCaloriesColor(updateCaloriesColor(menuItem.price + totalCustomizationsCalories));
+      setTotalCalories(totalCustomizationsCalories);
+      setCaloriesColor(updateCaloriesColor(totalCustomizationsCalories));
+      console.log(totalCustomizationsCalories)
+      console.log(caloriesColor)
     }
   };
 

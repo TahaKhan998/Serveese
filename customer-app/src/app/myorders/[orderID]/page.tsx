@@ -181,7 +181,7 @@ export default function FoodOrderStepper() {
   }, [order]);
 
   // const orderDetails = order ? order.orderItemIds.map(id => orderItems.find(item => item.id === id)) : [];
-
+  if(order){
   return (
     <Box
       sx={{
@@ -240,7 +240,10 @@ export default function FoodOrderStepper() {
               <span></span>
               <span></span>
               <span></span>
-              Proceed to checkout
+              {order?.paymentMethod == "Card" && (
+              "Proceed to checkout")}
+              {order?.paymentMethod == "Cash" && (
+              "Payment Call")}
             </Button>
           </Box>
         )}
@@ -259,46 +262,99 @@ export default function FoodOrderStepper() {
         >
           Order Details
         </Typography>
-        <List>
-          {orderDetails.map(
-            (item) =>
-              item && (
-                <ListItem
-                  key={item.id}
-                  sx={{
-                    backgroundColor: "white",
-                    borderRadius: 2,
-                    boxShadow: 1,
-                    marginBottom: 2,
-                    padding: 2,
-                    display: "flex",
-                    alignItems: "center",
-                    position: "relative",
-                  }}
-                >
-                  <Box sx={{ marginRight: 2 }}>
-                    <img
-                      alt={item.name}
-                      style={{
-                        width: 60,
-                        height: 60,
-                        borderRadius: 5,
-                        objectFit: "cover",
-                      }}
-                    />
-                  </Box>
-
-                  <Box sx={{ flex: 1 }}>
-                    <ListItemText
-                      primary={item.name}
-                      secondary={`$${item.price.toFixed(2)} x ${item.quantity}`}
-                    />
-                  </Box>
-                </ListItem>
+        <List sx={{ marginBottom: 2 }}>
+          {orderDetails.map((item) => {
+            const customizationsList = item.selectedCustomizations
+              .map((customization) =>
+                customization.customizationOptions ? customization.customizationOptions
+                  .map((option) => option.name)
+                  .join(", ") : null
               )
-          )}
+              .join(", "); 
+
+            return (
+              <ListItem
+                key={item.id}
+                sx={{
+                  backgroundColor: "white",
+                  borderBottomWidth: '1px',
+                  borderBottomColor: '#ddd',
+                  marginBottom: 2,
+                  padding: 2,
+                  display: "flex",
+                  alignItems: "center",
+                  position: "relative",
+                }}
+              >
+                {/* Cart Item Details */}
+                <Box sx={{ flex: 1 }}>
+                  <ListItemText
+                    primary={
+                      <Typography
+                        component="span"
+                        sx={{
+                          marginTop: 2,
+                          color: 'black',
+                          fontSize: 20,
+                          fontWeight: 'bolder',
+                        }}
+                      >
+                        {item.name} x {item.quantity}
+                      </Typography>
+                    }
+                    secondary={
+                      <>
+                        <Typography
+                          component="span"
+                          sx={{
+                            marginTop: 2,
+                            color: 'purple',
+                            fontWeight: 'bolder',
+                            display: 'block',
+                          }}
+                        >
+                          ${ (item.price * item.quantity).toFixed(2) }
+                        </Typography>
+
+                        {/* Display customizations */}
+                        {customizationsList && (
+                          <Typography
+                            component="span"
+                            sx={{
+                              marginTop: 0,
+                              color: 'black',
+                              fontWeight: 'normal',
+                              fontSize: 12,
+                              display: 'block',
+                            }}
+                          >
+                            {customizationsList}
+                          </Typography>
+                        )}
+
+                        {/* Display the note if available */}
+                        {item.note && (
+                          <Typography
+                            component="span"
+                            sx={{
+                              marginTop: 1,
+                              color: 'gray',
+                              fontStyle: 'italic',
+                              display: 'block',
+                            }}
+                          >
+                            Note: {item.note}
+                          </Typography>
+                        )}
+                      </>
+                    }
+                  />
+                </Box>
+              </ListItem>
+            );
+          })}
         </List>
       </Box>
     </Box>
-  );
+  );}
 }

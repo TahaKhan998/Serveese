@@ -183,7 +183,13 @@ const OrderListPage: React.FC = () => {
       if (orders) setOrders(orders);
     };
     fetchOrders();
-  }, []);
+
+  }, [])
+
+  const formatDate = (time: Date | Timestamp): string => {
+    const date = time instanceof Date ? time : time.toDate(); 
+    return date.toLocaleDateString('en-GB');
+  };
 
   return (
     <Box sx={{ padding: 2 }}>
@@ -191,21 +197,28 @@ const OrderListPage: React.FC = () => {
         Order List
       </Typography>
       <Grid container spacing={2}>
-        {orders.map((order: Order) => (
+      {orders
+        .slice()
+        .sort((a: Order, b: Order) => {
+          const dateA = a.receivedTime instanceof Date ? a.receivedTime : a.receivedTime.toDate();
+          const dateB = b.receivedTime instanceof Date ? b.receivedTime : b.receivedTime.toDate();
+          return dateB.getTime() - dateA.getTime();
+        })     
+        .map((order: Order) => (
           <Grid item xs={12} sm={6} md={4} key={order.id}>
             <Card>
               <CardContent>
                 <Box
                   sx={{
-                    display: "flex",
-                    flexDirection: "row",
-                    alignItems: "center",
-                    justifyContent: "space-between",
+                    display: 'flex',
+                    flexDirection: 'row',
+                    alignItems: 'center',
+                    justifyContent: 'space-between',
                   }}
                 >
                   <Typography variant="h6" gutterBottom>
-                    Order ID: {order.id}
-                  </Typography>
+                      <CalendarMonthIcon /> {formatDate(order.receivedTime)}
+                    </Typography>
                   <Chip
                     label={order.status}
                     sx={{
@@ -227,12 +240,9 @@ const OrderListPage: React.FC = () => {
                     <Typography variant="body1" gutterBottom>
                       Total Price: ${order.totalPrice.toFixed(2)}
                     </Typography>
-                    <Typography variant="body1" gutterBottom>
-                      <CalendarMonthIcon /> 11/12/2024
-                    </Typography>
                   </Box>
                   <Box sx={{ mt: 2 }}>
-                    {order.status !== "Done" ? (
+                    {order.status !== 'Done' ? (
                       <Button
                         onClick={() => router.push(`/myorders/${order.id}`)}
                         variant="contained"
@@ -247,12 +257,23 @@ const OrderListPage: React.FC = () => {
                         Details
                       </Button>
                     ) : (
-                      <PulsingButton
+                      <Button
                         onClick={() => router.push(`/myorders/${order.id}`)}
-                        variant="contained"
+                        sx={{
+                          background:
+                            'linear-gradient(-30deg, #FFD700 50%, #FFC107 50%)',
+                          fontSize: '14px',
+                          color: '#000',
+                          boxShadow: '0 5px 10px rgba(0, 0, 0, 0.3)',
+                        }}
+                        className="border-button-animation"
                       >
-                        Rate Your Order
-                      </PulsingButton>
+                        <span></span>
+                        <span></span>
+                        <span></span>
+                        <span></span>
+                        Rate Order
+                      </Button>
                     )}
                   </Box>
                 </Box>
@@ -260,6 +281,7 @@ const OrderListPage: React.FC = () => {
             </Card>
           </Grid>
         ))}
+
       </Grid>
     </Box>
   );
