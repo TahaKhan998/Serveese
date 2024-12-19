@@ -3,14 +3,17 @@
 import { use, useEffect, useState } from "react";
 import { db } from "@/app/firebase/config";
 import { doc, onSnapshot, updateDoc, arrayUnion, arrayRemove } from "firebase/firestore";
+import { signInAnonymously } from "firebase/auth";
+import { auth } from '@/app/firebase/config';
 import { useAuth } from "@/contexts/AuthContext";
 import { useRouter } from "next/navigation";
-import { CircularProgress, Container, Typography, Button, List, ListItem, Divider, Alert } from "@mui/material";
+import { CircularProgress, Box, Container, Typography, Button, List, ListItem, Divider, Alert } from "@mui/material";
 import { useTableSession } from "@/contexts/TableSessionContext";
+import CenteredCircularProgress from "@/components/CenteredCircularProgress"
 
 interface Customer {
     userId: string;
-    email: string;
+    name: string;
   }
 
 
@@ -33,11 +36,28 @@ const TableSessionPage = ({ params }: { params: Promise<{ tableSessionId: string
   const { user } = useAuth();
   const { setTableSessionId } = useTableSession();
   const [TableSessionData, setTableSessionData] = useState<TableSessionData | null>(null);
-  const [joining, setJoining] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const router = useRouter();
-  
+
+  // Authenticate user anonymously if not signed in
+  useEffect(() => {
+    const loginAnonymously = async () => {
+      try {
+        if (!user) {
+          await signInAnonymously(auth);
+          console.log("User logged in anonymously");
+        } else {
+          console.log("User already logged in:", user.uid);
+        }
+      } catch (error) {
+        console.error("Error logging in anonymously:", error);
+      }
+    };
+
+    loginAnonymously();
+  }, []);
+
 
   useEffect(() => {
     const sessionRef = doc(db, "tableSessions", tableSessionId);
@@ -65,11 +85,11 @@ const TableSessionPage = ({ params }: { params: Promise<{ tableSessionId: string
   const handleJoinTableSession = async () => {
     if (!user || !tableSessionId) return;
 
-    setJoining(true);
+    setLoading(true);
 
     try {
       const sessionRef = doc(db, "tableSessions", tableSessionId);
-      const customerData = { userId: user.uid, email: user.email || "" };
+      const customerData = { userId: user.uid, name: user.displayName || "guest customer" };
       await updateDoc(sessionRef, {
         customers: arrayUnion(customerData),
       });
@@ -77,7 +97,7 @@ const TableSessionPage = ({ params }: { params: Promise<{ tableSessionId: string
       console.error("Error joining table session:", error);
       setError("Error joining table session. Please try again.");
     } finally {
-      setJoining(false);
+      setLoading(false);
     }
   };
 
@@ -88,7 +108,7 @@ const TableSessionPage = ({ params }: { params: Promise<{ tableSessionId: string
 
     try {
       const sessionRef = doc(db, "tableSessions", tableSessionId);
-      const customerData = { userId: user.uid, email: user.email || "" };
+      const customerData = { userId: user.uid, name: user.displayName || "guest customer" };
       await updateDoc(sessionRef, {
         customers: arrayRemove(customerData),
       });
@@ -103,16 +123,8 @@ const TableSessionPage = ({ params }: { params: Promise<{ tableSessionId: string
 
 
   if (error) return <Alert severity="error">{error}</Alert>;
-  if (!TableSessionData) return <Container
-  maxWidth="md"
-  sx={{
-      marginTop: "2rem",
-      display: "flex",
-      flexDirection: "column",
-      alignItems: "center",
-      textAlign: "center",
-  }}
-><CircularProgress /></Container>;
+  if (!TableSessionData || !user) 
+    return <CenteredCircularProgress/>
 
   return (
     <Container
@@ -150,7 +162,7 @@ const TableSessionPage = ({ params }: { params: Promise<{ tableSessionId: string
       <List>
         {TableSessionData.customers && TableSessionData.customers.length > 0 ? (
           TableSessionData.customers.map((customer) => (
-            <ListItem key={customer.userId}>{customer.email} (User ID: {customer.userId})</ListItem>
+            <ListItem key={customer.userId}>{customer.name} (User ID: {customer.userId})</ListItem>
           ))
         ) : (
           <Typography>No customers have joined yet.</Typography>

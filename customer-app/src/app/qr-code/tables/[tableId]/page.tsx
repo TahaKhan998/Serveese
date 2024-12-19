@@ -4,7 +4,7 @@ import { doc, onSnapshot, updateDoc } from "firebase/firestore";
 import { createTableSession } from "@/app/table-sessions/utils";
 import { db } from "@/app/firebase/config";
 import { QRCodeSVG } from 'qrcode.react';
-import { Box, Typography, Button, Paper } from '@mui/material';
+import { Box, Typography, Button, Paper, CircularProgress } from '@mui/material';
 import { useRouter } from "next/navigation";
 
 interface TableData {
@@ -81,7 +81,14 @@ const QRCodePage = ({ params }: { params: Promise<{ tableId: string }> }) => {
   };
 
   if (loading) {
-    return <p>Loading QR Code...</p>;
+    return <Box
+        display="flex"
+        justifyContent="center"
+        alignItems="center"
+        height="100vh"
+        >
+          <CircularProgress />
+        </Box>;
   }
 
   return (
