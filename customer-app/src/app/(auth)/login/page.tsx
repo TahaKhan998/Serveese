@@ -9,7 +9,7 @@ import Link from "next/link";
 const LoginPage: React.FC = () => {
   return (
     <>
-      <Box mt={12}>
+      <Box mt={2}>
         <LoginForm />
 
         {/* Forgot Password Link */}
@@ -34,9 +34,7 @@ const LoginPage: React.FC = () => {
         width="90%"
       >
         <Typography variant="h6" sx={{ fontWeight: "bold", fontSize: "24px" }}>
-          Order <span style={{ color: "#5E2DBF" }}>whenever</span> you want,
-          <br />
-          <span style={{ color: "#5E2DBF" }}>wherever</span> you want
+          Order <span style={{ color: "#5E2DBF" }}>wherever</span> you want
         </Typography>
         <Typography sx={{ marginTop: 4 }}>
           Get exclusive deals, faster checkouts, and enjoy personalized meal
@@ -45,7 +43,7 @@ const LoginPage: React.FC = () => {
       </Box>
 
       {/* Sign Up Button */}
-      <Box textAlign="center" mb={16} mt={4}>
+      <Box textAlign="center" mb={4} mt={4}>
         <Link href="/signup" passHref>
           <Button
             sx={{
