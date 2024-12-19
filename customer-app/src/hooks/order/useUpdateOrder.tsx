@@ -3,7 +3,12 @@ import { db } from "@/app/firebase/config";
 import { Order } from "@/types/common";
 
 const useUpdateOrder = () => {
-  const updateOrderStatus = async (restId: string, orderId: string, status: Exclude<Order["status"], "Received">) => {
+  const updateOrderStatus = async (
+    restId: string,
+    orderId: string,
+    status: Exclude<Order["status"], "Received">,
+    isPaid?: boolean
+  ) => {
     try {
       const statusTimestampField = {
         Preparing: "preparingTime",
@@ -23,8 +28,10 @@ const useUpdateOrder = () => {
         [statusTimestampField]: Timestamp.now(),
       };
 
+      if (typeof isPaid === "boolean") {
+        updatePayload.isPaid = isPaid;
+      }
       await updateDoc(orderRef, updatePayload);
-
     } catch (error) {
       console.error("Error updating order status:", error);
       throw error;
