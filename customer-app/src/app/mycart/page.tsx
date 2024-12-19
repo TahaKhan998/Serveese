@@ -162,9 +162,114 @@ const CartPage: React.FC = () => {
                 )
                 .join(", ");
 
-              return (
-                <ListItem
-                  key={item.id}
+            return (
+              <ListItem
+                key={item.id}
+                sx={{
+                  backgroundColor: "white",
+                  borderBottomWidth: '1px',
+                  borderBottomColor: '#ddd',
+                  marginBottom: 2,
+                  padding: 2,
+                  display: "flex",
+                  alignItems: "center",
+                  position: "relative",
+                }}
+              >
+                {/* Cart Item Details */}
+                <Box sx={{ flex: 1 }}>
+                  <ListItemText
+                    primary={
+                      <Typography
+                        component="span" // Changed to "div" to avoid nested <p> issue
+                        sx={{
+                          marginTop: 2,
+                          color: 'black',
+                          fontSize: 20,
+                          fontWeight: 'bolder',
+                        }}
+                      >
+                        {item.name}
+                      </Typography>
+                    }
+                    secondary={
+                      <>
+                        <Typography
+                          component="span" // Changed to "div" to avoid nested <p> issue
+                          sx={{
+                            marginTop: 2,
+                            color: 'purple',
+                            fontWeight: 'bolder',
+                          }}
+                        >
+                          ${ (item.price * item.quantity).toFixed(2) }
+                        </Typography>
+
+                        {/* Display customizations */}
+                        {customizationsList && (
+                          <Typography
+                            component="span" // Changed to "div" to avoid nested <p> issue
+                            sx={{
+                              marginTop: 0,
+                              color: 'black',
+                              fontWeight: 'normal',
+                              fontSize: 12,
+                            }}
+                          >
+                            {customizationsList}
+                          </Typography>
+                        )}
+
+                        {/* Display the note if available */}
+                        {item.note && (
+                          <Typography
+                            component="span" // Changed to "div" to avoid nested <p> issue
+                            sx={{
+                              marginTop: 1,
+                              color: 'gray',
+                              fontStyle: 'italic',
+                            }}
+                          >
+                            Note: {item.note}
+                          </Typography>
+                        )}
+                      </>
+                    }
+                  />
+                </Box>
+
+
+                {/* Quantity Selector */}
+                <Box sx={{ display: "flex", borderRadius: 15, borderWidth: '1px', borderColor: '#ddd', alignItems: "center", marginTop: 4 }}>
+                  <IconButton
+                    onClick={() => handleQuantityChange(item, -1)}
+                    disabled={item.quantity === 1}
+                  >
+                    <RemoveIcon />
+                  </IconButton>
+                  <Box
+                    sx={{
+                      backgroundColor: '#eee',
+                      borderRadius: '50%', 
+                      display: 'flex',     
+                      justifyContent: 'center', 
+                      alignItems: 'center',
+                      width: 40,      
+                      height: 40,   
+                    }}
+                  >
+                    <Typography variant="subtitle1" sx={{ fontWeight: 'bold' }}>
+                      {item.quantity}
+                    </Typography>
+                  </Box>
+                  <IconButton onClick={() => handleQuantityChange(item, 1)}>
+                    <AddIcon />
+                  </IconButton>
+                </Box>
+
+                {/* Delete Icon (Top-right corner) */}
+                <IconButton
+                  onClick={() => handleDelete(item.id)}
                   sx={{
                     backgroundColor: "white",
                     borderBottomWidth: '1px',

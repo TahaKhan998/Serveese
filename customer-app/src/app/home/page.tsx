@@ -1,6 +1,6 @@
 "use client";
 import React from "react";
-import { Box, Typography, IconButton, Grid, Container, Button } from "@mui/material";
+import { Box, Typography, IconButton, Grid, Container, Button, Chip } from "@mui/material";
 import MicIcon from '@mui/icons-material/Mic';
 import AddShoppingCartIcon from '@mui/icons-material/AddShoppingCart';
 import ChevronRightIcon from '@mui/icons-material/ChevronRight';
@@ -13,6 +13,111 @@ import useMenuItemCustomizations from "@/hooks/customization/useMenuItemCustomiz
 
 const promotion: any = {
   "Onion Burger": "https://foodish-api.com/images/burger/burger21.jpg"
+};
+
+export interface semiOrder {
+  id: string;
+  customerId: string;
+  sessionId: string;
+  orderItemIds: string[];
+  totalPrice: number;
+  isPaid: boolean;
+  paymentMethod: "Cash" | "Card";
+  status: "Received" | "Preparing" | "Served" | "Payment" | "Done";
+  orderRating: number;
+  isRated: boolean;
+}
+
+const orders: semiOrder[] = [
+  {
+    id: '1',
+    customerId: 'C123',
+    sessionId: 'S001',
+    orderItemIds: ["28"],
+    totalPrice: 45.5,
+    isPaid: true,
+    paymentMethod: 'Card',
+    status: 'Received',
+    orderRating: 4.5,
+    isRated: false,
+  },
+  {
+    id: '2',
+    customerId: 'C123',
+    sessionId: 'S002',
+    orderItemIds: ['35', '50'],
+    totalPrice: 30.0,
+    isPaid: false,
+    paymentMethod: 'Cash',
+    status: 'Preparing',
+    orderRating: 5,
+    isRated: true,
+  },
+  {
+    id: '3',
+    customerId: 'C123',
+    sessionId: 'S003',
+    orderItemIds: ['28', '50'],
+    totalPrice: 38.0,
+    isPaid: false,
+    paymentMethod: 'Cash',
+    status: 'Served',
+    orderRating: 5,
+    isRated: true,
+  },
+  {
+    id: '4',
+    customerId: 'C123',
+    sessionId: 'S004',
+    orderItemIds: ['28', '35', "50"],
+    totalPrice: 60.0,
+    isPaid: true,
+    paymentMethod: 'Card',
+    status: 'Payment',
+    orderRating: 3,
+    isRated: true,
+  },
+  {
+    id: '5',
+    customerId: 'C123',
+    sessionId: 'S005',
+    orderItemIds: ['50'],
+    totalPrice: 19.0,
+    isPaid: true,
+    paymentMethod: 'Card',
+    status: 'Done',
+    orderRating: 4.8,
+    isRated: false,
+  },
+  {
+    id: '6',
+    customerId: 'C123',
+    sessionId: 'S006',
+    orderItemIds: ['28', '50'],
+    totalPrice: 19.0,
+    isPaid: true,
+    paymentMethod: 'Card',
+    status: 'Done',
+    orderRating: 4.8,
+    isRated: true,
+  },
+];
+
+const getStatusChipColor = (status: string) => {
+  switch (status) {
+    case 'Received':
+      return '#05b733';
+    case 'Preparing':
+      return '#5f47ff';
+    case 'Served':
+      return '#df9800';
+    case 'Payment':
+      return '#103ff0';
+    case 'Done':
+      return '#9e9e9e';
+    default:
+      return '#9e9e9e';
+  }
 };
 
 const Home = () => {
@@ -33,6 +138,25 @@ const Home = () => {
           <MicIcon />
         </IconButton>
       </Box>
+      {orders.length > 0 && (() => {
+        const lastPendingOrder = [...orders]
+          .reverse()
+          .find(order => order.status !== "Done");
+        return lastPendingOrder ? (
+          <Button onClick={() => router.push(`/myorders/${lastPendingOrder.id}`)} variant="outlined" sx={{borderWidth: '2px', borderColor: '#0066c4', display: 'flex', color: '#fff', flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', margin: 2, background: "linear-gradient(-30deg, #8ce0ff 40%, #8cc8ff 60%)", padding: 2.5, borderRadius: 2}}>
+            <Typography
+              sx={{
+                fontWeight: '',
+                fontSize: 18,
+              }}
+            >
+              Order #{lastPendingOrder.id} On-going
+            </Typography>
+            <Chip label={lastPendingOrder.status} sx={{backgroundColor: getStatusChipColor(lastPendingOrder.status), color: 'white'}} variant="outlined" />
+            <ChevronRightIcon />
+          </Button>
+        ) : null;
+      })()}
 
       {/* Categories Section */}
       <Container>

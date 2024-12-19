@@ -198,24 +198,32 @@ const OrderListPage: React.FC = () => {
                   </Typography>
                   <Chip label={order.status} sx={{ backgroundColor: getStatusChipColor(order.status), color: 'white' }} variant="outlined" />
                 </Box>
-                <Box sx={{ display: 'flex', flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
-                  <Box>
-                    <Typography variant="body1" gutterBottom>
-                      Total Price: ${order.totalPrice.toFixed(2)}
-                    </Typography>
-                    <Typography variant="body1" gutterBottom>
-                      <CalendarMonthIcon /> {
-                        (() => {
-                          const date = order.receivedTime instanceof Timestamp
-                            ? order.receivedTime.toDate()
-                            : order.receivedTime;
-                          const day = String(date.getDate()).padStart(2, '0');
-                          const month = String(date.getMonth() + 1).padStart(2, '0');
-                          // dd/mm/yyyy format
-                          const year = date.getFullYear();
-
-                          return `${day}/${month}/${year}`;
-                        })()
+                <Box sx={{display: 'flex', flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between'}}>
+                    <Box>
+                        <Typography variant="body1" gutterBottom>
+                        Total Price: ${order.totalPrice.toFixed(2)}
+                        </Typography>
+                        <Typography variant="body1" gutterBottom>
+                          <CalendarMonthIcon /> 11/12/2024
+                        </Typography>
+                    </Box>
+                    <Box sx={{ mt: 2 }}>
+                    {order.status != 'Done' ? 
+                      <Button onClick={() => router.push(`/myorders/${order.id}`)} variant="contained">Track Order</Button> 
+                      : 
+                      order.isRated ? 
+                      <Button onClick={() => router.push(`/myorders/${order.id}`)} variant="contained">Details</Button>  
+                      :
+                      <Button 
+                        onClick={() => router.push(`/myorders/${order.id}`)}  
+                        sx={{background: "linear-gradient(-30deg, #FFD700 50%, #FFC107 50%)", fontSize: '14px', color: '#000', boxShadow: '0 5px 10px rgba(0, 0, 0, 0.3)'}} 
+                        className='border-button-animation'>
+                          <span></span>
+                          <span></span>
+                          <span></span>
+                          <span></span>
+                          Rate Order
+                        </Button>
                       }
 
                     </Typography>
