@@ -44,7 +44,7 @@ const CartPage: React.FC = () => {
   const { cart, removeFromCart, updateCartItemQuantity, clearCart } = useCart();
   console.log(cart)
 
-  const [selectedPaymentMethod, setSelectedPaymentMethod] = useState("Cash");
+  const [selectedPaymentMethod, setSelectedPaymentMethod] = useState<string>("Cash");
   const [openDialog, setOpenDialog] = useState(false);
   const [itemToRemove, setItemToRemove] = useState<OrderItem | null>(null);
   const [paymentResult, setPaymentResult] = useState(true);
@@ -56,7 +56,7 @@ const CartPage: React.FC = () => {
   const handleCloseDialog = () => setDialogOpen(false);
 
   // Handle selection of a payment method
-  const handleSelectMethod = (method: string) => {
+  const handleSelectMethod = (method: "Card" | "Cash") => {
     setSelectedPaymentMethod(method);
     setDialogOpen(false); // Close the dialog after selection
   };
@@ -119,19 +119,22 @@ const CartPage: React.FC = () => {
         }
       })
     )
+    let method: "Cash" | "Card" = "Cash"
+    if (selectedPaymentMethod === "Card") {
+      method = "Card"
+    }
     const tempOrder: Partial<Order> = {
-      // need to get some of these from context
+      // need to get customerId & sessionId from context
       customerId: "customer123",
       sessionId: "session123",
       orderItemIds: orderItemIds,
       totalPrice: Number((calculateTotal() + calculateServiceFee()).toFixed(2)),
       isPaid: false,
-      paymentMethod: "Cash",
+      paymentMethod: method,
       status: "Received",
       receivedTime: Timestamp.now(),
       preparingTime: null,
-      readyTime: null,
-      servedTime: null,
+      servingTime: null,
       paymentTime: null,
       doneTime: null,
       orderRating: 0,
@@ -152,147 +155,147 @@ const CartPage: React.FC = () => {
           Aspava (Beytepe)
         </Typography>
         <Box sx={{ paddingLeft: 3, paddingRight: 3, paddingBottom: 2 }}>
-        <List sx={{ marginBottom: 2 }}>
-          {cart.map((item) => {
-            const customizationsList = item.selectedCustomizations
-              .map((customization) =>
-                customization.customizationOptions
-                  .map((option) => option.name)
-                  .join(", ") 
-              )
-              .join(", "); 
+          <List sx={{ marginBottom: 2 }}>
+            {cart.map((item) => {
+              const customizationsList = item.selectedCustomizations
+                .map((customization) =>
+                  customization.customizationOptions
+                    .map((option) => option.name)
+                    .join(", ")
+                )
+                .join(", ");
 
-            return (
-              <ListItem
-                key={item.id}
-                sx={{
-                  backgroundColor: "white",
-                  borderBottomWidth: '1px',
-                  borderBottomColor: '#ddd',
-                  marginBottom: 2,
-                  padding: 2,
-                  display: "flex",
-                  alignItems: "center",
-                  position: "relative",
-                }}
-              >
-                {/* Cart Item Details */}
-                <Box sx={{ flex: 1 }}>
-                  <ListItemText
-                    primary={
-                      <Typography
-                        component="span" // Changed to "div" to avoid nested <p> issue
-                        sx={{
-                          marginTop: 2,
-                          color: 'black',
-                          fontSize: 20,
-                          fontWeight: 'bolder',
-                        }}
-                      >
-                        {item.name}
-                      </Typography>
-                    }
-                    secondary={
-                      <>
+              return (
+                <ListItem
+                  key={item.id}
+                  sx={{
+                    backgroundColor: "white",
+                    borderBottomWidth: '1px',
+                    borderBottomColor: '#ddd',
+                    marginBottom: 2,
+                    padding: 2,
+                    display: "flex",
+                    alignItems: "center",
+                    position: "relative",
+                  }}
+                >
+                  {/* Cart Item Details */}
+                  <Box sx={{ flex: 1 }}>
+                    <ListItemText
+                      primary={
                         <Typography
                           component="span" // Changed to "div" to avoid nested <p> issue
                           sx={{
                             marginTop: 2,
-                            color: 'purple',
+                            color: 'black',
+                            fontSize: 20,
                             fontWeight: 'bolder',
-                            display: 'block',
                           }}
                         >
-                          ${ (item.price * item.quantity).toFixed(2) }
+                          {item.name}
                         </Typography>
-
-                        {/* Display customizations */}
-                        {customizationsList && (
+                      }
+                      secondary={
+                        <>
                           <Typography
                             component="span" // Changed to "div" to avoid nested <p> issue
                             sx={{
-                              marginTop: 0,
-                              color: 'black',
-                              fontWeight: 'normal',
-                              fontSize: 12,
+                              marginTop: 2,
+                              color: 'purple',
+                              fontWeight: 'bolder',
                               display: 'block',
                             }}
                           >
-                            {customizationsList}
+                            ${(item.price * item.quantity).toFixed(2)}
                           </Typography>
-                        )}
 
-                        {/* Display the note if available */}
-                        {item.note && (
-                          <Typography
-                            component="span" // Changed to "div" to avoid nested <p> issue
-                            sx={{
-                              marginTop: 1,
-                              color: 'gray',
-                              fontStyle: 'italic',
-                              display: 'block',
-                            }}
-                          >
-                            Note: {item.note}
-                          </Typography>
-                        )}
-                      </>
-                    }
-                  />
-                </Box>
+                          {/* Display customizations */}
+                          {customizationsList && (
+                            <Typography
+                              component="span" // Changed to "div" to avoid nested <p> issue
+                              sx={{
+                                marginTop: 0,
+                                color: 'black',
+                                fontWeight: 'normal',
+                                fontSize: 12,
+                                display: 'block',
+                              }}
+                            >
+                              {customizationsList}
+                            </Typography>
+                          )}
 
-
-                {/* Quantity Selector */}
-                <Box sx={{ display: "flex", borderRadius: 15, borderWidth: '1px', borderColor: '#ddd', alignItems: "center", marginTop: 4 }}>
-                  <IconButton
-                    onClick={() => handleQuantityChange(item, -1)}
-                    disabled={item.quantity === 1}
-                  >
-                    <RemoveIcon />
-                  </IconButton>
-                  <Box
-                    sx={{
-                      backgroundColor: '#eee',
-                      borderRadius: '50%', 
-                      display: 'flex',     
-                      justifyContent: 'center', 
-                      alignItems: 'center',
-                      width: 40,      
-                      height: 40,   
-                    }}
-                  >
-                    <Typography variant="subtitle1" sx={{ fontWeight: 'bold' }}>
-                      {item.quantity}
-                    </Typography>
+                          {/* Display the note if available */}
+                          {item.note && (
+                            <Typography
+                              component="span" // Changed to "div" to avoid nested <p> issue
+                              sx={{
+                                marginTop: 1,
+                                color: 'gray',
+                                fontStyle: 'italic',
+                                display: 'block',
+                              }}
+                            >
+                              Note: {item.note}
+                            </Typography>
+                          )}
+                        </>
+                      }
+                    />
                   </Box>
-                  <IconButton onClick={() => handleQuantityChange(item, 1)}>
-                    <AddIcon />
-                  </IconButton>
-                </Box>
 
-                {/* Delete Icon (Top-right corner) */}
-                <IconButton
-                  onClick={() => handleDelete(item.id)}
-                  sx={{
-                    position: "absolute",
-                    top: 5,
-                    right: 5,
-                    color: "#462B9C",
-                    padding: 0,
-                  }}
-                >
-                  <ClearIcon
+
+                  {/* Quantity Selector */}
+                  <Box sx={{ display: "flex", borderRadius: 15, borderWidth: '1px', borderColor: '#ddd', alignItems: "center", marginTop: 4 }}>
+                    <IconButton
+                      onClick={() => handleQuantityChange(item, -1)}
+                      disabled={item.quantity === 1}
+                    >
+                      <RemoveIcon />
+                    </IconButton>
+                    <Box
+                      sx={{
+                        backgroundColor: '#eee',
+                        borderRadius: '50%',
+                        display: 'flex',
+                        justifyContent: 'center',
+                        alignItems: 'center',
+                        width: 40,
+                        height: 40,
+                      }}
+                    >
+                      <Typography variant="subtitle1" sx={{ fontWeight: 'bold' }}>
+                        {item.quantity}
+                      </Typography>
+                    </Box>
+                    <IconButton onClick={() => handleQuantityChange(item, 1)}>
+                      <AddIcon />
+                    </IconButton>
+                  </Box>
+
+                  {/* Delete Icon (Top-right corner) */}
+                  <IconButton
+                    onClick={() => handleDelete(item.id)}
                     sx={{
-                      backgroundColor: "rgba(70, 43, 156, 0.1)",
-                      borderRadius: 100,
-                      padding: "4px",
+                      position: "absolute",
+                      top: 5,
+                      right: 5,
+                      color: "#462B9C",
+                      padding: 0,
                     }}
-                  />
-                </IconButton>
-              </ListItem>
-            );
-          })}
-        </List>
+                  >
+                    <ClearIcon
+                      sx={{
+                        backgroundColor: "rgba(70, 43, 156, 0.1)",
+                        borderRadius: 100,
+                        padding: "4px",
+                      }}
+                    />
+                  </IconButton>
+                </ListItem>
+              );
+            })}
+          </List>
 
 
 

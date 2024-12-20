@@ -8,156 +8,82 @@ import {
   Button,
   Grid,
   Chip,
+  IconButton,
+  Dialog,
+  DialogActions,
+  DialogContent,
+  DialogTitle,
 } from "@mui/material";
 import { useRouter } from "next/navigation";
 import { styled } from "@mui/system";
+import ReplayIcon from '@mui/icons-material/Replay';
 import CalendarMonthIcon from "@mui/icons-material/CalendarMonth";
-import { Order } from "@/types/common";
+import { Order, OrderItem } from "@/types/common";
 import useOrders from "@/hooks/order/useOrders";
 import { Timestamp } from "firebase/firestore";
-import useAddOrder from "@/hooks/order/useAddOrder";
-import useUpdateOrder from "@/hooks/order/useUpdateOrder";
-
-// const customOrders: Partial<Order>[] = [
-//   {
-//     customerId: 'customer123',
-//     sessionId: 'S001',
-//     orderItemIds: ["28"],
-//     totalPrice: 45.5,
-//     isPaid: true,
-//     paymentMethod: 'Card',
-//     receivedTime: Timestamp.fromMillis(Timestamp.now().toMillis() - 1 * 60 * 60 * 1000),
-//     preparingTime: null,
-//     readyTime: null,
-//     servedTime: null,
-//     paymentTime: null,
-//     doneTime: null,
-//     status: 'Received',
-//     orderRating: 4.5,
-//     isRated: false,
-//   },
-//   {
-//     customerId: 'customer123',
-//     sessionId: 'S002',
-//     orderItemIds: ['35', '50'],
-//     totalPrice: 30.0,
-//     isPaid: false,
-//     paymentMethod: 'Cash',
-//     receivedTime: Timestamp.fromMillis(Timestamp.now().toMillis() - 1 * 60 * 60 * 1000),
-//     preparingTime: Timestamp.fromMillis(Timestamp.now().toMillis() - 1 * 40 * 60 * 1000),
-//     readyTime: null,
-//     servedTime: null,
-//     paymentTime: null,
-//     doneTime: null,
-//     status: 'Preparing',
-//     orderRating: 5,
-//     isRated: true,
-//   },
-//   {
-//     customerId: 'customer123',
-//     sessionId: 'S003',
-//     orderItemIds: ['28', '50'],
-//     totalPrice: 38.0,
-//     isPaid: false,
-//     paymentMethod: 'Cash',
-//     receivedTime: Timestamp.fromMillis(Timestamp.now().toMillis() - 1 * 60 * 60 * 1000),
-//     preparingTime: Timestamp.fromMillis(Timestamp.now().toMillis() - 1 * 40 * 60 * 1000),
-//     readyTime: Timestamp.fromMillis(Timestamp.now().toMillis() - 1 * 30 * 60 * 1000),
-//     servedTime: null,
-//     paymentTime: null,
-//     doneTime: null,
-//     status: 'Ready',
-//     orderRating: 5,
-//     isRated: true,
-//   },
-//   {
-//     customerId: 'customer123',
-//     sessionId: 'S003',
-//     orderItemIds: ['28', '50'],
-//     totalPrice: 38.0,
-//     isPaid: false,
-//     paymentMethod: 'Cash',
-//     receivedTime: Timestamp.fromMillis(Timestamp.now().toMillis() - 1 * 60 * 60 * 1000),
-//     preparingTime: Timestamp.fromMillis(Timestamp.now().toMillis() - 1 * 40 * 60 * 1000),
-//     readyTime: Timestamp.fromMillis(Timestamp.now().toMillis() - 1 * 30 * 60 * 1000),
-//     servedTime: Timestamp.fromMillis(Timestamp.now().toMillis() - 1 * 20 * 60 * 1000),
-//     paymentTime: null,
-//     doneTime: null,
-//     status: 'Served',
-//     orderRating: 5,
-//     isRated: true,
-//   },
-//   {
-//     customerId: 'customer123',
-//     sessionId: 'S004',
-//     orderItemIds: ['28', '35', "50"],
-//     totalPrice: 60.0,
-//     isPaid: true,
-//     paymentMethod: 'Card',
-//     receivedTime: Timestamp.fromMillis(Timestamp.now().toMillis() - 1 * 60 * 60 * 1000),
-//     preparingTime: Timestamp.fromMillis(Timestamp.now().toMillis() - 1 * 40 * 60 * 1000),
-//     readyTime: Timestamp.fromMillis(Timestamp.now().toMillis() - 1 * 30 * 60 * 1000),
-//     servedTime: Timestamp.fromMillis(Timestamp.now().toMillis() - 1 * 20 * 60 * 1000),
-//     paymentTime: null,
-//     doneTime: null,
-//     status: 'Payment',
-//     orderRating: 3,
-//     isRated: true,
-//   },
-//   {
-//     customerId: 'customer123',
-//     sessionId: 'S005',
-//     orderItemIds: ['50'],
-//     totalPrice: 19.0,
-//     isPaid: true,
-//     paymentMethod: 'Card',
-//     receivedTime: Timestamp.fromMillis(Timestamp.now().toMillis() - 1 * 60 * 60 * 1000),
-//     preparingTime: Timestamp.fromMillis(Timestamp.now().toMillis() - 1 * 40 * 60 * 1000),
-//     readyTime: Timestamp.fromMillis(Timestamp.now().toMillis() - 1 * 30 * 60 * 1000),
-//     servedTime: Timestamp.fromMillis(Timestamp.now().toMillis() - 1 * 20 * 60 * 1000),
-//     paymentTime: Timestamp.fromMillis(Timestamp.now().toMillis() - 1 * 10 * 60 * 1000),
-//     doneTime: Timestamp.now(),
-//     status: 'Done',
-//     orderRating: 4.8,
-//     isRated: false,
-//   },
-//   {
-//     customerId: 'customer123',
-//     sessionId: 'S006',
-//     orderItemIds: ['28', '50'],
-//     totalPrice: 19.0,
-//     isPaid: true,
-//     paymentMethod: 'Card',
-//     receivedTime: Timestamp.fromMillis(Timestamp.now().toMillis() - 2 * 60 * 60 * 1000),
-//     preparingTime: Timestamp.fromMillis(Timestamp.now().toMillis() - 2 * 40 * 60 * 1000),
-//     readyTime: Timestamp.fromMillis(Timestamp.now().toMillis() - 2 * 30 * 60 * 1000),
-//     servedTime: Timestamp.fromMillis(Timestamp.now().toMillis() - 2 * 20 * 60 * 1000),
-//     paymentTime: Timestamp.fromMillis(Timestamp.now().toMillis() - 2 * 10 * 60 * 1000),
-//     doneTime: Timestamp.now(),
-//     status: 'Done',
-//     orderRating: 4.8,
-//     isRated: true,
-//   },
-// ];
+import theme from "@/app/theme";
+import useOrder from "@/hooks/order/useOrder";
+import useOrderItem from "@/hooks/orderitem/useOrderItem";
+import { useCart } from "@/contexts/cartContext";
 
 const OrderListPage: React.FC = () => {
   const router = useRouter();
   const getOrders = useOrders();
-  const addOrder = useAddOrder();
-  const updateOrderStatus = useUpdateOrder();
+  const getOrderById = useOrder()
+  const getOrderItem = useOrderItem()
+  const cart = useCart()
   const [orders, setOrders] = React.useState<Order[]>([]);
+  const [dialogOpen, setDialogOpen] = React.useState(false);
+  const [selectedOrderId, setSelectedOrderId] = React.useState<string | null>(null);
 
   React.useEffect(() => {
     const fetchOrders = async () => {
       const orders = await getOrders("rest001", "customer123");
       if (orders) setOrders(orders);
     };
+    console.log(theme)
     fetchOrders();
 
   }, [])
 
+  const handleDialogOpen = (orderId: string) => {
+    setSelectedOrderId(orderId);
+    setDialogOpen(true);
+  };
+
+  const handleDialogClose = () => {
+    setDialogOpen(false);
+    setSelectedOrderId(null);
+  };
+
+  const handleConfirmRepeatOrder = async () => {
+    if (selectedOrderId) {
+      const order = await getOrderById("rest001", selectedOrderId)
+      if (order) {
+        const orderItems: OrderItem[] = []
+        await Promise.all(
+          order.orderItemIds.map(async (id) => {
+            try {
+              const orderItem = await getOrderItem("rest001", id);
+              if (orderItem)
+                orderItems.push(orderItem);
+              else
+                throw Error(`No item with ID: ${id}`)
+            } catch (error) {
+              console.error(error);
+            }
+          })
+        )
+        cart.setCart(orderItems);
+      }
+    }
+
+    handleDialogClose();
+    router.push("/mycart")
+  };
+
   const formatDate = (time: Date | Timestamp): string => {
-    const date = time instanceof Date ? time : time.toDate(); 
+    const date = time instanceof Date ? time : time.toDate();
     return date.toLocaleDateString('en-GB');
   };
 
@@ -167,87 +93,159 @@ const OrderListPage: React.FC = () => {
         Order List
       </Typography>
       <Grid container spacing={2}>
-      {orders
-        .map((order: Order) => (
-          <Grid item xs={12} sm={6} md={4} key={order.id}>
-            <Card>
-              <CardContent>
-                <Box
-                  sx={{
-                    display: 'flex',
-                    flexDirection: 'row',
-                    alignItems: 'center',
-                    justifyContent: 'space-between',
-                  }}
-                >
-                  <Typography variant="h6" gutterBottom>
+        {orders
+          .map((order: Order) => (
+            <Grid item xs={12} sm={6} md={4} key={order.id}>
+              <Card>
+                <CardContent>
+                  <Box
+                    sx={{
+                      display: 'flex',
+                      flexDirection: 'row',
+                      alignItems: 'center',
+                      justifyContent: 'space-between',
+                    }}
+                  >
+                    <Typography variant="h6" gutterBottom>
                       <CalendarMonthIcon /> {formatDate(order.receivedTime)}
                     </Typography>
-                  <Chip
-                    label={order.status}
-                    sx={{
-                      backgroundColor: getStatusChipColor(order.status),
-                      color: "white",
-                    }}
-                    variant="outlined"
-                  />
-                </Box>
-                <Box
-                  sx={{
-                    display: "flex",
-                    flexDirection: "row",
-                    alignItems: "center",
-                    justifyContent: "space-between",
-                  }}
-                >
-                  <Box>
-                    <Typography variant="body1" gutterBottom>
-                      Total Price: ${order.totalPrice.toFixed(2)}
-                    </Typography>
-                  </Box>
-                  <Box sx={{ mt: 2 }}>
-                    {order.status !== 'Done' ? (
-                      <Button
-                        onClick={() => router.push(`/myorders/${order.id}`)}
-                        variant="contained"
-                      >
-                        Track Order
-                      </Button>
-                    ) : order.isRated ? (
-                      <Button
-                        onClick={() => router.push(`/myorders/${order.id}`)}
-                        variant="contained"
-                      >
-                        Details
-                      </Button>
-                    ) : (
-                      <Button
-                        onClick={() => router.push(`/myorders/${order.id}`)}
+                    <div style={{ display: "flex", flexDirection: "row", gap: "10px" }}>
+                      {order.status === "Done" &&
+                        <>
+                          < IconButton
+                            sx={{
+                              color: "#462B9C",
+                              padding: 0,
+                            }}
+                            onClick={() => handleDialogOpen(order.id)}
+                          >
+                            <ReplayIcon
+                              sx={{
+                                backgroundColor: "rgba(70, 43, 156, 0.1)",
+                                borderRadius: 100,
+                                padding: "4px",
+                              }}
+                            />
+                          </IconButton>
+                          {/* Dialog for  repeat confirmation */}
+                          <Dialog
+                            open={dialogOpen}
+                            onClose={handleDialogClose}
+                            sx={{
+                              "& .MuiDialog-paper": {
+                                boxShadow: "none",
+                              },
+                            }}
+                            slotProps={{
+                              backdrop: {
+                                sx: {
+                                  backgroundColor: "rgba(0, 0, 0, 0.2)",
+                                },
+                              },
+                            }}>
+                            <DialogTitle>Repeat Order</DialogTitle>
+                            <DialogContent>
+                              Are you sure you want to repeat this order?
+                            </DialogContent>
+                            <DialogActions>
+                              <Button onClick={handleDialogClose} color="secondary">
+                                Cancel
+                              </Button>
+                              <Button onClick={handleConfirmRepeatOrder} color="primary">
+                                Yes, Repeat
+                              </Button>
+                            </DialogActions>
+                          </Dialog>
+                        </>
+                      }
+
+                      <Chip
+                        label={order.status}
                         sx={{
-                          background:
-                            'linear-gradient(-30deg, #FFD700 50%, #FFC107 50%)',
-                          fontSize: '14px',
-                          color: '#000',
-                          boxShadow: '0 5px 10px rgba(0, 0, 0, 0.3)',
+                          backgroundColor: getStatusChipColor(order.status),
+                          color: "white",
                         }}
-                        className="border-button-animation"
-                      >
-                        <span></span>
-                        <span></span>
-                        <span></span>
-                        <span></span>
-                        Rate Order
-                      </Button>
-                    )}
+                        variant="outlined"
+                      /></div>
                   </Box>
-                </Box>
-              </CardContent>
-            </Card>
-          </Grid>
-        ))}
+                  <Box
+                    sx={{
+                      display: "flex",
+                      flexDirection: "row",
+                      alignItems: "center",
+                      justifyContent: "space-between",
+                    }}
+                  >
+                    <Box>
+                      <Typography variant="body1" gutterBottom>
+                        Total Price: ${order.totalPrice.toFixed(2)}
+                      </Typography>
+                    </Box>
+                    <Box sx={{ mt: 2 }}>
+                      {order.status !== 'Done' ? (
+                        <Button
+                          onClick={() => router.push(`/myorders/${order.id}`)}
+                          sx={{
+                            width: "150px",
+                            background:
+                              "linear-gradient(-30deg, #A390E4 50%,rgba(164, 144, 228, 0.62) 50%)",
+                            fontSize: '14px',
+                            color: '#000',
+                            boxShadow: '0 5px 10px rgba(0, 0, 0, 0.3)',
+                          }}
+                          variant="contained"
+                        >
+                          Track Order
+                        </Button>
+                      ) : (
+                        <>
+                          {order.isRated &&
+                            <Button
+                              sx={{
+                                width: "150px",
+                                background:
+                                  `linear-gradient(-30deg,${theme.palette.primary.main} 50%, ${theme.palette.primary.light} 50%)`,
+                                fontSize: '14px',
+                                color: '#fff',
+                                boxShadow: '0 5px 10px rgba(0, 0, 0, 0.3)',
+                              }}
+                              onClick={() => router.push(`/myorders/${order.id}`)}
+                              variant="contained"
+                            >
+                              Details
+                            </Button>
+                          }
+                          {!order.isRated &&
+                            <Button
+                              onClick={() => router.push(`/myorders/${order.id}`)}
+                              sx={{
+                                width: "150px",
+                                background:
+                                  `linear-gradient(-30deg,${theme.palette.primary.main} 50%, ${theme.palette.primary.light} 50%)`,
+                                fontSize: '14px',
+                                color: '#fff',
+                                boxShadow: '0 5px 10px rgba(0, 0, 0, 0.3)',
+                              }}
+                              className="border-button-animation"
+                            >
+                              <span></span>
+                              <span></span>
+                              <span></span>
+                              <span></span>
+                              Rate Order
+                            </Button>
+                          }
+
+                        </>)}
+                    </Box>
+                  </Box>
+                </CardContent>
+              </Card>
+            </Grid>
+          ))}
 
       </Grid>
-    </Box>
+    </Box >
   );
 };
 
@@ -257,7 +255,7 @@ const getStatusChipColor = (status: string) => {
       return "#05b733";
     case "Preparing":
       return "#5f47ff";
-    case "Served":
+    case "Serving":
       return "#df9800";
     case "Payment":
       return "#103ff0";
