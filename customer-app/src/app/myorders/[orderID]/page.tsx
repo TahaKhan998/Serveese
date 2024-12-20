@@ -26,6 +26,7 @@ import RatingComponent from "@/components/rating";
 import { Order, OrderItem } from "@/types/common";
 import useOrder from "@/hooks/order/useOrder";
 import useOrderItem from "@/hooks/orderitem/useOrderItem";
+import useRateOrder from "@/hooks/order/useRateOrder";
 
 // Order and Item Interfaces
 
@@ -137,13 +138,13 @@ export default function FoodOrderStepper() {
 
   const getOrderByID = useOrder();
   const getOrderItemByID = useOrderItem();
+  const rateOrder = useRateOrder()
 
   const handleRatingChange = (
     event: React.ChangeEvent<{}>,
     newValue: number | null
   ) => {
     setRating(newValue ?? -1);
-    //rating push to firebase from here
   };
 
   React.useEffect(() => {
@@ -157,6 +158,11 @@ export default function FoodOrderStepper() {
     };
     fetchOrder();
   }, []);
+  React.useEffect(() => {
+    if (rating !== -1 && order) {
+      rateOrder("rest001", order.id, rating)
+    }
+  }, [rating]);
 
   React.useEffect(() => {
     console.log("orderDetails:", orderDetails);
