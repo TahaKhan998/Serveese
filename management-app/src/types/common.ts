@@ -66,4 +66,32 @@ export interface Category {
 }
 
 
+export interface OrderItem {
+  id: string;
+  name: string;
+  price: number;
+  calories: number;
+  selectedCustomizations: CustomizationSelection[];
+  quantity: number;
+  note: string;
+}
+
+
+export interface Order {
+  id: string;
+  customerId: string;
+  sessionId: string;
+  orderItemIds: string[];
+  totalPrice: number;
+  isPaid: boolean;
+  paymentMethod: "Cash" | "Card";
+  status: "Received" | "Preparing" | "Serving" | "Payment" | "Done";
+  receivedTime: Timestamp | Date;
+  preparingTime: Timestamp | Date | null;
+  servingTime: Timestamp | Date | null;
+  paymentTime: Timestamp | Date | null;
+  doneTime: Timestamp | Date | null;
+  orderRating: number;
+  isRated: boolean;
+}
 
