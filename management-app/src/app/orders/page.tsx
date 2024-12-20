@@ -16,10 +16,15 @@ import {
   AccordionSummary,
   AccordionDetails,
   Pagination,
+  FormControl,
+  InputLabel,
+  Select,
+  MenuItem,
 } from "@mui/material";
 import ExpandMoreIcon from '@mui/icons-material/ExpandMore';
 import { useUserAuth } from "@/contexts/UserAuthContext";
 import { ordersData } from "../data";
+import { Employee } from "@/types/common";
 
 const receivedIconPath = "/received.svg";
 const inProgressIconPath = "/inprogress.svg";
@@ -45,7 +50,17 @@ const OrdersPage: React.FC = () => {
   const [pageUnCount, setPageUnCount] = useState<number>(1);
   const [pageCoCount, setPageCoCount] = useState<number>(1);
   const [pageAcCount, setPageAcCount] = useState<number>(1);
-  const { authEmployee } = useUserAuth();
+  const { authEmployee, fetchEmployeeList } = useUserAuth();
+  const [employeeList, setEmployeeList] = useState<Employee[] | null>([])
+  
+  const loadEmployeeList = async () => {
+    try {
+      const employees = await fetchEmployeeList();
+      setEmployeeList(employees);
+    } catch (error) {
+      console.error("Error fetching employee list:", error);
+    }
+  };
 
   // Update page count when orders change
   React.useEffect(() => {
@@ -53,8 +68,11 @@ const OrdersPage: React.FC = () => {
     const ordersAssignedToSelf = orders.filter(order => order.assignee === "Assign Self" && order.status !== "completed");
     const completedOrders = orders.filter(order => order.status === "completed" && order.assignee !== "Assign Self");
     const nonCompletedOrders = orders.filter(order => order.status !== "completed" && order.assignee !== "Assign Self");
-
-
+    
+    if(authEmployee?.employeeRole.isManager) {
+      loadEmployeeList();
+    }
+    
     const newPageCountMy = Math.max(1, Math.floor(ordersAssignedToEmployee.length / itemsPerPage) + (ordersAssignedToEmployee.length % itemsPerPage === 0 ? 0 : 1));
     const newPageCountUn = Math.max(1, Math.floor(ordersAssignedToSelf.length / itemsPerPage) + (ordersAssignedToSelf.length % itemsPerPage === 0 ? 0 : 1));
     const newPageCountCo = Math.max(1, Math.floor(completedOrders.length / itemsPerPage) + (completedOrders.length % itemsPerPage === 0 ? 0 : 1));
@@ -181,8 +199,9 @@ const OrdersPage: React.FC = () => {
 
   return (
     <Box>
-    <Box sx={{ p: 1 }}>
       {/* My Orders Section */}
+      {authEmployee?.employeeRole.isEmployee && (
+      <Box sx={{ p: 1 }}>
       <Accordion 
         expanded={expanded === "panel1"}
         onChange={handleAccordionChange("panel1")}
@@ -355,8 +374,9 @@ const OrdersPage: React.FC = () => {
       </Box>
       </AccordionDetails>
       </Accordion>
-      </Box>
+      </Box>)}
       {/* Unassigned Orders Section */}
+      {authEmployee?.employeeRole.isManager && (
       <Box sx={{ p: 1 }}>
       <Accordion 
         expanded={expanded === "panel2"}
@@ -395,7 +415,7 @@ const OrdersPage: React.FC = () => {
           elevation={3}
           sx={{
             borderRadius: 4,
-            height: "40vh",
+            height: "46vh",
             display: "flex",
             flexDirection: "column",
             p: 3,
@@ -469,19 +489,26 @@ const OrdersPage: React.FC = () => {
                       </TableCell>
                       <TableCell sx={{ textAlign: "center" }}>
                         {order.assignee === "Assign Self" ? (
-                          <Button
-                            variant="contained"
-                            onClick={() =>
-                              handleAssignSelf(order.customer)
-                            }
-                            sx={{
-                              backgroundColor: "#ff9800",
-                              borderRadius: "20px",
-                              fontSize: "1rem",
-                            }}
-                          >
-                            {order.assignee}
-                          </Button>
+                          <FormControl fullWidth>
+                            <InputLabel id={`assign-select-label-${order.orderTime}`}>Assign Employee</InputLabel>
+                            <Select
+                              labelId={`assign-select-label-${order.orderTime}`}
+                              value={order.assignee}
+                              onChange={(e) => console.log("done")}
+                              label="Assign Employee"
+                              sx={{ width: "200px" }}
+                            >
+                              {employeeList && employeeList.length > 0 ? (
+                                employeeList.map((employee: any) => (
+                                  <MenuItem key={employee.employeeID} value={employee.employeeID}>
+                                    {employee.employeeName}
+                                  </MenuItem>
+                                ))
+                              ) : (
+                                <MenuItem disabled>No employees available</MenuItem>
+                              )}
+                            </Select>
+                          </FormControl>
                         ) : (
                           <Button
                             variant="outlined"
@@ -560,8 +587,9 @@ const OrdersPage: React.FC = () => {
       </Box>
       </AccordionDetails>
       </Accordion>
-      </Box>
+      </Box>)}
       {/* Active Orders Section */}
+      {authEmployee?.employeeRole.isManager && (
       <Box sx={{ p: 1 }}>
       <Accordion 
         expanded={expanded === "panel3"}
@@ -765,8 +793,9 @@ const OrdersPage: React.FC = () => {
       </Box>
       </AccordionDetails>
       </Accordion>
-    </Box>
+    </Box>)}
     {/* Past Orders Section */}
+    {authEmployee?.employeeRole.isManager && (
     <Box sx={{ p: 1 }}>
       <Accordion 
         expanded={expanded === "panel4"}
@@ -956,7 +985,7 @@ const OrdersPage: React.FC = () => {
       </Box>
       </AccordionDetails>
       </Accordion>
-    </Box>
+    </Box>)}
     </Box>
   );
 };

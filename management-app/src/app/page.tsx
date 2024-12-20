@@ -112,11 +112,20 @@ const DashboardPage: React.FC = () => {
     <Box sx={{ p: 3 }}>
       {/* Top Cards */}
       <Grid container spacing={3} mb={3}>
-        {[
+        {(authEmployee?.employeeRole.isManager ? [
           {
             title: "Edit Menu",
             onClick: () => console.log("Edit Menu clicked"),
           },
+          {
+            title: "Check Orders",
+            onClick: () => console.log("Check Orders clicked"),
+          },
+          {
+            title: "Analytics",
+            onClick: () => console.log("Check Orders clicked"),
+          },
+        ] : [
           {
             title: "My Tables",
             onClick: () => console.log("My Tables clicked"),
@@ -125,7 +134,11 @@ const DashboardPage: React.FC = () => {
             title: "Check Orders",
             onClick: () => console.log("Check Orders clicked"),
           },
-        ].map((card, index) => (
+          {
+            title: "View Menu",
+            onClick: () => console.log("Check Orders clicked"),
+          },
+        ]).map((card, index) => (
           <Grid item xs={12} sm={4} key={index}>
             <Card
               elevation={2}
@@ -159,6 +172,7 @@ const DashboardPage: React.FC = () => {
 
       <Grid container spacing={3}>
         {/* Active Orders Section */}
+        {authEmployee?.employeeRole.isManager && (
         <Grid item xs={12} md={8}>
           <Typography
             variant="h5"
@@ -340,9 +354,181 @@ const DashboardPage: React.FC = () => {
               />
             </Box>
           </TableContainer>
-        </Grid>
+        </Grid>)}
+
+        {authEmployee?.employeeRole.isEmployee && (
+        <Grid item xs={12} md={12}>
+          <Typography
+            variant="h5"
+            sx={{
+              mb: 2,
+              color: "#663399",
+              fontWeight: "bold",
+              fontSize: "2.3rem",
+            }}
+          >
+            My Orders
+          </Typography>
+          <TableContainer
+            component={Paper}
+            elevation={3}
+            sx={{
+              borderRadius: 4,
+              height: "50vh",
+              display: "flex",
+              flexDirection: "column",
+              p: 3,
+            }}
+          >
+            <Box sx={{ overflowY: "auto", flexGrow: 1 }}>
+              <Table>
+                <TableHead>
+                  <TableRow>
+                    <TableCell
+                      sx={{
+                        fontWeight: "bold",
+                        fontSize: "1.3rem",
+                        textAlign: "center",
+                      }}
+                    >
+                      Customer
+                    </TableCell>
+                    <TableCell
+                      sx={{
+                        fontWeight: "bold",
+                        fontSize: "1.3rem",
+                        textAlign: "center",
+                      }}
+                    >
+                      Table No
+                    </TableCell>
+                    <TableCell
+                      sx={{
+                        fontWeight: "bold",
+                        fontSize: "1.3rem",
+                        textAlign: "center",
+                      }}
+                    >
+                      Order Time
+                    </TableCell>
+                    <TableCell
+                      sx={{
+                        fontWeight: "bold",
+                        fontSize: "1.3rem",
+                        textAlign: "center",
+                      }}
+                    >
+                      Order Status
+                    </TableCell>
+                    <TableCell
+                      sx={{
+                        fontWeight: "bold",
+                        fontSize: "1.3rem",
+                        textAlign: "center",
+                      }}
+                    >
+                      
+                    </TableCell>
+                  </TableRow>
+                </TableHead>
+                <TableBody>
+                  {orders
+                    .slice((page - 1) * rowsPerPage, page * rowsPerPage)
+                    .map((order, index) => (
+                      <TableRow key={index}>
+                        <TableCell
+                          sx={{ fontSize: "1.1rem", textAlign: "center" }}
+                        >
+                          {order.customer}
+                        </TableCell>
+                        <TableCell
+                          sx={{ fontSize: "1.1rem", textAlign: "center" }}
+                        >
+                          {order.tableNo}
+                        </TableCell>
+                        <TableCell
+                          sx={{ fontSize: "1.1rem", textAlign: "center" }}
+                        >
+                          {order.orderTime}
+                        </TableCell>
+                        <TableCell
+                          sx={{ textAlign: "center", verticalAlign: "middle" }}
+                        >
+                          {getStatusIcon(order.status)}
+                        </TableCell>
+                        <TableCell sx={{ textAlign: "center" }}>
+                          <Button
+                            variant="contained"
+                            color="secondary"
+                            sx={{
+                              fontSize: "1rem",
+                              borderRadius: "20px",
+                              color: "#ffffff",
+                            }}
+                          >
+                            Details
+                          </Button>
+                        </TableCell>
+                        <TableCell sx={{ textAlign: "center" }}>
+                          <Button
+                            variant="contained"
+                            color="secondary"
+                            sx={{
+                              fontSize: "1rem",
+                              borderRadius: "20px",
+                              color: "#ffffff",
+                            }}
+                          >
+                            Payment
+                          </Button>
+                        </TableCell>
+                      </TableRow>
+                    ))}
+                </TableBody>
+              </Table>
+            </Box>
+            <Box sx={{ p: 2 }}>
+              <Pagination
+                count={pageCount}
+                page={page}
+                onChange={handlePageChange}
+                sx={{
+                  display: "flex",
+                  justifyContent: "center",
+                  "& .MuiPagination-ul": {
+                    backgroundColor: "#f5f7fa",
+                    borderRadius: "30px",
+                    padding: "10px 20px",
+                    boxShadow: "0px 4px 12px rgba(0, 0, 0, 0.1)",
+                    width: "auto",
+                    minWidth: `${Math.min(300, pageCount * 50)}px`,
+                  },
+                  "& .MuiPaginationItem-root": {
+                    color: "#666666",
+                    fontSize: "1rem",
+                    minWidth: "40px",
+                    height: "40px",
+                  },
+                  "& .MuiPaginationItem-root.Mui-selected": {
+                    backgroundColor: "#8c9eff",
+                    color: "#ffffff",
+                    fontWeight: "bold",
+                  },
+                  "& .MuiPaginationItem-ellipsis": {
+                    color: "#999999",
+                  },
+                  "& .MuiPaginationItem-icon": {
+                    color: "#999999",
+                    fontSize: "1.5rem",
+                  },
+                }}
+              />
+            </Box>
+          </TableContainer>
+        </Grid>)}
 
         {/* Todo List Section */}
+        {authEmployee?.employeeRole.isManager && (
         <Grid item xs={12} md={4}>
           <Typography
             variant="h5"
@@ -392,7 +578,7 @@ const DashboardPage: React.FC = () => {
               ))}
             </CardContent>
           </Card>
-        </Grid>
+        </Grid>)}
       </Grid>
     </Box>
   );

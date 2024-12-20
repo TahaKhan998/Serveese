@@ -492,7 +492,7 @@ export const MainLayout = ({ children }: { children: React.ReactNode }) => {
             ))}
           </List>
           <List>
-            {authEmployee?.employeeRole.isManager ? ['Analytics', 'Settings', 'Logout'] : [ 'Settings', 'Logout'].map((text, index) => (
+            {(authEmployee?.employeeRole.isManager ? ['Analytics', 'Settings', 'Logout'] : [ 'Settings', 'Logout']).map((text, index) => (
               <ListItem key={text} disablePadding sx={{ display: 'block' }}>
                 <ListItemButton
                   sx={[
