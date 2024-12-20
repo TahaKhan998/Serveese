@@ -22,6 +22,7 @@ interface UserAuthContextType {
   logIn: (employeeID: string, password: string) => Promise<any>;
   registerEmployee: (employeeName: string, employeeEmail: string) => Promise<any>;
   logOut: () => Promise<void>;
+  fetchEmployeeList: () => Promise<Employee[] | null>;
 }
 
 interface UserAuthContextProviderProps {
@@ -44,6 +45,28 @@ export function UserAuthContextProvider({ children }: UserAuthContextProviderPro
   const [authEmployee, setAuthEmployee] = useState<Employee | null>(null)
   const [isLoaded, setIsLoaded] = useState<boolean>(false);
 
+  const fetchEmployeeList = async (): Promise<Employee[] | null> => {
+    try {
+      if (!authEmployee || !authEmployee.employeeRole.isManager) {
+        throw new Error("You do not have permission to access this resource.");
+      }
+  
+      const employeeRef = collection(db, 'employee');
+      
+      const empListQuery = query(employeeRef, where('employeeRole.isEmployee', '==', true));
+      
+      const querySnapshot = await getDocs(empListQuery);
+  
+      const employees: Employee[] = querySnapshot.docs.map(doc => doc.data() as Employee);
+  
+      return employees;
+  
+    } catch (error) {
+      console.error(error);
+      throw error;
+    }
+  };
+
 
   const logIn = async (employeeID: string, password: string) => {
     try {
@@ -52,7 +75,6 @@ export function UserAuthContextProvider({ children }: UserAuthContextProviderPro
       const employeeRef = collection(db, 'employee');
       const q = query(employeeRef, where('employeeID', '==', employeeID));
       const querySnapshot = await getDocs(q);
-
       if (querySnapshot.empty) {
         throw new Error("employeecode not found.");
       }
@@ -68,7 +90,7 @@ export function UserAuthContextProvider({ children }: UserAuthContextProviderPro
 
       const userCredential = await signInWithEmailAndPassword(auth, employeeEmail, password);
       setAuthEmployee(employeeData);
-      //localStorage.setItem("authEmployee", JSON.stringify(employeeData));
+      localStorage.setItem("authEmployee", JSON.stringify(employeeData));
 
       return userCredential;
 
@@ -130,7 +152,7 @@ export function UserAuthContextProvider({ children }: UserAuthContextProviderPro
 
   return (
     <userAuthContext.Provider
-      value={{ user, authEmployee, isLoaded, logIn, registerEmployee, logOut }}
+      value={{ user, authEmployee, isLoaded, logIn, registerEmployee, logOut, fetchEmployeeList }}
     >
       {children}
     </userAuthContext.Provider>

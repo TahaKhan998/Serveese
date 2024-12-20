@@ -55,13 +55,19 @@ const icons2 = [
   <LogoutIcon />,
 ];
 
-const status = [
+const statusEmployee = [
   'Available',
   'Occupied',
   'Break',
   'Off',
 ];
 
+const statusManager = [
+  'On Duty',
+  'Busy',
+  'Break',
+  'Off',
+];
 
 type todoType = {
   title: string;
@@ -172,10 +178,11 @@ export const MainLayout = ({ children }: { children: React.ReactNode }) => {
   const [open, setOpen] = React.useState(true);
   const [openDialog, setOpenDialog] = React.useState(false);
   const [personStatus, setPersonStatus] = React.useState<string>('Off');
-  const { logOut } = useUserAuth();
   const router = useRouter();
   const [anchorEl, setAnchorEl] = React.useState<null | HTMLElement>(null);
   const [notifications, setNotifications] = React.useState<todoType[]>(todoListData);
+  const { authEmployee, logOut } = useUserAuth();
+  
 
 
   const routeTitles: { [key: string]: string } = {
@@ -364,7 +371,20 @@ export const MainLayout = ({ children }: { children: React.ReactNode }) => {
                 onChange={handleChange}
                 input={<OutlinedInput label="Status" />}
               >
-                {status.map((stat) => (
+                {authEmployee?.employeeRole.isEmployee && statusEmployee.map((stat) => (
+                  <MenuItem
+                    key={stat}
+                    value={stat}
+                    style={{
+                      fontWeight: personStatus === stat
+                        ? theme.typography.fontWeightMedium
+                        : theme.typography.fontWeightRegular,
+                    }}
+                  >
+                    {stat}
+                  </MenuItem>
+                ))}
+                {authEmployee?.employeeRole.isManager && statusManager.map((stat) => (
                   <MenuItem
                     key={stat}
                     value={stat}
@@ -385,7 +405,7 @@ export const MainLayout = ({ children }: { children: React.ReactNode }) => {
               style={{ width: '80px', height: '80px', borderRadius: '50%', marginRight: '20px' }}
             />
             <Typography variant="h4" component="div">
-              Welcome, Admin
+              Welcome, {authEmployee?.employeeRole.isEmployee ? "Employee" : "Manager"}
             </Typography>
           </div>
         </Toolbar>
@@ -419,7 +439,7 @@ export const MainLayout = ({ children }: { children: React.ReactNode }) => {
         <Divider />
         <Box sx={{ display: 'flex', flexDirection: 'column', height: '80%', justifyContent: 'space-between' }}>
           <List>
-            {['Home', 'Orders', 'Menu', 'Customizations', 'Categories'].map((text, index) => (
+            {['Home', 'Orders', ...(authEmployee?.employeeRole.isManager ? ['Menu', 'Customizations', 'Categories'] : [])].map((text, index) => (
               <ListItem key={text} disablePadding sx={{ display: 'block' }}>
                 <ListItemButton
                   onClick={text !== "Home" ? () => router.push("/" + text.toLowerCase()) : () => router.push("/")}
@@ -472,7 +492,7 @@ export const MainLayout = ({ children }: { children: React.ReactNode }) => {
             ))}
           </List>
           <List>
-            {['Analytics', 'Settings', 'Logout'].map((text, index) => (
+            {(authEmployee?.employeeRole.isManager ? ['Analytics', 'Settings', 'Logout'] : [ 'Settings', 'Logout']).map((text, index) => (
               <ListItem key={text} disablePadding sx={{ display: 'block' }}>
                 <ListItemButton
                   sx={[
