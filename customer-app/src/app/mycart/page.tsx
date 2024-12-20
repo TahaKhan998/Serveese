@@ -44,7 +44,7 @@ const CartPage: React.FC = () => {
   const { cart, removeFromCart, updateCartItemQuantity, clearCart } = useCart();
   console.log(cart)
 
-  const [selectedPaymentMethod, setSelectedPaymentMethod] = useState("Cash");
+  const [selectedPaymentMethod, setSelectedPaymentMethod] = useState<string>("Cash");
   const [openDialog, setOpenDialog] = useState(false);
   const [itemToRemove, setItemToRemove] = useState<OrderItem | null>(null);
   const [paymentResult, setPaymentResult] = useState(true);
@@ -56,7 +56,7 @@ const CartPage: React.FC = () => {
   const handleCloseDialog = () => setDialogOpen(false);
 
   // Handle selection of a payment method
-  const handleSelectMethod = (method: string) => {
+  const handleSelectMethod = (method: "Card" | "Cash") => {
     setSelectedPaymentMethod(method);
     setDialogOpen(false); // Close the dialog after selection
   };
@@ -119,14 +119,18 @@ const CartPage: React.FC = () => {
         }
       })
     )
+    let method: "Cash" | "Card" = "Cash"
+    if (selectedPaymentMethod === "Card") {
+      method = "Card"
+    }
     const tempOrder: Partial<Order> = {
-      // need to get some of these from context
+      // need to get customerId & sessionId from context
       customerId: "customer123",
       sessionId: "session123",
       orderItemIds: orderItemIds,
       totalPrice: Number((calculateTotal() + calculateServiceFee()).toFixed(2)),
       isPaid: false,
-      paymentMethod: "Cash",
+      paymentMethod: method,
       status: "Received",
       receivedTime: Timestamp.now(),
       preparingTime: null,

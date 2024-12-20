@@ -8,31 +8,79 @@ import {
   Button,
   Grid,
   Chip,
+  IconButton,
+  Dialog,
+  DialogActions,
+  DialogContent,
+  DialogTitle,
 } from "@mui/material";
 import { useRouter } from "next/navigation";
 import { styled } from "@mui/system";
+import ReplayIcon from '@mui/icons-material/Replay';
 import CalendarMonthIcon from "@mui/icons-material/CalendarMonth";
-import { Order } from "@/types/common";
+import { Order, OrderItem } from "@/types/common";
 import useOrders from "@/hooks/order/useOrders";
 import { Timestamp } from "firebase/firestore";
-import useAddOrder from "@/hooks/order/useAddOrder";
-import useUpdateOrder from "@/hooks/order/useUpdateOrder";
+import theme from "@/app/theme";
+import useOrder from "@/hooks/order/useOrder";
+import useOrderItem from "@/hooks/orderitem/useOrderItem";
+import { useCart } from "@/contexts/cartContext";
 
 const OrderListPage: React.FC = () => {
   const router = useRouter();
   const getOrders = useOrders();
-  const addOrder = useAddOrder();
-  const updateOrderStatus = useUpdateOrder();
+  const getOrderById = useOrder()
+  const getOrderItem = useOrderItem()
+  const cart = useCart()
   const [orders, setOrders] = React.useState<Order[]>([]);
+  const [dialogOpen, setDialogOpen] = React.useState(false);
+  const [selectedOrderId, setSelectedOrderId] = React.useState<string | null>(null);
 
   React.useEffect(() => {
     const fetchOrders = async () => {
       const orders = await getOrders("rest001", "customer123");
       if (orders) setOrders(orders);
     };
+    console.log(theme)
     fetchOrders();
 
   }, [])
+
+  const handleDialogOpen = (orderId: string) => {
+    setSelectedOrderId(orderId);
+    setDialogOpen(true);
+  };
+
+  const handleDialogClose = () => {
+    setDialogOpen(false);
+    setSelectedOrderId(null);
+  };
+
+  const handleConfirmRepeatOrder = async () => {
+    if (selectedOrderId) {
+      const order = await getOrderById("rest001", selectedOrderId)
+      if (order) {
+        const orderItems: OrderItem[] = []
+        await Promise.all(
+          order.orderItemIds.map(async (id) => {
+            try {
+              const orderItem = await getOrderItem("rest001", id);
+              if (orderItem)
+                orderItems.push(orderItem);
+              else
+                throw Error(`No item with ID: ${id}`)
+            } catch (error) {
+              console.error(error);
+            }
+          })
+        )
+        cart.setCart(orderItems);
+      }
+    }
+
+    handleDialogClose();
+    router.push("/mycart")
+  };
 
   const formatDate = (time: Date | Timestamp): string => {
     const date = time instanceof Date ? time : time.toDate();
@@ -61,14 +109,64 @@ const OrderListPage: React.FC = () => {
                     <Typography variant="h6" gutterBottom>
                       <CalendarMonthIcon /> {formatDate(order.receivedTime)}
                     </Typography>
-                    <Chip
-                      label={order.status}
-                      sx={{
-                        backgroundColor: getStatusChipColor(order.status),
-                        color: "white",
-                      }}
-                      variant="outlined"
-                    />
+                    <div style={{ display: "flex", flexDirection: "row", gap: "10px" }}>
+                      {order.status === "Done" &&
+                        <>
+                          < IconButton
+                            sx={{
+                              color: "#462B9C",
+                              padding: 0,
+                            }}
+                            onClick={() => handleDialogOpen(order.id)}
+                          >
+                            <ReplayIcon
+                              sx={{
+                                backgroundColor: "rgba(70, 43, 156, 0.1)",
+                                borderRadius: 100,
+                                padding: "4px",
+                              }}
+                            />
+                          </IconButton>
+                          {/* Dialog for  repeat confirmation */}
+                          <Dialog
+                            open={dialogOpen}
+                            onClose={handleDialogClose}
+                            sx={{
+                              "& .MuiDialog-paper": {
+                                boxShadow: "none",
+                              },
+                            }}
+                            slotProps={{
+                              backdrop: {
+                                sx: {
+                                  backgroundColor: "rgba(0, 0, 0, 0.2)",
+                                },
+                              },
+                            }}>
+                            <DialogTitle>Repeat Order</DialogTitle>
+                            <DialogContent>
+                              Are you sure you want to repeat this order?
+                            </DialogContent>
+                            <DialogActions>
+                              <Button onClick={handleDialogClose} color="secondary">
+                                Cancel
+                              </Button>
+                              <Button onClick={handleConfirmRepeatOrder} color="primary">
+                                Yes, Repeat
+                              </Button>
+                            </DialogActions>
+                          </Dialog>
+                        </>
+                      }
+
+                      <Chip
+                        label={order.status}
+                        sx={{
+                          backgroundColor: getStatusChipColor(order.status),
+                          color: "white",
+                        }}
+                        variant="outlined"
+                      /></div>
                   </Box>
                   <Box
                     sx={{
@@ -87,36 +185,58 @@ const OrderListPage: React.FC = () => {
                       {order.status !== 'Done' ? (
                         <Button
                           onClick={() => router.push(`/myorders/${order.id}`)}
-                          variant="contained"
-                        >
-                          Track Order
-                        </Button>
-                      ) : order.isRated ? (
-                        <Button
-                          onClick={() => router.push(`/myorders/${order.id}`)}
-                          variant="contained"
-                        >
-                          Details
-                        </Button>
-                      ) : (
-                        <Button
-                          onClick={() => router.push(`/myorders/${order.id}`)}
                           sx={{
+                            width: "150px",
                             background:
-                              'linear-gradient(-30deg, #FFD700 50%, #FFC107 50%)',
+                              "linear-gradient(-30deg, #A390E4 50%,rgba(164, 144, 228, 0.62) 50%)",
                             fontSize: '14px',
                             color: '#000',
                             boxShadow: '0 5px 10px rgba(0, 0, 0, 0.3)',
                           }}
-                          className="border-button-animation"
+                          variant="contained"
                         >
-                          <span></span>
-                          <span></span>
-                          <span></span>
-                          <span></span>
-                          Rate Order
+                          Track Order
                         </Button>
-                      )}
+                      ) : (
+                        <>
+                          {order.isRated &&
+                            <Button
+                              sx={{
+                                width: "150px",
+                                background:
+                                  `linear-gradient(-30deg,${theme.palette.primary.main} 50%, ${theme.palette.primary.light} 50%)`,
+                                fontSize: '14px',
+                                color: '#fff',
+                                boxShadow: '0 5px 10px rgba(0, 0, 0, 0.3)',
+                              }}
+                              onClick={() => router.push(`/myorders/${order.id}`)}
+                              variant="contained"
+                            >
+                              Details
+                            </Button>
+                          }
+                          {!order.isRated &&
+                            <Button
+                              onClick={() => router.push(`/myorders/${order.id}`)}
+                              sx={{
+                                width: "150px",
+                                background:
+                                  `linear-gradient(-30deg,${theme.palette.primary.main} 50%, ${theme.palette.primary.light} 50%)`,
+                                fontSize: '14px',
+                                color: '#fff',
+                                boxShadow: '0 5px 10px rgba(0, 0, 0, 0.3)',
+                              }}
+                              className="border-button-animation"
+                            >
+                              <span></span>
+                              <span></span>
+                              <span></span>
+                              <span></span>
+                              Rate Order
+                            </Button>
+                          }
+
+                        </>)}
                     </Box>
                   </Box>
                 </CardContent>
@@ -125,7 +245,7 @@ const OrderListPage: React.FC = () => {
           ))}
 
       </Grid>
-    </Box>
+    </Box >
   );
 };
 
