@@ -108,16 +108,6 @@ const OrderResult: React.FC = () => {
                     }}
                     variant="h6"
                 >
-                    We are sorry
-                </Typography>
-                <Typography
-                    sx={{
-                        fontFamily: "Saira, sans-serif",
-                        color: "black",
-                        textAlign: "center",
-                    }}
-                    variant="h6"
-                >
                     Sorry we can't process your order at the moment 😢
                 </Typography>
                 <Typography
