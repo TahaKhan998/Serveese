@@ -15,6 +15,10 @@ import useAddOrder from "@/hooks/order/useAddOrder";
 import useUpdateOrder from "@/hooks/order/useUpdateOrder";
 import { Order } from "@/types/common";
 import { Timestamp } from "firebase/firestore";
+import dynamic from "next/dynamic";
+const Lottie = dynamic(() => import("lottie-react"), { ssr: false });
+import loading from "./../../../public/lotties/loading.json"
+import LoadingAnimation from "@/components/loading";
 
 const promotion: any = {
   "Onion Burger": "https://foodish-api.com/images/burger/burger21.jpg"
@@ -55,11 +59,7 @@ const Home = () => {
     fetchOrders();
 
   }, [])
-  const formatDate = (time: Date | Timestamp): string => {
-      const date = time instanceof Date ? time : time.toDate(); 
-      return date.toLocaleDateString('en-GB');
-    };
-
+  if(orders && menuItems  && menuItems[0]){
   return (
     <Box sx={{ display: "flex", flexDirection: "column" }}>
 
@@ -73,12 +73,7 @@ const Home = () => {
         </IconButton>
       </Box>
       {orders.length > 0 && (() => {
-        const lastPendingOrder = orders.slice()
-                .sort((a: Order, b: Order) => {
-                  const dateA = a.receivedTime instanceof Date ? a.receivedTime : a.receivedTime.toDate();
-                  const dateB = b.receivedTime instanceof Date ? b.receivedTime : b.receivedTime.toDate();
-                  return dateB.getTime() - dateA.getTime();
-                })[0]
+        const lastPendingOrder = orders[0].status !== "Done" ? orders[0] : null
         return lastPendingOrder ? (
           <Button onClick={() => router.push(`/myorders/${lastPendingOrder.id}`)} variant="outlined" sx={{borderWidth: '2px', borderColor: '#0066c4', display: 'flex', color: '#fff', flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', margin: 2, background: "linear-gradient(-30deg, #8ce0ff 40%, #8cc8ff 60%)", padding: 2.5, borderRadius: 2}}>
             <Typography
@@ -247,7 +242,10 @@ const Home = () => {
           .filter(Boolean)}
       </div>
     </Box>
-  );
+  )} else {
+    return(
+      <LoadingAnimation />
+  )}
 };
 
 export default Home;

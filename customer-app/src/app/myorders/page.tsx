@@ -140,36 +140,6 @@ import useUpdateOrder from "@/hooks/order/useUpdateOrder";
 //   },
 // ];
 
-const PulsingButton = styled(Button)({
-  position: "relative",
-  borderWidth: "2px",
-  borderColor: "black",
-  borderRadius: "4px",
-  background: "transparent",
-  color: "black",
-  overflow: "hidden",
-  backgroundColor: "gold",
-  transition: "all 0.3s ease",
-
-  // Pulse effect always active
-  animation: "pulse 1.5s infinite", // Animation applied at all times
-
-  "@keyframes pulse": {
-    "0%": {
-      borderColor: "#1976d2",
-      boxShadow: "0 0 3px 3px rgba(0, 0, 0, 0.2)", // Light shadow on initial state
-    },
-    "50%": {
-      borderColor: "#1976d2",
-      boxShadow: "0 0 7px 7px rgba(0, 0, 0, 0.1)", // Expand shadow in pulse
-    },
-    "100%": {
-      borderColor: "#1976d2",
-      boxShadow: "0 0 3px 3px rgba(0, 0, 0, 0.2)", // Reset shadow
-    },
-  },
-});
-
 const OrderListPage: React.FC = () => {
   const router = useRouter();
   const getOrders = useOrders();
@@ -198,12 +168,6 @@ const OrderListPage: React.FC = () => {
       </Typography>
       <Grid container spacing={2}>
       {orders
-        .slice()
-        .sort((a: Order, b: Order) => {
-          const dateA = a.receivedTime instanceof Date ? a.receivedTime : a.receivedTime.toDate();
-          const dateB = b.receivedTime instanceof Date ? b.receivedTime : b.receivedTime.toDate();
-          return dateB.getTime() - dateA.getTime();
-        })     
         .map((order: Order) => (
           <Grid item xs={12} sm={6} md={4} key={order.id}>
             <Card>
