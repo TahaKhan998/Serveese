@@ -85,11 +85,10 @@ export interface Order {
   totalPrice: number;
   isPaid: boolean;
   paymentMethod: "Cash" | "Card";
-  status: "Received" | "Preparing" | "Ready" | "Served" | "Payment" | "Done";
+  status: "Received" | "Preparing" | "Serving" | "Payment" | "Done";
   receivedTime: Timestamp | Date;
   preparingTime: Timestamp | Date | null;
-  readyTime: Timestamp | Date | null;
-  servedTime: Timestamp | Date | null;
+  servingTime: Timestamp | Date | null;
   paymentTime: Timestamp | Date | null;
   doneTime: Timestamp | Date | null;
   orderRating: number;

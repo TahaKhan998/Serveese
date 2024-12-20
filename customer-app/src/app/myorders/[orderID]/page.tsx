@@ -46,7 +46,7 @@ const steps = [
     description: "Your order is being prepared by the kitchen.",
   },
   {
-    label: "Served",
+    label: "Serving",
     description: `Your order has been served. Enjoy your meal!`,
   },
   {
@@ -115,7 +115,7 @@ const getStepIndexForStatus = (status: string): number => {
       return 0;
     case "Preparing":
       return 1;
-    case "Served":
+    case "Serving":
       return 2;
     case "Payment":
       return 3;
@@ -181,180 +181,181 @@ export default function FoodOrderStepper() {
   }, [order]);
 
   // const orderDetails = order ? order.orderItemIds.map(id => orderItems.find(item => item.id === id)) : [];
-  if(order){
-  return (
-    <Box
-      sx={{
-        display: "flex",
-        flexDirection: "column",
-        alignItems: "center",
-        justifyContent: "center",
-        marginTop: 2,
-        marginLeft: 4,
-        marginRight: 4,
-      }}
-    >
-      <Box sx={{ maxWidth: 400, marginBottom: 1 }}>
-        <Stepper activeStep={activeStep} orientation="vertical">
-          {steps.map((step, index) => (
-            <Step key={step.label}>
-              <StepLabel>{step.label}</StepLabel>
-              <StepContent>
-                {activeStep >= 4 && order?.isRated ? (
-                  <Typography sx={{ marginTop: 4 }}>
-                    Thanks for rating the order! 👋
-                  </Typography>
-                ) : (
-                  <Typography sx={{ marginTop: 4 }}>
-                    {step.description}
-                  </Typography>
-                )}
-              </StepContent>
-            </Step>
-          ))}
-        </Stepper>
-      </Box>
-      <Box>
-        {activeStep === 3 && (
-          <Box
-            sx={{
-              display: "flex",
-              justifyContent: "center",
-              alignItems: "center",
-              marginTop: 1,
-              marginBottom: 1,
-            }}
-          >
-            <Button
-              onClick={() => router.push(`/payment?orderid=${orderid}`)}
+  if (order) {
+    return (
+      <Box
+        sx={{
+          display: "flex",
+          flexDirection: "column",
+          alignItems: "center",
+          justifyContent: "center",
+          marginTop: 2,
+          marginLeft: 4,
+          marginRight: 4,
+        }}
+      >
+        <Box sx={{ maxWidth: 400, marginBottom: 1 }}>
+          <Stepper activeStep={activeStep} orientation="vertical">
+            {steps.map((step, index) => (
+              <Step key={step.label}>
+                <StepLabel>{step.label}</StepLabel>
+                <StepContent>
+                  {activeStep >= 4 && order?.isRated ? (
+                    <Typography sx={{ marginTop: 4 }}>
+                      Thanks for rating the order! 👋
+                    </Typography>
+                  ) : (
+                    <Typography sx={{ marginTop: 4 }}>
+                      {step.description}
+                    </Typography>
+                  )}
+                </StepContent>
+              </Step>
+            ))}
+          </Stepper>
+        </Box>
+        <Box>
+          {activeStep === 3 && (
+            <Box
               sx={{
-                background: "linear-gradient(-30deg, #3d0b0b 50%, #2b0808 50%)",
-                padding: "10px 20px",
-                fontSize: "20px",
-                color: "#fff",
-                boxShadow: "0 20px 50px rgba(0, 0, 0, 0.5)",
+                display: "flex",
+                justifyContent: "center",
+                alignItems: "center",
+                marginTop: 1,
+                marginBottom: 1,
               }}
-              className="border-button-animation"
             >
-              <span></span>
-              <span></span>
-              <span></span>
-              <span></span>
-              {order?.paymentMethod == "Card" && (
-              "Proceed to checkout")}
-              {order?.paymentMethod == "Cash" && (
-              "Payment Call")}
-            </Button>
-          </Box>
-        )}
-        {activeStep < 4 || order?.isRated ? (
-          getAnimationOptions(activeStep)
-        ) : (
-          <RatingComponent value={rating} onChange={handleRatingChange} />
-        )}
-      </Box>
-
-      <Box sx={{ marginTop: 2, width: "100%" }}>
-        <Typography
-          variant="h4"
-          gutterBottom
-          sx={{ borderBottomWidth: "1px", borderBottomColor: "#ddd" }}
-        >
-          Order Details
-        </Typography>
-        <List sx={{ marginBottom: 2 }}>
-          {orderDetails.map((item) => {
-            const customizationsList = item.selectedCustomizations
-              .map((customization) =>
-                customization.customizationOptions ? customization.customizationOptions
-                  .map((option) => option.name)
-                  .join(", ") : null
-              )
-              .join(", "); 
-
-            return (
-              <ListItem
-                key={item.id}
+              <Button
+                onClick={() => router.push(`/payment?orderid=${orderid}`)}
                 sx={{
-                  backgroundColor: "white",
-                  borderBottomWidth: '1px',
-                  borderBottomColor: '#ddd',
-                  marginBottom: 2,
-                  padding: 2,
-                  display: "flex",
-                  alignItems: "center",
-                  position: "relative",
+                  background: "linear-gradient(-30deg, #3d0b0b 50%, #2b0808 50%)",
+                  padding: "10px 20px",
+                  fontSize: "20px",
+                  color: "#fff",
+                  boxShadow: "0 20px 50px rgba(0, 0, 0, 0.5)",
                 }}
+                className="border-button-animation"
               >
-                {/* Cart Item Details */}
-                <Box sx={{ flex: 1 }}>
-                  <ListItemText
-                    primary={
-                      <Typography
-                        component="span"
-                        sx={{
-                          marginTop: 2,
-                          color: 'black',
-                          fontSize: 20,
-                          fontWeight: 'bolder',
-                        }}
-                      >
-                        {item.name} x {item.quantity}
-                      </Typography>
-                    }
-                    secondary={
-                      <>
+                <span></span>
+                <span></span>
+                <span></span>
+                <span></span>
+                {order?.paymentMethod == "Card" && (
+                  "Proceed to checkout")}
+                {order?.paymentMethod == "Cash" && (
+                  "Payment Call")}
+              </Button>
+            </Box>
+          )}
+          {activeStep < 4 || order?.isRated ? (
+            getAnimationOptions(activeStep)
+          ) : (
+            <RatingComponent value={rating} onChange={handleRatingChange} />
+          )}
+        </Box>
+
+        <Box sx={{ marginTop: 2, width: "100%" }}>
+          <Typography
+            variant="h4"
+            gutterBottom
+            sx={{ borderBottomWidth: "1px", borderBottomColor: "#ddd" }}
+          >
+            Order Details
+          </Typography>
+          <List sx={{ marginBottom: 2 }}>
+            {orderDetails.map((item) => {
+              const customizationsList = item.selectedCustomizations
+                .map((customization) =>
+                  customization.customizationOptions ? customization.customizationOptions
+                    .map((option) => option.name)
+                    .join(", ") : null
+                )
+                .join(", ");
+
+              return (
+                <ListItem
+                  key={item.id}
+                  sx={{
+                    backgroundColor: "white",
+                    borderBottomWidth: '1px',
+                    borderBottomColor: '#ddd',
+                    marginBottom: 2,
+                    padding: 2,
+                    display: "flex",
+                    alignItems: "center",
+                    position: "relative",
+                  }}
+                >
+                  {/* Cart Item Details */}
+                  <Box sx={{ flex: 1 }}>
+                    <ListItemText
+                      primary={
                         <Typography
                           component="span"
                           sx={{
                             marginTop: 2,
-                            color: 'purple',
+                            color: 'black',
+                            fontSize: 20,
                             fontWeight: 'bolder',
-                            display: 'block',
                           }}
                         >
-                          ${ (item.price * item.quantity).toFixed(2) }
+                          {item.name} x {item.quantity}
                         </Typography>
-
-                        {/* Display customizations */}
-                        {customizationsList && (
+                      }
+                      secondary={
+                        <>
                           <Typography
                             component="span"
                             sx={{
-                              marginTop: 0,
-                              color: 'black',
-                              fontWeight: 'normal',
-                              fontSize: 12,
+                              marginTop: 2,
+                              color: 'purple',
+                              fontWeight: 'bolder',
                               display: 'block',
                             }}
                           >
-                            {customizationsList}
+                            ${(item.price * item.quantity).toFixed(2)}
                           </Typography>
-                        )}
 
-                        {/* Display the note if available */}
-                        {item.note && (
-                          <Typography
-                            component="span"
-                            sx={{
-                              marginTop: 1,
-                              color: 'gray',
-                              fontStyle: 'italic',
-                              display: 'block',
-                            }}
-                          >
-                            Note: {item.note}
-                          </Typography>
-                        )}
-                      </>
-                    }
-                  />
-                </Box>
-              </ListItem>
-            );
-          })}
-        </List>
+                          {/* Display customizations */}
+                          {customizationsList && (
+                            <Typography
+                              component="span"
+                              sx={{
+                                marginTop: 0,
+                                color: 'black',
+                                fontWeight: 'normal',
+                                fontSize: 12,
+                                display: 'block',
+                              }}
+                            >
+                              {customizationsList}
+                            </Typography>
+                          )}
+
+                          {/* Display the note if available */}
+                          {item.note && (
+                            <Typography
+                              component="span"
+                              sx={{
+                                marginTop: 1,
+                                color: 'gray',
+                                fontStyle: 'italic',
+                                display: 'block',
+                              }}
+                            >
+                              Note: {item.note}
+                            </Typography>
+                          )}
+                        </>
+                      }
+                    />
+                  </Box>
+                </ListItem>
+              );
+            })}
+          </List>
+        </Box>
       </Box>
-    </Box>
-  );}
+    );
+  }
 }

@@ -12,8 +12,7 @@ const useUpdateOrder = () => {
     try {
       const statusTimestampField = {
         Preparing: "preparingTime",
-        Ready: "readyTime",
-        Served: "servedTime",
+        Serving: "servingTime",
         Payment: "paymentTime",
         Done: "doneTime",
       }[status];
