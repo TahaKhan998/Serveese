@@ -65,5 +65,57 @@ export interface Category {
   imageURL: string;
 }
 
+export interface Table {
+  id: string;
+  name: string;
+  number: number;
+  capacity: number;
+  expectedWorkload: {
+    start: number;
+    serving: number;
+    payment: number;   
+    complete: number;
+  };
+  restaurantId: string;
+  restaurantName: string;  
+  currentTableSessionId: string | null;
+}
+
+
+export interface BriefCustomerInfo {
+  userId: string;
+  name: string;
+}
+
+export interface TableWorkload {
+  tableId: string;
+  workload: number;
+}
+
+export interface WaiterInfo {
+  employeeId: string;
+  name: string;
+  isActive: boolean;
+  workload: number;
+  assignedTables: TableWorkload[];
+}
+
+export interface BriefWaiterInfo {
+  employeeId: string;
+  name: string;
+}
+
+export interface TableSession {
+  id: string;
+  table: Table;
+  status: 'start' | 'serving' | 'payment' | 'complete';
+  isActive: boolean;
+  assignedTo: BriefWaiterInfo;
+  startedAt: Timestamp;
+  completedAt: Timestamp | null;
+  customers: BriefCustomerInfo[];
+  orders: string[];
+}
+
 
 
