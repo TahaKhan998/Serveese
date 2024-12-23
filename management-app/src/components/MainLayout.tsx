@@ -177,7 +177,7 @@ export const MainLayout = ({ children }: { children: React.ReactNode }) => {
   const theme = useTheme();
   const [open, setOpen] = React.useState(true);
   const [openDialog, setOpenDialog] = React.useState(false);
-  const [personStatus, setPersonStatus] = React.useState<string>('Off');
+  const [personStatus, setPersonStatus] = React.useState<string>(localStorage.getItem('personStatus') || 'Off');
   const router = useRouter();
   const [anchorEl, setAnchorEl] = React.useState<null | HTMLElement>(null);
   const [notifications, setNotifications] = React.useState<todoType[]>(todoListData);
@@ -214,6 +214,7 @@ export const MainLayout = ({ children }: { children: React.ReactNode }) => {
 
 
   const handleLogout = async () => {
+    localStorage.removeItem('personStatus');
     try {
       await logOut();
       router.push("/login");
@@ -231,6 +232,7 @@ export const MainLayout = ({ children }: { children: React.ReactNode }) => {
   };
 
   const handleChange = (event: SelectChangeEvent<string>) => {
+    localStorage.setItem('personStatus', event.target.value);
     setPersonStatus(event.target.value);
   };
 
@@ -296,10 +298,10 @@ export const MainLayout = ({ children }: { children: React.ReactNode }) => {
                 }}
                 PaperProps={{
                   style: {
-                    maxHeight: 400, // Increased height for more visible notifications
+                    maxHeight: 400,
                     width: "320px",
                     borderRadius: "12px",
-                    boxShadow: "0px 4px 12px rgba(0, 0, 0, 0.1)", // Modern shadow
+                    boxShadow: "0px 4px 12px rgba(0, 0, 0, 0.1)",
                     padding: "8px",
                     backgroundColor: "#ffffff",
                   },
@@ -309,7 +311,7 @@ export const MainLayout = ({ children }: { children: React.ReactNode }) => {
                     width: "6px",
                   },
                   "& .MuiPaper-root::-webkit-scrollbar-thumb": {
-                    backgroundColor: "#7e57c2", // Light purple thumb
+                    backgroundColor: "#7e57c2",
                     borderRadius: "12px",
                   },
                   "& .MuiPaper-root::-webkit-scrollbar-track": {
@@ -411,7 +413,7 @@ export const MainLayout = ({ children }: { children: React.ReactNode }) => {
         </Toolbar>
       </AppBar>
       <Drawer variant="permanent" open={open}>
-        <DrawerHeader sx={{ justifyContent: 'center', alignItems: open ? 'center' : 'end', height: '14%' }}>
+        <DrawerHeader sx={{ justifyContent: 'center', alignItems: open ? 'center' : 'end', height: '20%' }}>
           {!open ? (
             <img
               src="../logo_vertical_transparent.png"
@@ -546,8 +548,9 @@ export const MainLayout = ({ children }: { children: React.ReactNode }) => {
           </List>
         </Box>
       </Drawer>
-      <Box component="main" className='mt-16' sx={{ flexGrow: 1, p: 3 }}>
-        <DrawerHeader />
+      <DrawerHeader />
+      <Box component="main" className='mt-20' sx={{ flexGrow: 1, p: 3, }}>
+        
         {children}
       </Box>
     </Box>

@@ -524,6 +524,7 @@ const MenuPage: React.FC = () => {
                 <TableCell sx={{ fontWeight: "bold", fontSize: "1.3rem", textAlign: "center" }}>Item Name</TableCell>
                 <TableCell sx={{ fontWeight: "bold", fontSize: "1.3rem", textAlign: "center" }}>Item Category</TableCell>
                 <TableCell sx={{ fontWeight: "bold", fontSize: "1.3rem", textAlign: "center" }}>Item Price</TableCell>
+                <TableCell sx={{ fontWeight: "bold", fontSize: "1.3rem", textAlign: "center" }}>Created By</TableCell>
                 <TableCell sx={{ fontWeight: "bold", fontSize: "1.3rem", textAlign: "center" }}>Item Availability</TableCell>
               </TableRow>
             </TableHead>
@@ -541,6 +542,12 @@ const MenuPage: React.FC = () => {
                     <TableCell sx={{ fontSize: "1.1rem", textAlign: "center" }}>{item.name}</TableCell>
                     <TableCell sx={{ fontSize: "1.1rem", textAlign: "center" }}>{paginatedCategories[index]?.name}</TableCell>
                     <TableCell sx={{ fontSize: "1.1rem", textAlign: "center" }}>${item.price}</TableCell>
+                    <TableCell sx={{ fontSize: "1.1rem", textAlign: "center" }}><Button
+                                                                        variant="outlined"
+                                                                        sx={{ borderRadius: "20px", fontSize: { xs: "0.8rem", sm: "1.0rem", md: "1.1rem" } }}
+                                                                      >
+                                                                        {item.addedBy}
+                                                                      </Button></TableCell> 
                     <TableCell sx={{ fontSize: "1.1rem", textAlign: "center" }}>{item.isAvailable ? <CheckCircleIcon fontSize="large" sx={{ color: 'green' }} /> : <CancelIcon fontSize="large" sx={{ color: 'red' }} />}</TableCell>
                     <TableCell sx={{ fontSize: "1.1rem", textAlign: "center" }}>
                       <Button

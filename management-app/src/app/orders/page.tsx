@@ -242,7 +242,17 @@ const OrdersPage: React.FC = () => {
     <Box>
       {/* My Orders Section */}
       {authEmployee?.employeeRole.isEmployee && (
-        <Box sx={{ p: 1 }}>
+        <Box sx={{ p: 1, "& .MuiBox-root::-webkit-scrollbar": {
+                  width: "6px",
+                },
+                "& .MuiBox-root::-webkit-scrollbar-thumb": {
+                  backgroundColor: "#7e57c2",
+                  borderRadius: "12px",
+                },
+                "& .MuiBox-root::-webkit-scrollbar-track": {
+                  backgroundColor: "#f0f0f0",
+                  borderRadius: "12px",
+                }, }}>
           <Accordion
             expanded={expanded === "panel1"}
             onChange={handleAccordionChange("panel1")}
@@ -421,7 +431,17 @@ const OrdersPage: React.FC = () => {
         </Box>)}
       {/* Unassigned Orders Section */}
       {authEmployee?.employeeRole.isManager && (
-        <Box sx={{ p: 1 }}>
+        <Box sx={{ p: 1, "& .MuiBox-root::-webkit-scrollbar": {
+                  width: "6px",
+                },
+                "& .MuiBox-root::-webkit-scrollbar-thumb": {
+                  backgroundColor: "#7e57c2",
+                  borderRadius: "12px",
+                },
+                "& .MuiBox-root::-webkit-scrollbar-track": {
+                  backgroundColor: "#f0f0f0",
+                  borderRadius: "12px",
+                }, }}>
           <Accordion
             expanded={expanded === "panel2"}
             onChange={handleAccordionChange("panel2")}
@@ -642,7 +662,17 @@ const OrdersPage: React.FC = () => {
         </Box>)}
       {/* Active Orders Section */}
       {authEmployee?.employeeRole.isManager && (
-        <Box sx={{ p: 1 }}>
+        <Box sx={{ p: 1, "& .MuiBox-root::-webkit-scrollbar": {
+                  width: "6px",
+                },
+                "& .MuiBox-root::-webkit-scrollbar-thumb": {
+                  backgroundColor: "#7e57c2",
+                  borderRadius: "12px",
+                },
+                "& .MuiBox-root::-webkit-scrollbar-track": {
+                  backgroundColor: "#f0f0f0",
+                  borderRadius: "12px",
+                }, }}>
           <Accordion
             expanded={expanded === "panel3"}
             onChange={handleAccordionChange("panel3")}
@@ -851,7 +881,17 @@ const OrdersPage: React.FC = () => {
         </Box>)}
       {/* Past Orders Section */}
       {authEmployee?.employeeRole.isManager && (
-        <Box sx={{ p: 1 }}>
+        <Box sx={{ p: 1, "& .MuiBox-root::-webkit-scrollbar": {
+                  width: "6px",
+                },
+                "& .MuiBox-root::-webkit-scrollbar-thumb": {
+                  backgroundColor: "#7e57c2",
+                  borderRadius: "12px",
+                },
+                "& .MuiBox-root::-webkit-scrollbar-track": {
+                  backgroundColor: "#f0f0f0",
+                  borderRadius: "12px",
+                }, }}>
           <Accordion
             expanded={expanded === "panel4"}
             onChange={handleAccordionChange("panel4")}

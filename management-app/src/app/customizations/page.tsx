@@ -383,7 +383,12 @@ const CustomizationsPage: React.FC = () => {
                 <React.Fragment key={index}>
                   <TableRow onClick={() => toggleRow(index)}>
                     <TableCell sx={{ fontSize: "1.1rem", textAlign: "center" }}>{item.name}</TableCell>
-                    <TableCell sx={{ fontSize: "1.1rem", textAlign: "center" }}>{item.addedBy}</TableCell>
+                    <TableCell sx={{ fontSize: "1.1rem", textAlign: "center" }}><Button
+                                                    variant="outlined"
+                                                    sx={{ borderRadius: "20px", fontSize: { xs: "0.8rem", sm: "1.0rem", md: "1.1rem" } }}
+                                                  >
+                                                    {item.addedBy}
+                                                  </Button></TableCell> 
                     <TableCell sx={{ fontSize: "1.1rem", textAlign: "center" }}>{(item.dateAdded).toLocaleString()}</TableCell>
                     <TableCell sx={{ fontSize: "1.1rem", textAlign: "center", color: item.isMandatory ? "red" : "green" }}>{item.isMandatory ? "Mandatory" : "Optional"}</TableCell>
                     <TableCell sx={{ fontSize: "1.1rem", textAlign: "center" }}>

@@ -8,6 +8,7 @@ import ProtectedRoute from "@/components/ProtectedRoute";
 import React from "react";
 import GradientCircularProgress from "@/components/LoadingSpinner";
 import LogIn from "./login/page";
+import { Box } from "@mui/material";
 
 // Component to render authenticated content
 function AuthenticatedContent({ children }: { children: React.ReactNode }) {
@@ -33,7 +34,7 @@ export default function RootLayout({
 }) {
   return (
     <html lang="en" suppressHydrationWarning>
-      <body className="bg-[#EFF2FB]">
+      <body className="bg-[#EFF2FB] overflow-hidden">
         <ThemeProvider theme={theme}>
           <UserAuthContextProvider>
             <AuthenticatedContent>{children}</AuthenticatedContent>

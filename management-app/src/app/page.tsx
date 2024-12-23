@@ -221,7 +221,7 @@ const DashboardPage: React.FC = () => {
                 mb: 2,
                 color: "#663399",
                 fontWeight: "bold",
-                fontSize: "2.3rem",
+                fontSize: { xs: "1.5rem", sm: "2rem", md: "2.3rem" },
               }}
             >
               Active Orders
@@ -234,7 +234,20 @@ const DashboardPage: React.FC = () => {
                 height: "50vh",
                 display: "flex",
                 flexDirection: "column",
-                p: 3,
+                paddingTop: 3,
+                paddingLeft: 3,
+                paddingRight: 3,
+                paddingBottom: 0,"& .MuiBox-root::-webkit-scrollbar": {
+                  width: "6px",
+                },
+                "& .MuiBox-root::-webkit-scrollbar-thumb": {
+                  backgroundColor: "#7e57c2",
+                  borderRadius: "12px",
+                },
+                "& .MuiBox-root::-webkit-scrollbar-track": {
+                  backgroundColor: "#f0f0f0",
+                  borderRadius: "12px",
+                },
               }}
             >
               <Box sx={{ overflowY: "auto", flexGrow: 1 }}>
@@ -244,7 +257,7 @@ const DashboardPage: React.FC = () => {
                       <TableCell
                         sx={{
                           fontWeight: "bold",
-                          fontSize: "1.3rem",
+                          fontSize: { xs: "1.0rem", sm: "1.1rem", md: "1.3rem" },
                           textAlign: "center",
                         }}
                       >
@@ -253,7 +266,7 @@ const DashboardPage: React.FC = () => {
                       <TableCell
                         sx={{
                           fontWeight: "bold",
-                          fontSize: "1.3rem",
+                          fontSize: { xs: "1.0rem", sm: "1.1rem", md: "1.3rem" },
                           textAlign: "center",
                         }}
                       >
@@ -262,7 +275,7 @@ const DashboardPage: React.FC = () => {
                       <TableCell
                         sx={{
                           fontWeight: "bold",
-                          fontSize: "1.3rem",
+                          fontSize: { xs: "1.0rem", sm: "1.1rem", md: "1.3rem" },
                           textAlign: "center",
                         }}
                       >
@@ -271,7 +284,7 @@ const DashboardPage: React.FC = () => {
                       <TableCell
                         sx={{
                           fontWeight: "bold",
-                          fontSize: "1.3rem",
+                          fontSize: { xs: "1.0rem", sm: "1.1rem", md: "1.3rem" },
                           textAlign: "center",
                         }}
                       >
@@ -280,7 +293,7 @@ const DashboardPage: React.FC = () => {
                       <TableCell
                         sx={{
                           fontWeight: "bold",
-                          fontSize: "1.3rem",
+                          fontSize: { xs: "1.0rem", sm: "1.1rem", md: "1.3rem" },
                           textAlign: "center",
                         }}
                       >
@@ -294,12 +307,12 @@ const DashboardPage: React.FC = () => {
                       .map((order, index) => (
                         <TableRow key={index}>
                           <TableCell
-                            sx={{ fontSize: "1.1rem", textAlign: "center" }}
+                            sx={{ fontSize: { xs: "0.8rem", sm: "1.0rem", md: "1.1rem" }, textAlign: "center" }}
                           >
                             {order.customer}
                           </TableCell>
                           <TableCell
-                            sx={{ fontSize: "1.1rem", textAlign: "center" }}
+                            sx={{ fontSize: { xs: "0.8rem", sm: "1.0rem", md: "1.1rem" }, textAlign: "center" }}
                           >
                             {order.tableNo}
                           </TableCell>
@@ -315,7 +328,7 @@ const DashboardPage: React.FC = () => {
                                 sx={{
                                   backgroundColor: "#ff9800",
                                   borderRadius: "20px",
-                                  fontSize: "1rem",
+                                  fontSize: { xs: "0.8rem", sm: "1.0rem", md: "1.1rem" },
                                 }}
                               >
                                 {order.assignee}
@@ -323,14 +336,14 @@ const DashboardPage: React.FC = () => {
                             ) : (
                               <Button
                                 variant="outlined"
-                                sx={{ borderRadius: "20px", fontSize: "1rem" }}
+                                sx={{ borderRadius: "20px", fontSize: { xs: "0.8rem", sm: "1.0rem", md: "1.1rem" } }}
                               >
                                 {order.assignee}
                               </Button>
                             )}
                           </TableCell>
                           <TableCell
-                            sx={{ fontSize: "1.1rem", textAlign: "center" }}
+                            sx={{ fontSize: { xs: "0.8rem", sm: "1.0rem", md: "1.1rem" }, textAlign: "center" }}
                           >
                             {order.receivedTime instanceof Date
                               ? order.receivedTime.toLocaleString()
@@ -346,7 +359,7 @@ const DashboardPage: React.FC = () => {
                               variant="contained"
                               color="secondary"
                               sx={{
-                                fontSize: "1rem",
+                                fontSize: { xs: "0.8rem", sm: "1.0rem", md: "1.1rem" },
                                 borderRadius: "20px",
                                 color: "#ffffff",
                               }}
@@ -420,7 +433,21 @@ const DashboardPage: React.FC = () => {
                 height: "50vh",
                 display: "flex",
                 flexDirection: "column",
-                p: 3,
+                paddingTop: 3,
+                paddingLeft: 3,
+                paddingRight: 3,
+                paddingBottom: 0,
+                "& .MuiBox-root::-webkit-scrollbar": {
+                  width: "6px",
+                },
+                "& .MuiBox-root::-webkit-scrollbar-thumb": {
+                  backgroundColor: "#7e57c2",
+                  borderRadius: "12px",
+                },
+                "& .MuiBox-root::-webkit-scrollbar-track": {
+                  backgroundColor: "#f0f0f0",
+                  borderRadius: "12px",
+                },
               }}
             >
               <Box sx={{ overflowY: "auto", flexGrow: 1 }}>
@@ -588,9 +615,30 @@ const DashboardPage: React.FC = () => {
             </Typography>
             <Card
               elevation={3}
-              sx={{ borderRadius: 4, height: "50vh", overflowY: "auto", p: 3 }}
+              sx={{
+                borderRadius: 4,
+                height: "50vh",
+                overflowY: "auto",
+                p: 3,
+              }}
             >
-              <CardContent>
+              <CardContent
+                sx={{
+                  maxHeight: "100%",
+                  overflowY: "auto",
+                  "&::-webkit-scrollbar": {
+                    width: "6px",
+                  },
+                  "&::-webkit-scrollbar-thumb": {
+                    backgroundColor: "#7e57c2",
+                    borderRadius: "12px", 
+                  },
+                  "&::-webkit-scrollbar-track": {
+                    backgroundColor: "#f0f0f0", 
+                    borderRadius: "12px",
+                  },
+                }}
+              >
                 {todoListData.map((task: Todo, index: number) => (
                   <Box
                     key={index}
@@ -623,7 +671,8 @@ const DashboardPage: React.FC = () => {
                 ))}
               </CardContent>
             </Card>
-          </Grid>)}
+          </Grid>
+        )}
       </Grid>
     </Box>
   );
