@@ -13,6 +13,7 @@ import walking_order from "../../../../public/lotties/walking_order.json";
 import preparing from "../../../../public/lotties/preparing.json";
 import receivedorder from "../../../../public/lotties/receivedorder.json";
 import payment from "../../../../public/lotties/payment.json";
+import done_fr from "../../../../public/lotties/done_fr.json";
 import { usePathname, useRouter } from "next/navigation";
 import {
   Button,
@@ -101,8 +102,8 @@ const getAnimationOptions = (status: number) => {
     default:
       return (
         <Lottie
-          animationData={walking_order}
-          loop
+          animationData={done_fr}
+          loop={false}
           autoplay
           style={{ width: 350, height: 350 }}
         />
