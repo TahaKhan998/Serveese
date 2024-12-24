@@ -24,6 +24,8 @@ const promotion: any = {
   "Onion Burger": "https://foodish-api.com/images/burger/burger21.jpg"
 };
 
+const imgCDN: string = "https://res.cloudinary.com/your-cloud-name/image/fetch/q_auto,w_600/";
+
 const getStatusChipColor = (status: string) => {
   switch (status) {
     case 'Received':
@@ -127,7 +129,7 @@ const Home = () => {
               flexShrink: 0
             }}>
               <img
-                src={category.imgSrc}
+                src={imgCDN + category.imgSrc}
                 alt={category.name}
                 style={{
                   width: '80px',
@@ -155,7 +157,7 @@ const Home = () => {
               </Typography>
             </Box>
             <img
-              src="https://images.unsplash.com/photo-1508737027454-e6454ef45afd?q=80&w=2572&auto=format&fit=crop&ixlib=rb-4.0.3&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D"
+              src={imgCDN + "https://images.unsplash.com/photo-1508737027454-e6454ef45afd?q=80&w=2572&auto=format&fit=crop&ixlib=rb-4.0.3&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D"}
               alt="Cheese Burger"
               style={{
                 width: "100px",
@@ -208,7 +210,7 @@ const Home = () => {
                     }}
                   >
                     <img
-                      src={item.imageURL}
+                      src={imgCDN + item.imageURL}
                       alt={item.name}
                       style={{
                         width: '170px',

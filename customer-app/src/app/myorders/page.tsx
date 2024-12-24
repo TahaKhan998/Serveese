@@ -99,41 +99,54 @@ const OrderListPage: React.FC = () => {
   };
   
   return (
-    <Box sx={{ padding: 2 }}>
-      <Typography variant="h4" gutterBottom>
-        Order List
+    <Box sx={{ padding: 0 }}>
+      <Typography sx={{ textAlign: 'center', color: "black", backgroundColor: '#eee', borderBottomLeftRadius: 20, borderBottomRightRadius: 20, borderBottomWidth: '6px', borderBottomColor: '#462B9C', width: '100%', padding: 2, paddingLeft: 2, fontWeight: 'bold' }} variant="h5">
+        My Orders
       </Typography>
-      <Grid container spacing={2}>
+      <Grid container spacing={2} sx={{padding: 2}}>
         {orders
-          .map((order: Order) => (
+          .map((order: Order, index) => (
             <Grid item xs={12} sm={6} md={4} key={order.id}>
               <Card>
-                <CardContent>
+                <CardContent sx={{background: `linear-gradient(${index % 2 === 0 ? "75deg" : "105deg"},${theme.palette.primary.main} 50%, #fff 50%)`, color: '#fff'}}>
                   <Box
                     sx={{
                       display: 'flex',
                       flexDirection: 'row',
                       alignItems: 'center',
                       justifyContent: 'space-between',
+                      
                     }}
                   >
                     <Box>
                       <Typography variant="h6" gutterBottom>
                         <CalendarMonthIcon /> {formatDate(order.receivedTime)}
                       </Typography>
-                      <Typography variant="body2" color="textSecondary">
+                      <Typography variant="body2" color="white">
                         Received Time: {formatTime(order.receivedTime)}
                       </Typography>
                     </Box>
                     <div style={{ display: "flex", flexDirection: "row", gap: "10px" }}>
                       {order.status === "Done" &&
                         <>
-                          < Button
+                          <Chip
+                            component="button"
+                            onClick={() => handleDialogOpen(order.id)}
+                            label="Re-order"
+                            sx={{
+                              backgroundColor: "transparent",
+                              color: "#462B9C",
+                            }}
+                            variant="outlined"
+                          />
+                          {/*
+                          <Button
                             sx={{
                               color: "#462B9C",
                               padding: "2px",
                               borderRadius: 5,
                             }}
+                            variant="outlined"
                             onClick={() => handleDialogOpen(order.id)}
                           >
                             <Typography variant="subtitle1">
@@ -151,7 +164,7 @@ const OrderListPage: React.FC = () => {
                               /> 
                             
                             
-                          </Button>
+                          </Button>*/}
                           {/* Dialog for  repeat confirmation */}
                           <Dialog
                             open={dialogOpen}
@@ -211,9 +224,9 @@ const OrderListPage: React.FC = () => {
                         <Button
                           onClick={() => router.push(`/myorders/${order.id}`)}
                           sx={{
-                            width: "150px",
+                            width: "115px",
                             background:
-                              "linear-gradient(-30deg, #EEA734 50%,#fac46e 50%)",
+                               `linear-gradient(90deg,${theme.palette.primary.main}, ${theme.palette.primary.light})`,
                             fontSize: '14px',
                             color: '#fff',
                             fontWeight: 'bolder',
@@ -228,15 +241,15 @@ const OrderListPage: React.FC = () => {
                           {order.isRated &&
                             <Button
                               sx={{
-                                width: "150px",
+                                width: '115px',
                                 background:
-                                  `linear-gradient(-30deg,${theme.palette.primary.main} 50%, ${theme.palette.primary.light} 50%)`,
+                                  `transparent`,
                                 fontSize: '14px',
-                                color: '#fff',
+                                color: '#462B9C',
                                 boxShadow: '0 5px 10px rgba(0, 0, 0, 0.3)',
                               }}
                               onClick={() => router.push(`/myorders/${order.id}`)}
-                              variant="contained"
+                              variant="outlined"
                             >
                               Details
                             </Button>
@@ -245,7 +258,7 @@ const OrderListPage: React.FC = () => {
                             <Button
                               onClick={() => router.push(`/myorders/${order.id}`)}
                               sx={{
-                                width: "150px",
+                                width: "115px",
                                 background:
                                   `linear-gradient(-30deg,${theme.palette.primary.main} 50%, ${theme.palette.primary.light} 50%)`,
                                 fontSize: '14px',

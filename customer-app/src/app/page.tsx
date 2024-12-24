@@ -1,101 +1,80 @@
-import Image from "next/image";
+"use client";
+import { Box, Typography, Autocomplete, TextField, Button } from "@mui/material";
+import dynamic from "next/dynamic";
+import { useState } from "react";
+import { useRouter } from "next/navigation"; // Import useRouter from next/navigation
+const Lottie = dynamic(() => import("lottie-react"), { ssr: false });
+import welcome from './../../public/lotties/welcome.json'
+
+const welcomeOptions = {
+  animationData: welcome,
+  loop: true,
+  autoplay: true,
+};
+
+const restaurantList = [
+  "Aspava (Beytepe)",       
+  "Köşem Restaurant",        
+  "Mutlu Lokantası",
+  "Gözdem Piknik",
+  "Müslüm Kebap",
+  "Bayram Usta Yaprak Kebap",
+  "Uludağ Kebapçısı",
+  "Düveroğlu",      
+];
 
 export default function Main() {
-  return (
-    <div className="grid grid-rows-[20px_1fr_20px] items-center justify-items-center min-h-screen p-8 pb-20 gap-16 sm:p-20 font-[family-name:var(--font-geist-sans)]">
-      <main className="flex flex-col gap-8 row-start-2 items-center sm:items-start">
-        <Image
-          className="dark:invert"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={180}
-          height={38}
-          priority
-        />
-        <ol className="list-inside list-decimal text-sm text-center sm:text-left font-[family-name:var(--font-geist-mono)]">
-          <li className="mb-2">
-            Get started by editing{" "}
-            <code className="bg-black/[.05] dark:bg-white/[.06] px-1 py-0.5 rounded font-semibold">
-              src/app/page.tsx
-            </code>
-            .
-          </li>
-          <li>Save and see your changes instantly.</li>
-        </ol>
+  const [selectedRestaurant, setSelectedRestaurant] = useState("");
+  const router = useRouter(); 
 
-        <div className="flex gap-4 items-center flex-col sm:flex-row">
-          <a
-            className="rounded-full border border-solid border-transparent transition-colors flex items-center justify-center bg-foreground text-background gap-2 hover:bg-[#383838] dark:hover:bg-[#ccc] text-sm sm:text-base h-10 sm:h-12 px-4 sm:px-5"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className="dark:invert"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={20}
-              height={20}
-            />
-            Deploy now
-          </a>
-          <a
-            className="rounded-full border border-solid border-black/[.08] dark:border-white/[.145] transition-colors flex items-center justify-center hover:bg-[#f2f2f2] dark:hover:bg-[#1a1a1a] hover:border-transparent text-sm sm:text-base h-10 sm:h-12 px-4 sm:px-5 sm:min-w-44"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Read our docs
-          </a>
-        </div>
-      </main>
-      <footer className="row-start-3 flex gap-6 flex-wrap items-center justify-center">
-        <a
-          className="flex items-center gap-2 hover:underline hover:underline-offset-4"
-          href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          <Image
-            aria-hidden
-            src="/file.svg"
-            alt="File icon"
-            width={16}
-            height={16}
-          />
-          Learn
-        </a>
-        <a
-          className="flex items-center gap-2 hover:underline hover:underline-offset-4"
-          href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          <Image
-            aria-hidden
-            src="/window.svg"
-            alt="Window icon"
-            width={16}
-            height={16}
-          />
-          Examples
-        </a>
-        <a
-          className="flex items-center gap-2 hover:underline hover:underline-offset-4"
-          href="https://nextjs.org?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          <Image
-            aria-hidden
-            src="/globe.svg"
-            alt="Globe icon"
-            width={16}
-            height={16}
-          />
-          Go to nextjs.org →
-        </a>
-      </footer>
-    </div>
+  const handleRestaurantChange = (
+    event: React.ChangeEvent<{}>, 
+    newValue: string | null  
+  ) => {
+    setSelectedRestaurant(newValue || ""); 
+    if (newValue === "Aspava (Beytepe)") {
+      router.push("/home"); 
+    }
+  };
+
+  return (
+    <Box sx={{display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', padding : 2}}>
+      <Typography variant="h6" sx={{ fontWeight: "bolder", textAlign: 'center', fontSize: "24px", marginBottom: 2 }}>
+        Welcome to <span style={{ color: "#5E2DBF" }}>ServEase 😊</span>
+      </Typography>
+
+      <Typography sx={{ fontWeight: "", textAlign: 'center', fontSize: "22px" }}>
+        Please scan Table QR code to start your lovely dining session
+      </Typography>
+      <Lottie
+        animationData={welcomeOptions.animationData}
+        loop={welcomeOptions.loop}
+        autoplay={welcomeOptions.autoplay}
+        style={{ width: 350, height: 350 }}
+      />
+      <Typography sx={{ fontWeight: "", textAlign: 'center', fontSize: "16px", marginTop: 2,  }}>
+        or you can browse menu of desired restaurant 
+      </Typography>
+      <Typography sx={{ fontWeight: "", textAlign: 'center', fontSize: "16px",  marginBottom: 2 }}>
+        to begin choose one
+      </Typography>
+      <Autocomplete
+        id="restaurant-autocomplete"
+        options={restaurantList}
+        value={selectedRestaurant} 
+        onChange={handleRestaurantChange} 
+        renderInput={(params) => (
+          <TextField {...params} label="Select a Restaurant" variant="outlined" />
+        )}
+        sx={{ width: "100%", maxWidth: 400 }}
+      />
+
+      {/* Buttons and OR separator */}
+      <Box sx={{ marginTop: 4, textAlign: 'center', display: 'flex', flexDirection :'row', alignItems: 'center', justifyContent: 'center' }}>
+        <Button variant="contained" onClick={() => router.push("/signup")} sx={{ marginRight: 2, width: '150px', flex: 3, background: '#462B9C'}}>Sign Up</Button>
+        <Typography component="span" sx={{ fontSize: '28px', marginRight: 2, flex: 1 }}>OR</Typography>
+        <Button variant="contained" onClick={() => router.push("/login")} sx={{width: '150px', flex: 3, background: '#462B9C'}}>Login</Button>
+      </Box>
+    </Box>
   );
 }

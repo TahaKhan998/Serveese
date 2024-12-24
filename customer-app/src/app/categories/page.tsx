@@ -21,6 +21,8 @@ const CategoryPage = () => {
 
   const router = useRouter();
 
+  const imgCDN: string = "https://res.cloudinary.com/your-cloud-name/image/fetch/q_auto,w_600/";
+
   const handleAccordionChange = (panel: string) => (event: any, isExpanded: boolean) => {
     setExpanded(isExpanded ? panel : false);
   };
@@ -72,7 +74,7 @@ const CategoryPage = () => {
                     width: '100%',   // Full width for image
                     objectFit: 'cover', // Ensures the image covers the area without distortion
                   }}
-                  image={category.imgSrc} // Assuming category image URL is stored in the category object
+                  image={imgCDN + category.imgSrc} // Assuming category image URL is stored in the category object
                   alt={category.category}
                 />
 
@@ -165,7 +167,7 @@ const CategoryPage = () => {
                                 borderBottomRightRadius: 50,
                                 objectFit: 'cover',
                               }}
-                              image={item.imgSrc}
+                              image={imgCDN + item.imgSrc}
                               alt={item.name}
                             />
                             <CardContent sx={{ display: 'flex', justifyContent: 'flex-end', paddingRight: 2 }}>

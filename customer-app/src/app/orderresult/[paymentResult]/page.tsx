@@ -110,22 +110,24 @@ const OrderResult: React.FC = () => {
                 >
                     Sorry we can't process your order at the moment 😢
                 </Typography>
-                <Typography
-                    sx={{
-                        fontFamily: "Saira, sans-serif",
-                        color: "black",
-                        textAlign: "center",
-                    }}
-                    variant="h6"
-                >
-                    our waitperson will be with you shortly!
-                </Typography>
+                
                 <Lottie
                     animationData={ErrorOptions.animationData}
                     loop={ErrorOptions.loop}
                     autoplay={ErrorOptions.autoplay}
                     style={{ width: 350, height: 350 }}
                 />
+                <Typography
+                    sx={{
+                        fontFamily: "Saira, sans-serif",
+                        color: "black",
+                        textAlign: "center",
+                        marginBottom: 2
+                    }}
+                    variant="h6"
+                >
+                    our staff will be with you shortly!
+                </Typography>
                 <Button
                     variant="contained"
                     color="primary"
