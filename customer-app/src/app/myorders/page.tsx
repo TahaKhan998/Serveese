@@ -25,6 +25,7 @@ import theme from "@/app/theme";
 import useOrder from "@/hooks/order/useOrder";
 import useOrderItem from "@/hooks/orderitem/useOrderItem";
 import { useCart } from "@/contexts/cartContext";
+import SearchIcon from '@mui/icons-material/Search';
 
 const OrderListPage: React.FC = () => {
   const router = useRouter();
@@ -87,6 +88,16 @@ const OrderListPage: React.FC = () => {
     return date.toLocaleDateString('en-GB');
   };
 
+  const formatTime = (time: Date | Timestamp): string => {
+    const date = time instanceof Date ? time : time.toDate();
+  
+    return date.toLocaleTimeString('en-GB', {
+      hour: '2-digit',
+      minute: '2-digit',
+      hour12: false,
+    });
+  };
+  
   return (
     <Box sx={{ padding: 2 }}>
       <Typography variant="h4" gutterBottom>
@@ -106,27 +117,41 @@ const OrderListPage: React.FC = () => {
                       justifyContent: 'space-between',
                     }}
                   >
-                    <Typography variant="h6" gutterBottom>
-                      <CalendarMonthIcon /> {formatDate(order.receivedTime)}
-                    </Typography>
+                    <Box>
+                      <Typography variant="h6" gutterBottom>
+                        <CalendarMonthIcon /> {formatDate(order.receivedTime)}
+                      </Typography>
+                      <Typography variant="body2" color="textSecondary">
+                        Received Time: {formatTime(order.receivedTime)}
+                      </Typography>
+                    </Box>
                     <div style={{ display: "flex", flexDirection: "row", gap: "10px" }}>
                       {order.status === "Done" &&
                         <>
-                          < IconButton
+                          < Button
                             sx={{
                               color: "#462B9C",
-                              padding: 0,
+                              padding: "2px",
+                              borderRadius: 5,
                             }}
                             onClick={() => handleDialogOpen(order.id)}
                           >
+                            <Typography variant="subtitle1">
+                              Re-order
+                              
+                            </Typography>
                             <ReplayIcon
-                              sx={{
-                                backgroundColor: "rgba(70, 43, 156, 0.1)",
-                                borderRadius: 100,
-                                padding: "4px",
-                              }}
-                            />
-                          </IconButton>
+                                sx={{
+                                  backgroundColor: "rgba(70, 43, 156, 0.1)",
+                                  borderRadius: 100,
+                                  padding: "3px",
+                                  marginLeft: '10px'
+                                }}
+                                
+                              /> 
+                            
+                            
+                          </Button>
                           {/* Dialog for  repeat confirmation */}
                           <Dialog
                             open={dialogOpen}
@@ -158,7 +183,7 @@ const OrderListPage: React.FC = () => {
                           </Dialog>
                         </>
                       }
-
+                      {order.status !== "Done" && (
                       <Chip
                         label={order.status}
                         sx={{
@@ -166,7 +191,7 @@ const OrderListPage: React.FC = () => {
                           color: "white",
                         }}
                         variant="outlined"
-                      /></div>
+                      />)}</div>
                   </Box>
                   <Box
                     sx={{
@@ -177,7 +202,7 @@ const OrderListPage: React.FC = () => {
                     }}
                   >
                     <Box>
-                      <Typography variant="body1" gutterBottom>
+                      <Typography sx={{marginTop: 3}} variant="body1" gutterBottom>
                         Total Price: ${order.totalPrice.toFixed(2)}
                       </Typography>
                     </Box>
@@ -188,14 +213,15 @@ const OrderListPage: React.FC = () => {
                           sx={{
                             width: "150px",
                             background:
-                              "linear-gradient(-30deg, #A390E4 50%,rgba(164, 144, 228, 0.62) 50%)",
+                              "linear-gradient(-30deg, #EEA734 50%,#fac46e 50%)",
                             fontSize: '14px',
-                            color: '#000',
+                            color: '#fff',
+                            fontWeight: 'bolder',
                             boxShadow: '0 5px 10px rgba(0, 0, 0, 0.3)',
                           }}
                           variant="contained"
                         >
-                          Track Order
+                          Track <SearchIcon sx={{marginLeft: 2}} />
                         </Button>
                       ) : (
                         <>

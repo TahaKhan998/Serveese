@@ -31,6 +31,7 @@ import useAddOrderItem from "@/hooks/orderitem/useAddOrderItem";
 import useAddOrder from "@/hooks/order/useAddOrder";
 import AttachMoneyIcon from "@mui/icons-material/AttachMoney";
 import CreditCardIcon from "@mui/icons-material/CreditCard";
+import LoadingAnimation from "@/components/loading";
 
 const CartOptions = {
   animationData: Cart,
@@ -457,7 +458,7 @@ const CartPage: React.FC = () => {
           autoplay={CartOptions.autoplay}
           style={{ width: 350, height: 350 }}
         />
-        <Button variant="contained" color="primary" fullWidth sx={{ backgroundColor: "#462B9C" }}>
+        <Button onClick={() => router.push('/categories')} variant="contained" color="primary" fullWidth sx={{ backgroundColor: "#462B9C" }}>
           Choose From Menu
         </Button>
         <Button
