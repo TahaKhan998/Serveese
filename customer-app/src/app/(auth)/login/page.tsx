@@ -2,7 +2,7 @@
 import React from "react";
 import NavBar from "@/components/NavBar";
 import Footer from "@/components/Footer";
-import LoginForm from "@/components/forms/LoginForm";
+import LoginEmailForm from "@/components/forms/LoginEmailForm"; // Update import
 import { Box, Button, Link as MuiLink, Typography } from "@mui/material";
 import Link from "next/link";
 
@@ -10,22 +10,22 @@ const LoginPage: React.FC = () => {
   return (
     <>
       <Box mt={2}>
-        <LoginForm />
-
-        {/* Forgot Password Link */}
-        <Box mt={1} textAlign="center">
+        <LoginEmailForm />
+        <Box mt={2} textAlign="center">
           <MuiLink
             href="/(auth)/forgot-password"
             variant="body2"
             color="#5E2DBF"
             underline="none"
+            sx={{
+              fontSize: "18px",
+            }}
           >
             Forgot Password?
           </MuiLink>
         </Box>
       </Box>
 
-      {/* Promotional Message Section */}
       <Box
         textAlign="center"
         marginTop={6}
@@ -51,7 +51,6 @@ const LoginPage: React.FC = () => {
               color: "white",
               padding: "1rem",
               borderRadius: "4px",
-              width: "90%",
               maxWidth: "400px",
               fontWeight: "bold",
               textAlign: "center",
