@@ -28,6 +28,7 @@ import { Order, OrderItem } from "@/types/common";
 import useOrder from "@/hooks/order/useOrder";
 import useOrderItem from "@/hooks/orderitem/useOrderItem";
 import useRateOrder from "@/hooks/order/useRateOrder";
+import { useTableSession } from "@/contexts/TableSessionContext";
 
 // Order and Item Interfaces
 
@@ -136,6 +137,14 @@ export default function FoodOrderStepper() {
   const [orderDetails, setOrderDetails] = React.useState<OrderItem[]>([]);
   const [activeStep, setActiveStep] = React.useState(0);
   const [rating, setRating] = React.useState<number>(-1);
+  const [restId, setRestId] = React.useState("")
+  const { tableSessionId, restaurantId } = useTableSession();
+
+
+  React.useEffect(() => {
+    if (restaurantId)
+      setRestId(restaurantId);
+  }, [restaurantId])
 
   const getOrderByID = useOrder();
   const getOrderItemByID = useOrderItem();
@@ -150,32 +159,31 @@ export default function FoodOrderStepper() {
 
   React.useEffect(() => {
     const fetchOrder = async () => {
-      const order = await getOrderByID("rest001", orderid);
-      if (order) {
-        setOrder(order);
-        setActiveStep(getStepIndexForStatus(order.status));
-      }
-      console.log("order:", order);
-    };
+      if (restId) {
+        const order = await getOrderByID(restId, orderid);
+        if (order) {
+          setOrder(order);
+          setActiveStep(getStepIndexForStatus(order.status));
+        }
+      };
+    }
     fetchOrder();
-  }, []);
+
+  }, [restId]);
+
   React.useEffect(() => {
-    if (rating !== -1 && order) {
-      rateOrder("rest001", order.id, rating)
+    if (rating !== -1 && order && restId) {
+      rateOrder(restId, order.id, rating)
     }
   }, [rating]);
 
   React.useEffect(() => {
-    console.log("orderDetails:", orderDetails);
-  }, [orderDetails]);
-
-  React.useEffect(() => {
     const fetchOrderItem = async (order: Order | null) => {
       const tempOrderDetails: OrderItem[] = [];
-      if (order) {
+      if (order && restId) {
         await Promise.all(
           order.orderItemIds.map(async (id) => {
-            const orderItem = await getOrderItemByID("rest001", id);
+            const orderItem = await getOrderItemByID(restId, id);
             if (orderItem) {
               tempOrderDetails.push(orderItem);
             }
