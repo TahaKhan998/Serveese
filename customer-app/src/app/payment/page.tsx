@@ -13,6 +13,7 @@ import { useSearchParams, useRouter } from "next/navigation";
 import { Snackbar, IconButton } from "@mui/material";
 import CloseIcon from "@mui/icons-material/Close";
 import useUpdateOrder from "@/hooks/order/useUpdateOrder";
+import { useTableSession } from "@/contexts/TableSessionContext";
 
 const stripePromise = loadStripe(
   process.env.NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY!
@@ -118,9 +119,18 @@ function CheckoutForm({ orderid }: { orderid: string | null }) {
   const updateOrderStatus = useUpdateOrder();
   const router = useRouter();
 
+  const [restId, setRestId] = React.useState("")
+  const { tableSessionId, restaurantId } = useTableSession();
+
+
+  React.useEffect(() => {
+    if (restaurantId)
+      setRestId(restaurantId);
+  }, [restaurantId])
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!stripe || !elements || !orderid) return;
+    if (!stripe || !elements || !orderid || !restId) return;
 
     setIsProcessing(true);
     setErrorMessage(null);
@@ -137,7 +147,7 @@ function CheckoutForm({ orderid }: { orderid: string | null }) {
     } else if (paymentIntent?.status === "succeeded") {
       // Payment succeeded, update order status to "Done"
       try {
-        await updateOrderStatus("rest001", orderid, "Done", true);
+        await updateOrderStatus(restId, orderid, "Done", true);
         setPaymentCompleted(true);
         // Redirect to that specific order page
         router.push(`/myorders/${orderid}`);

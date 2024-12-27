@@ -26,9 +26,12 @@ import useOrder from "@/hooks/order/useOrder";
 import useOrderItem from "@/hooks/orderitem/useOrderItem";
 import { useCart } from "@/contexts/cartContext";
 import SearchIcon from '@mui/icons-material/Search';
+import { useTableSession } from "@/contexts/TableSessionContext";
+import { useAuth } from "@/contexts/AuthContext";
 
 const OrderListPage: React.FC = () => {
   const router = useRouter();
+  const { user } = useAuth();
   const getOrders = useOrders();
   const getOrderById = useOrder()
   const getOrderItem = useOrderItem()
@@ -36,16 +39,26 @@ const OrderListPage: React.FC = () => {
   const [orders, setOrders] = React.useState<Order[]>([]);
   const [dialogOpen, setDialogOpen] = React.useState(false);
   const [selectedOrderId, setSelectedOrderId] = React.useState<string | null>(null);
+  const [restId, setRestId] = React.useState("")
+  const { tableSessionId, restaurantId } = useTableSession();
+
+
+  React.useEffect(() => {
+    if (restaurantId)
+      setRestId(restaurantId);
+  }, [restaurantId])
 
   React.useEffect(() => {
     const fetchOrders = async () => {
-      const orders = await getOrders("rest001", "customer123");
-      if (orders) setOrders(orders);
-    };
-    console.log(theme)
+      if (restId && user) {
+        const orders = await getOrders(restId, user.uid);
+        if (orders)
+          setOrders(orders);
+      }
+    }
     fetchOrders();
 
-  }, [])
+  }, [restId, user])
 
   const handleDialogOpen = (orderId: string) => {
     setSelectedOrderId(orderId);
@@ -58,14 +71,14 @@ const OrderListPage: React.FC = () => {
   };
 
   const handleConfirmRepeatOrder = async () => {
-    if (selectedOrderId) {
-      const order = await getOrderById("rest001", selectedOrderId)
+    if (selectedOrderId && restId) {
+      const order = await getOrderById(restId, selectedOrderId)
       if (order) {
         const orderItems: OrderItem[] = []
         await Promise.all(
           order.orderItemIds.map(async (id) => {
             try {
-              const orderItem = await getOrderItem("rest001", id);
+              const orderItem = await getOrderItem(restId, id);
               if (orderItem)
                 orderItems.push(orderItem);
               else
@@ -90,32 +103,32 @@ const OrderListPage: React.FC = () => {
 
   const formatTime = (time: Date | Timestamp): string => {
     const date = time instanceof Date ? time : time.toDate();
-  
+
     return date.toLocaleTimeString('en-GB', {
       hour: '2-digit',
       minute: '2-digit',
       hour12: false,
     });
   };
-  
+
   return (
     <Box sx={{ padding: 0 }}>
       <Typography sx={{ textAlign: 'center', color: "black", backgroundColor: '#eee', borderBottomLeftRadius: 20, borderBottomRightRadius: 20, borderBottomWidth: '6px', borderBottomColor: '#462B9C', width: '100%', padding: 2, paddingLeft: 2, fontWeight: 'bold' }} variant="h5">
         My Orders
       </Typography>
-      <Grid container spacing={2} sx={{padding: 2}}>
+      <Grid container spacing={2} sx={{ padding: 2 }}>
         {orders
           .map((order: Order, index) => (
             <Grid item xs={12} sm={6} md={4} key={order.id}>
               <Card>
-                <CardContent sx={{background: `linear-gradient(${index % 2 === 0 ? "75deg" : "105deg"},${theme.palette.primary.main} 50%, #fff 50%)`, color: '#fff'}}>
+                <CardContent sx={{ background: `linear-gradient(${index % 2 === 0 ? "75deg" : "105deg"},${theme.palette.primary.main} 50%, #fff 50%)`, color: '#fff' }}>
                   <Box
                     sx={{
                       display: 'flex',
                       flexDirection: 'row',
                       alignItems: 'center',
                       justifyContent: 'space-between',
-                      
+
                     }}
                   >
                     <Box>
@@ -197,14 +210,14 @@ const OrderListPage: React.FC = () => {
                         </>
                       }
                       {order.status !== "Done" && (
-                      <Chip
-                        label={order.status}
-                        sx={{
-                          backgroundColor: getStatusChipColor(order.status),
-                          color: "white",
-                        }}
-                        variant="outlined"
-                      />)}</div>
+                        <Chip
+                          label={order.status}
+                          sx={{
+                            backgroundColor: getStatusChipColor(order.status),
+                            color: "white",
+                          }}
+                          variant="outlined"
+                        />)}</div>
                   </Box>
                   <Box
                     sx={{
@@ -215,7 +228,7 @@ const OrderListPage: React.FC = () => {
                     }}
                   >
                     <Box>
-                      <Typography sx={{marginTop: 3}} variant="body1" gutterBottom>
+                      <Typography sx={{ marginTop: 3 }} variant="body1" gutterBottom>
                         Total Price: ${order.totalPrice.toFixed(2)}
                       </Typography>
                     </Box>
@@ -226,7 +239,7 @@ const OrderListPage: React.FC = () => {
                           sx={{
                             width: "115px",
                             background:
-                               `linear-gradient(90deg,${theme.palette.primary.main}, ${theme.palette.primary.light})`,
+                              `linear-gradient(90deg,${theme.palette.primary.main}, ${theme.palette.primary.light})`,
                             fontSize: '14px',
                             color: '#fff',
                             fontWeight: 'bolder',
@@ -234,7 +247,7 @@ const OrderListPage: React.FC = () => {
                           }}
                           variant="contained"
                         >
-                          Track <SearchIcon sx={{marginLeft: 2}} />
+                          Track <SearchIcon sx={{ marginLeft: 2 }} />
                         </Button>
                       ) : (
                         <>

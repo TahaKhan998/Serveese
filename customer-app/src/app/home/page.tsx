@@ -13,12 +13,14 @@ import useMenuItemCustomizations from "@/hooks/customization/useMenuItemCustomiz
 import useOrders from "@/hooks/order/useOrders";
 import useAddOrder from "@/hooks/order/useAddOrder";
 import useUpdateOrder from "@/hooks/order/useUpdateOrder";
-import { Order } from "@/types/common";
+import { MenuItem, Order } from "@/types/common";
 import { Timestamp } from "firebase/firestore";
 import dynamic from "next/dynamic";
 const Lottie = dynamic(() => import("lottie-react"), { ssr: false });
 import loading from "./../../../public/lotties/loading.json"
 import LoadingAnimation from "@/components/loading";
+import { useTableSession } from "@/contexts/TableSessionContext";
+import { useAuth } from "@/contexts/AuthContext";
 
 const promotion: any = {
   "Onion Burger": "https://foodish-api.com/images/burger/burger21.jpg"
@@ -46,21 +48,42 @@ const getStatusChipColor = (status: string) => {
 
 const Home = () => {
   const router = useRouter()
-  const menuItems = useMenuItems("rest001")
-  const menuItemCustomizations = useMenuItemCustomizations("rest001", menuItems)
-  const menuItemCategories = useMenuItemCustomizations("rest001", menuItems)
+  const { user } = useAuth();
+  const [menuItems, setMenuItems] = React.useState<MenuItem[]>([])
   const getOrders = useOrders();
+  const getMenuItems = useMenuItems();
   const [orders, setOrders] = React.useState<Order[]>([])
+  const [restId, setRestId] = React.useState("")
+  const { restaurantId } = useTableSession();
+
+
 
   React.useEffect(() => {
-    const fetchOrders = async () => {
-      const orders = await getOrders("rest001", "customer123");
-      if (orders)
-        setOrders(orders);
+    if (restaurantId)
+      setRestId(restaurantId);
+  }, [restaurantId])
+
+  React.useEffect(() => {
+    const fetchMenuItems = async () => {
+      if (restId) {
+        const menuitems = await getMenuItems(restId);
+        if (menuitems)
+          setMenuItems(menuitems);
+      }
     };
+
+    const fetchOrders = async () => {
+      if (restId && user) {
+        const orders = await getOrders(restId, user.uid);
+        if (orders)
+          setOrders(orders);
+      }
+    };
+    fetchMenuItems();
     fetchOrders();
 
-  }, [])
+  }, [restId, user])
+
   if (orders && menuItems && menuItems[0]) {
     return (
       <Box sx={{ display: "flex", flexDirection: "column" }}>

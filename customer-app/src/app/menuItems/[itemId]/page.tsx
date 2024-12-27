@@ -6,19 +6,24 @@ import AddIcon from "@mui/icons-material/Add";
 import RemoveIcon from "@mui/icons-material/Remove";
 import { useCart } from "@/contexts/cartContext";
 import useMenuItems from "@/hooks/menuitem/useMenuItems";
-import { Customization, CustomizationOption, CustomizationSelection, OrderItem } from "@/types/common";
+import { Customization, CustomizationOption, CustomizationSelection, MenuItem, OrderItem } from "@/types/common";
 import useOneMenuItemCustomizations from "@/hooks/customization/useOneMenuItemCustomizations";
+import { useTableSession } from "@/contexts/TableSessionContext";
 
 const FoodItemPage = () => {
   // Access the dynamic path parameter using usePathname
   const pathname = usePathname();
-  const menuItems = useMenuItems("rest001");
-
   const id = decodeURIComponent(pathname.split("/")[2]);
 
+  const [restId, setRestId] = React.useState("")
+  const { restaurantId } = useTableSession();
+  const getMenuItems = useMenuItems();
+  const getOneMenuItemCustomizations = useOneMenuItemCustomizations()
+  const [menuItems, setMenuItems] = React.useState<MenuItem[]>([])
+  const [menuItem, setMenuItem] = React.useState<MenuItem | null>(null)
+  const [menuItemCustomizations, setMenuItemCustomizations] = React.useState<Customization[]>([])
+
   // Dummy data for price, rating, description, and addons
-  const menuItem = menuItems.find(item => item.id === id);
-  const menuItemCustomizations = useOneMenuItemCustomizations("rest001", menuItem);
   const [itemCount, setItemCount] = useState(1);
   const [selectedCustomizations, setSelectedCustomizations] = useState<CustomizationSelection[]>([]);
 
@@ -32,17 +37,49 @@ const FoodItemPage = () => {
   const [isSticky, setIsSticky] = useState(false);
   const [priceBoxTop, setPriceBoxTop] = useState(0);
 
+  React.useEffect(() => {
+    if (restaurantId)
+      setRestId(restaurantId);
+  }, [restaurantId])
+
+  React.useEffect(() => {
+    const fetchMenuItems = async () => {
+      if (restId) {
+        const menuitems = await getMenuItems(restId);
+        if (menuitems)
+          setMenuItems(menuitems);
+      }
+    };
+    fetchMenuItems();
+  }, [restId])
+
+  React.useEffect(() => {
+    if (menuItems) {
+      const menuItem = menuItems.find(item => item.id === id);
+      if (menuItem)
+        setMenuItem(menuItem)
+    }
+  }, [menuItems])
+
+  React.useEffect(() => {
+    const fetchCustomizations = async () => {
+      if (menuItem && restId) {
+        const customizations = await getOneMenuItemCustomizations(restId, menuItem);
+        if (customizations)
+          setMenuItemCustomizations(customizations);
+      }
+    };
+    fetchCustomizations();
+  }, [menuItem])
+
+
   useEffect(() => {
     if (menuItem) {
       setTotalPrice(menuItem.price)
       setTotalCalories(0)
     }
-
-    console.log("menu item:", menuItem)
   }, [menuItem])
-  useEffect(() => {
-    console.log("totalPrice:", totalPrice)
-  }, [totalPrice])
+
 
   const handleAddCart = () => {
     if (menuItem) {
