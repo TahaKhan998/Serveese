@@ -12,9 +12,9 @@ import { useTableSession } from "@/contexts/TableSessionContext";
 import CenteredCircularProgress from "@/components/CenteredCircularProgress"
 
 interface Customer {
-    userId: string;
-    name: string;
-  }
+  userId: string;
+  name: string;
+}
 
 
 interface TableSessionData {
@@ -34,7 +34,7 @@ interface TableSessionData {
 const TableSessionPage = ({ params }: { params: Promise<{ tableSessionId: string }> }) => {
   const { tableSessionId } = use(params);
   const { user } = useAuth();
-  const { setTableSessionId } = useTableSession();
+  const { setTableSessionId, setRestaurantId } = useTableSession();
   const [TableSessionData, setTableSessionData] = useState<TableSessionData | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -69,6 +69,7 @@ const TableSessionPage = ({ params }: { params: Promise<{ tableSessionId: string
           const TableSessionData = { id: docSnapshot.id, ...docSnapshot.data() } as TableSessionData;
           setTableSessionData(TableSessionData);
           setTableSessionId(tableSessionId);
+          setRestaurantId(TableSessionData.restaurantId);
         } else {
           setError("Table session not found");
         }
@@ -81,6 +82,7 @@ const TableSessionPage = ({ params }: { params: Promise<{ tableSessionId: string
 
     return () => unsubscribe();
   }, [tableSessionId]);
+
 
   const handleJoinTableSession = async () => {
     if (!user || !tableSessionId) return;
@@ -123,19 +125,19 @@ const TableSessionPage = ({ params }: { params: Promise<{ tableSessionId: string
 
 
   if (error) return <Alert severity="error">{error}</Alert>;
-  if (!TableSessionData || !user) 
-    return <CenteredCircularProgress/>
+  if (!TableSessionData || !user)
+    return <CenteredCircularProgress />
 
   return (
     <Container
-        maxWidth="md"
-        sx={{
-            marginTop: "2rem",
-            display: "flex",
-            flexDirection: "column",
-            alignItems: "center",
-            textAlign: "center",
-        }}
+      maxWidth="md"
+      sx={{
+        marginTop: "2rem",
+        display: "flex",
+        flexDirection: "column",
+        alignItems: "center",
+        textAlign: "center",
+      }}
     >
       <Typography variant="h4" gutterBottom>
         Session for {TableSessionData.tableName}

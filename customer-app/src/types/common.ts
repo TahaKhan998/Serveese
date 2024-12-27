@@ -79,7 +79,7 @@ export interface OrderItem {
 
 export interface Order {
   id: string;
-  customerId: string;
+  customerId: string | null;
   sessionId: string;
   orderItemIds: string[];
   totalPrice: number;
