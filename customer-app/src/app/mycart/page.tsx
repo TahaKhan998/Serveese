@@ -33,6 +33,7 @@ import AttachMoneyIcon from "@mui/icons-material/AttachMoney";
 import CreditCardIcon from "@mui/icons-material/CreditCard";
 import { useTableSession } from "@/contexts/TableSessionContext"
 import { useAuth } from "@/contexts/AuthContext";
+import useUpdateSessionOrder from "@/hooks/session/useUpdateSessionOrder";
 
 const CartOptions = {
   animationData: Cart,
@@ -58,6 +59,7 @@ const CartPage: React.FC = () => {
   const addOrder = useAddOrder()
   const { tableSessionId, restaurantId } = useTableSession();
   const { user } = useAuth();
+  const updateSessionOrder = useUpdateSessionOrder()
 
 
   React.useEffect(() => {
@@ -165,7 +167,9 @@ const CartPage: React.FC = () => {
       orderRating: 0,
       isRated: false,
     }
-    const orderId = addOrder(restId, tempOrder)
+    const orderId = await addOrder(restId, tempOrder);
+    await updateSessionOrder(sessionId, orderId);
+
     if (paymentResult) {
       router.push(`/orderresult/success`)
     } else {
