@@ -123,7 +123,7 @@ export default function LayoutMain({
           </ListItem>
         </Button>
 
-        <Button variant="text" sx={{width: '100%', color: 'black'}} onClick={() => router.push('/myorders')}>
+        <Button variant="text" sx={{ width: '100%', color: 'black' }} onClick={() => router.push('/myorders')}>
           <ListItem
             key="previous orders"
             sx={{
@@ -259,7 +259,7 @@ export default function LayoutMain({
           </IconButton>
           <Typography
             sx={{
-              fontFamily: "Saira, sans-serif",
+              fontFamily: "Oswald, sans-serif",
               color: "white",
               textAlign: "center",
             }}
@@ -293,7 +293,7 @@ export default function LayoutMain({
           padding: 2,
         }}
       >
-        <Typography sx={{ fontFamily: "Saira, sans-serif", color: "white" }} variant="h5">
+        <Typography sx={{ fontFamily: "Oswald, sans-serif", color: "white" }} variant="h5">
           ServEase
         </Typography>
         <Box sx={{ display: "flex", flexDirection: "column", marginLeft: "auto", marginRight: 2 }}>
