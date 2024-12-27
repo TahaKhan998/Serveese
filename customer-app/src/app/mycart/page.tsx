@@ -31,7 +31,8 @@ import useAddOrderItem from "@/hooks/orderitem/useAddOrderItem";
 import useAddOrder from "@/hooks/order/useAddOrder";
 import AttachMoneyIcon from "@mui/icons-material/AttachMoney";
 import CreditCardIcon from "@mui/icons-material/CreditCard";
-import LoadingAnimation from "@/components/loading";
+import { useTableSession } from "@/contexts/TableSessionContext"
+import { useAuth } from "@/contexts/AuthContext";
 
 const CartOptions = {
   animationData: Cart,
@@ -50,8 +51,34 @@ const CartPage: React.FC = () => {
   const [itemToRemove, setItemToRemove] = useState<OrderItem | null>(null);
   const [paymentResult, setPaymentResult] = useState(true);
   const [isDialogOpen, setDialogOpen] = useState(false);
+  const [sessionId, setSessionId] = useState("")
+  const [restId, setRestId] = useState("")
+  const [customerId, setCustomerId] = useState<string | null>(null)
   const addOrderItem = useAddOrderItem()
   const addOrder = useAddOrder()
+  const { tableSessionId, restaurantId } = useTableSession();
+  const { user } = useAuth();
+
+
+  React.useEffect(() => {
+    console.log("tableSessionId:", tableSessionId)
+    if (tableSessionId)
+      setSessionId(tableSessionId);
+  }, [tableSessionId])
+
+  React.useEffect(() => {
+    console.log("restaurantId:", restaurantId)
+    if (restaurantId)
+      setRestId(restaurantId);
+  }, [restaurantId])
+
+  React.useEffect(() => {
+    console.log("user:", user)
+    if (user)
+      setCustomerId(user.uid);
+    else
+      setCustomerId(null)
+  }, [user])
 
   const handleOpenDialog = () => setDialogOpen(true);
   const handleCloseDialog = () => setDialogOpen(false);
@@ -113,7 +140,7 @@ const CartPage: React.FC = () => {
     await Promise.all(
       cart.map(async (item) => {
         try {
-          const orderItemId = await addOrderItem("rest001", item);
+          const orderItemId = await addOrderItem(restId, item);
           orderItemIds.push(orderItemId);
         } catch (error) {
           console.error(error);
@@ -126,8 +153,8 @@ const CartPage: React.FC = () => {
     }
     const tempOrder: Partial<Order> = {
       // need to get customerId & sessionId from context
-      customerId: "customer123",
-      sessionId: "session123",
+      customerId: customerId,
+      sessionId: sessionId,
       orderItemIds: orderItemIds,
       totalPrice: Number((calculateTotal() + calculateServiceFee()).toFixed(2)),
       isPaid: false,
@@ -141,7 +168,7 @@ const CartPage: React.FC = () => {
       orderRating: 0,
       isRated: false,
     }
-    const orderId = addOrder("rest001", tempOrder)
+    const orderId = addOrder(restId, tempOrder)
     if (paymentResult) {
       router.push(`/orderresult/success`)
     } else {
