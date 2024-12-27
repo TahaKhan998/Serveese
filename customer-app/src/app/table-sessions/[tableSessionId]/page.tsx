@@ -133,16 +133,17 @@ const TableSessionPage = ({ params }: { params: Promise<{ tableSessionId: string
     return <CenteredCircularProgress />
 
   return (
-    <Container
-      maxWidth="md"
-      sx={{
+    <div
+      style={{
         display: "flex",
         flexDirection: "column",
         justifyContent: "center",
         alignItems: "center",
-        height: "100vh",
         textAlign: "center",
+        height: "100vh",
         padding: "2rem",
+        boxSizing: "border-box",
+        overflowY: "hidden",
       }}
     >
       <Box
@@ -152,7 +153,8 @@ const TableSessionPage = ({ params }: { params: Promise<{ tableSessionId: string
           justifyContent: "center",
           alignItems: "center",
           width: "100%",
-          maxWidth: "600px",
+          height: "100%",
+          maxHeight: "600px",
           backgroundColor: "rgba(190, 178, 236, 0.1)",
           borderRadius: "12px",
           boxShadow: "0px 4px 12px rgba(0, 0, 0, 0.1)",
@@ -238,7 +240,7 @@ const TableSessionPage = ({ params }: { params: Promise<{ tableSessionId: string
           Please log in to join or leave a session.
         </Alert>
       )}
-    </Container>
+    </div>
   );
 
 };
