@@ -668,3 +668,4 @@ export const addonsDummyItems = [
     image: "https://foodish-api.com/images/burger/burger2.jpg",
   },
 ];
+

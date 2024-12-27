@@ -22,7 +22,7 @@ const LogIn: React.FC = () => {
       </div>
       
       <div className="w-1/2 flex items-center justify-start bg-white">
-        <div className="w-full ml-16 mr-80">
+        <div className="w-full ml-16 mr-40">
           
           <LogInForm />
         </div>
