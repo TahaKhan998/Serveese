@@ -60,26 +60,6 @@ const CartPage: React.FC = () => {
   const { user } = useAuth();
 
 
-  React.useEffect(() => {
-    console.log("tableSessionId:", tableSessionId)
-    if (tableSessionId)
-      setSessionId(tableSessionId);
-  }, [tableSessionId])
-
-  React.useEffect(() => {
-    console.log("restaurantId:", restaurantId)
-    if (restaurantId)
-      setRestId(restaurantId);
-  }, [restaurantId])
-
-  React.useEffect(() => {
-    console.log("user:", user)
-    if (user)
-      setCustomerId(user.uid);
-    else
-      setCustomerId(null)
-  }, [user])
-
   const handleOpenDialog = () => setDialogOpen(true);
   const handleCloseDialog = () => setDialogOpen(false);
 
