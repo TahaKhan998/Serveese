@@ -333,7 +333,7 @@ const CustomizationsPage: React.FC = () => {
 
   return (
     <Box sx={{ p: 3 }}>
-      <Button
+      {authEmployee?.employeeRole.isManager &&<Button
         variant="contained"
         sx={{
           backgroundColor: "#EEA734",
@@ -350,7 +350,7 @@ const CustomizationsPage: React.FC = () => {
         onClick={() => handleDialogOpen()}
       >
         Add New Customization
-      </Button>
+      </Button>}
       <TableContainer component={Paper} elevation={3} sx={{
         borderRadius: 4,
         height: "70vh",
@@ -373,8 +373,8 @@ const CustomizationsPage: React.FC = () => {
             <TableHead>
               <TableRow>
                 <TableCell sx={{ fontWeight: "bold", fontSize: "1.3rem", textAlign: "center" }}>Customization Name</TableCell>
-                <TableCell sx={{ fontWeight: "bold", fontSize: "1.3rem", textAlign: "center" }}>Created By</TableCell>
-                <TableCell sx={{ fontWeight: "bold", fontSize: "1.3rem", textAlign: "center" }}>Last Updated</TableCell>
+                {authEmployee?.employeeRole.isManager &&<TableCell sx={{ fontWeight: "bold", fontSize: "1.3rem", textAlign: "center" }}>Created By</TableCell>}
+                {authEmployee?.employeeRole.isManager &&<TableCell sx={{ fontWeight: "bold", fontSize: "1.3rem", textAlign: "center" }}>Last Updated</TableCell>}
                 <TableCell sx={{ fontWeight: "bold", fontSize: "1.3rem", textAlign: "center" }}>Type</TableCell>
               </TableRow>
             </TableHead>
@@ -383,15 +383,15 @@ const CustomizationsPage: React.FC = () => {
                 <React.Fragment key={index}>
                   <TableRow onClick={() => toggleRow(index)}>
                     <TableCell sx={{ fontSize: "1.1rem", textAlign: "center" }}>{item.name}</TableCell>
-                    <TableCell sx={{ fontSize: "1.1rem", textAlign: "center" }}><Button
+                    {authEmployee?.employeeRole.isManager &&<TableCell sx={{ fontSize: "1.1rem", textAlign: "center" }}><Button
                                                     variant="outlined"
                                                     sx={{ borderRadius: "20px", fontSize: { xs: "0.8rem", sm: "1.0rem", md: "1.1rem" } }}
                                                   >
                                                     {item.addedBy}
-                                                  </Button></TableCell> 
-                    <TableCell sx={{ fontSize: "1.1rem", textAlign: "center" }}>{(item.dateAdded).toLocaleString()}</TableCell>
+                                                  </Button></TableCell> }
+                    {authEmployee?.employeeRole.isManager &&<TableCell sx={{ fontSize: "1.1rem", textAlign: "center" }}>{(item.dateAdded).toLocaleString()}</TableCell>}
                     <TableCell sx={{ fontSize: "1.1rem", textAlign: "center", color: item.isMandatory ? "red" : "green" }}>{item.isMandatory ? "Mandatory" : "Optional"}</TableCell>
-                    <TableCell sx={{ fontSize: "1.1rem", textAlign: "center" }}>
+                    {authEmployee?.employeeRole.isManager &&<TableCell sx={{ fontSize: "1.1rem", textAlign: "center" }}>
                       <Button
                         variant="contained"
                         color="secondary"
@@ -419,7 +419,7 @@ const CustomizationsPage: React.FC = () => {
                       >
                         Delete
                       </Button>
-                    </TableCell>
+                    </TableCell>}
                   </TableRow>
                   <TableRow>
                     <TableCell

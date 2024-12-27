@@ -95,3 +95,12 @@ export interface Order {
   isRated: boolean;
 }
 
+
+export interface Table {
+  id: number;
+  category: string;  //must come from a predefined set of given values by manager (cant be random strings)
+  size: number | null;
+  occupied: boolean;
+  assignedEmployee: string | null; 
+  orders: string[];
+};

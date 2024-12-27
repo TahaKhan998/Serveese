@@ -34,7 +34,8 @@ import NotificationsNoneOutlinedIcon from '@mui/icons-material/NotificationsNone
 import { Badge, Dialog, DialogActions, DialogContent, Menu, DialogTitle, Button } from '@mui/material';
 import { todoListData } from '@/app/data';
 import CancelOutlinedIcon from '@mui/icons-material/CancelOutlined';
-
+import TableBarIcon from '@mui/icons-material/TableBar';
+import BadgeIcon from '@mui/icons-material/Badge';
 
 
 
@@ -47,9 +48,11 @@ const icons = [
   <MenuBookIcon />,
   <AddToPhotosIcon />,
   <CategoryIcon />,
+  <TableBarIcon />,
 ];
 
 const icons2 = [
+  <BadgeIcon />,
   <InsightsIcon />,
   <SettingsIcon />,
   <LogoutIcon />,
@@ -441,7 +444,7 @@ export const MainLayout = ({ children }: { children: React.ReactNode }) => {
         <Divider />
         <Box sx={{ display: 'flex', flexDirection: 'column', height: '80%', justifyContent: 'space-between' }}>
           <List>
-            {['Home', 'Orders', ...(authEmployee?.employeeRole.isManager ? ['Menu', 'Customizations', 'Categories'] : [])].map((text, index) => (
+            {(authEmployee?.employeeRole.isEmployee ? ['Home', 'Orders', 'Menu', 'Customizations', 'Categories']: ['Home', 'Orders', 'Menu', 'Customizations', 'Categories', 'Tables']).map((text, index) => (
               <ListItem key={text} disablePadding sx={{ display: 'block' }}>
                 <ListItemButton
                   onClick={text !== "Home" ? () => router.push("/" + text.toLowerCase()) : () => router.push("/")}
@@ -494,9 +497,10 @@ export const MainLayout = ({ children }: { children: React.ReactNode }) => {
             ))}
           </List>
           <List>
-            {(authEmployee?.employeeRole.isManager ? ['Analytics', 'Settings', 'Logout'] : [ 'Settings', 'Logout']).map((text, index) => (
+            {(authEmployee?.employeeRole.isManager ? ['Employees','Analytics', 'Settings', 'Logout'] : [ 'Settings', 'Logout']).map((text, index) => (
               <ListItem key={text} disablePadding sx={{ display: 'block' }}>
                 <ListItemButton
+                onClick={text !== "Logout" ? () => router.push("/" + text.toLowerCase()) : handleLogout}
                   sx={[
                     {
                       minHeight: 48,
@@ -510,7 +514,6 @@ export const MainLayout = ({ children }: { children: React.ReactNode }) => {
                         justifyContent: 'center',
                       },
                   ]}
-                  onClick={text === "Logout" ? handleLogout : undefined}
                 >
                   <ListItemIcon
                     sx={[

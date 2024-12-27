@@ -267,7 +267,7 @@ const CategoryPage: React.FC = () => {
 
   return (
     <Box sx={{ p: 3 }}>
-      <Button
+      {authEmployee?.employeeRole.isManager &&<Button
         variant="contained"
         sx={{
           backgroundColor: "#EEA734",
@@ -284,7 +284,7 @@ const CategoryPage: React.FC = () => {
         onClick={() => handleDialogOpen()}
       >
         Add New Category
-      </Button>
+      </Button>}
       <TableContainer
         component={Paper}
         elevation={3}
@@ -313,8 +313,8 @@ const CategoryPage: React.FC = () => {
                 <TableCell sx={{ fontWeight: "bold", fontSize: "1.3rem", textAlign: "center" }}>Category Image</TableCell>
                 <TableCell sx={{ fontWeight: "bold", fontSize: "1.3rem", textAlign: "center" }}>Category Name</TableCell>
                 <TableCell sx={{ fontWeight: "bold", fontSize: "1.3rem", textAlign: "center" }}>Menu Items Count</TableCell>
-                <TableCell sx={{ fontWeight: "bold", fontSize: "1.3rem", textAlign: "center" }}>Created By</TableCell>
-                <TableCell sx={{ fontWeight: "bold", fontSize: "1.3rem", textAlign: "center" }}>Last Updated</TableCell>
+                {authEmployee?.employeeRole.isManager &&<TableCell sx={{ fontWeight: "bold", fontSize: "1.3rem", textAlign: "center" }}>Created By</TableCell>}
+                {authEmployee?.employeeRole.isManager &&<TableCell sx={{ fontWeight: "bold", fontSize: "1.3rem", textAlign: "center" }}>Last Updated</TableCell>}
               </TableRow>
             </TableHead>
             <TableBody>
@@ -330,14 +330,14 @@ const CategoryPage: React.FC = () => {
                     </TableCell>
                     <TableCell sx={{ fontSize: "1.1rem", textAlign: "center" }}>{item.name}</TableCell>
                     <TableCell sx={{ fontSize: "1.1rem", textAlign: "center" }}>{item.itemCount}</TableCell>
-                    <TableCell sx={{ fontSize: "1.1rem", textAlign: "center" }}><Button
+                    {authEmployee?.employeeRole.isManager &&<TableCell sx={{ fontSize: "1.1rem", textAlign: "center" }}><Button
                                                                         variant="outlined"
                                                                         sx={{ borderRadius: "20px", fontSize: { xs: "0.8rem", sm: "1.0rem", md: "1.1rem" } }}
                                                                       >
                                                                         {item.addedBy}
-                                                                      </Button></TableCell>
-                    <TableCell sx={{ fontSize: "1.1rem", textAlign: "center" }}>{(item.dateAdded).toLocaleString()}</TableCell>
-                    <TableCell sx={{ textAlign: "center" }}>
+                                                                      </Button></TableCell>}
+                    {authEmployee?.employeeRole.isManager &&<TableCell sx={{ fontSize: "1.1rem", textAlign: "center" }}>{(item.dateAdded).toLocaleString()}</TableCell>}
+                    {authEmployee?.employeeRole.isManager &&<TableCell sx={{ textAlign: "center" }}>
                       <Button
                         variant="contained"
                         color="secondary"
@@ -367,7 +367,7 @@ const CategoryPage: React.FC = () => {
                       >
                         Delete
                       </Button>
-                    </TableCell>
+                    </TableCell>}
                   </TableRow>
                 </React.Fragment>
               ))}
