@@ -290,7 +290,7 @@ export default function EmployeeManagement() {
 
 
       {/* Notification System */}
-      {/*<Card sx={{ mb: 4, boxShadow: 3 }}>
+      <Card sx={{ mb: 4, boxShadow: 3 }}>
         <CardContent>
           <Typography variant="h6" gutterBottom color="textPrimary">
             Send Notification
@@ -328,7 +328,7 @@ export default function EmployeeManagement() {
             </Button>
           </Box>
         </CardContent>
-      </Card>*/}
+      </Card>
 
       {/* Drag and Drop Context */}
       <DndContext
