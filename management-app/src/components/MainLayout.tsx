@@ -193,6 +193,8 @@ export const MainLayout = ({ children }: { children: React.ReactNode }) => {
     "/menu": "Menu",
     "/orders": "Orders",
     "/customizations": "Add-ons",
+    "/tables": "Tables Management",
+    "/employees": "Employee Management",
     "/categories": "Categories",
     "/analytics": "Analytics",
     "/settings": "Settings",

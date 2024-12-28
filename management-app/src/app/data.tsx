@@ -669,3 +669,54 @@ export const addonsDummyItems = [
   },
 ];
 
+
+
+export const employeesDummy = [
+    {
+      employeeID: "EMP1",
+      employeeName: "Mary Kong",
+      employeeEmail: "marykong@example.com",
+      employeePhoneNo: "123-456-7890",
+      employeeRole: { isEmployee: true, isManager: false },
+      restaurantId: "rest1",
+      employeeStatus: 'available',
+    },
+    {
+      employeeID: "EMP2",
+      employeeName: "Jane Smith",
+      employeeEmail: "janesmith@example.com",
+      employeePhoneNo: "987-654-3210",
+      employeeRole: { isEmployee: true, isManager: false },
+      restaurantId: "rest1",
+      employeeStatus: 'serving',
+      tableNumbers: ["3"],
+    },
+    {
+      employeeID: "EMP3",
+      employeeName: "Mike Johnson",
+      employeeEmail: "mikejohnson@example.com",
+      employeePhoneNo: "555-123-4567",
+      employeeRole: { isEmployee: true, isManager: false },
+      restaurantId: "rest1",
+      employeeStatus: 'break',
+    },
+    {
+      employeeID: "EMP4",
+      employeeName: "Kane Lynch",
+      employeeEmail: "kanelynch@example.com",
+      employeePhoneNo: "444-555-6666",
+      employeeRole: { isEmployee: true, isManager: false },
+      restaurantId: "rest1",
+      employeeStatus: 'serving',
+      tableNumbers: ["5", "6", "7"],
+    },
+    {
+      employeeID: "EMP5",
+      employeeName: "Dave Robinson",
+      employeeEmail: "daverob@example.com",
+      employeePhoneNo: "444-555-6666",
+      employeeRole: { isEmployee: true, isManager: false },
+      restaurantId: "rest1",
+      employeeStatus: 'off duty',
+    },
+  ]
