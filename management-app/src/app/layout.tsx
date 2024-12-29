@@ -36,7 +36,7 @@ export default function RootLayout({
 }) {
   return (
     <html lang="en" suppressHydrationWarning>
-      <body className="bg-[#EFF2FB] overflow-hidden">
+      <body className="bg-[#EFF2FB] overflow-y-auto">
         <ThemeProvider theme={theme}>
           <UserAuthContextProvider>
             <AuthenticatedContent>

@@ -78,6 +78,10 @@ const DashboardPage: React.FC = () => {
     fetchOrders()
   }, [])
 
+  const ordersAssignedToEmployee = orders.filter(
+    (order => order.assignee === authEmployee?.employeeID && order.status !== "Done")
+  );
+
   const handleAssignSelf = (orderIndex: number) => {
     setOrders((prevOrders) => {
       const updatedOrders = [...prevOrders];
@@ -150,7 +154,7 @@ const DashboardPage: React.FC = () => {
   };
 
   return (
-    <Box sx={{ p: 3 }}>
+    <Box sx={{ p: 3}} className="overflow-hidden!">
       {/* Top Cards */}
       <Grid container spacing={3} mb={3}>
         {(authEmployee?.employeeRole.isManager ? [
@@ -425,6 +429,7 @@ const DashboardPage: React.FC = () => {
             >
               My Orders
             </Typography>
+            
             <TableContainer
               component={Paper}
               elevation={3}
@@ -449,7 +454,11 @@ const DashboardPage: React.FC = () => {
                   borderRadius: "12px",
                 },
               }}
-            >
+            >{ordersAssignedToEmployee.length === 0 ? 
+              <Typography>
+                There are no tables assigned to you at this moment!
+              </Typography> :
+              <Box>
               <Box sx={{ overflowY: "auto", flexGrow: 1 }}>
                 <Table>
                   <TableHead>
@@ -502,7 +511,7 @@ const DashboardPage: React.FC = () => {
                     </TableRow>
                   </TableHead>
                   <TableBody>
-                    {orders
+                    {ordersAssignedToEmployee
                       .slice((page - 1) * rowsPerPage, page * rowsPerPage)
                       .map((order, index) => (
                         <TableRow key={index}>
@@ -595,7 +604,7 @@ const DashboardPage: React.FC = () => {
                     },
                   }}
                 />
-              </Box>
+              </Box></Box>}
             </TableContainer>
           </Grid>)}
 

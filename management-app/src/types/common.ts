@@ -1,5 +1,7 @@
 import { Timestamp } from "firebase/firestore";
 
+export type EmployeeStatus = 'available' | 'break' | 'serving' | 'off duty';
+
 export interface Employee {
   employeeEmail: string;
   employeePhoneNo: string;
@@ -7,6 +9,8 @@ export interface Employee {
   employeeName: string;
   employeeRole: { isEmployee: boolean, isManager: boolean };
   restaurantId: string;
+  employeeStatus: EmployeeStatus;
+  tableNumbers?: string[];
 }
 
 export interface Restaurant {
@@ -115,3 +119,15 @@ export interface Customer {
   userId: string;
   name: string;
 }
+
+export type TableStatus = 'received' | 'serving' | 'payment';
+
+export interface Table {
+  id: number;
+  category: string;  //must come from a predefined set of given values by manager (cant be random strings)
+  size: number | null;
+  occupied: boolean;
+  assignedEmployee: string | null; 
+  orders: string[];
+  status?: TableStatus;
+};

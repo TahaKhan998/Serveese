@@ -116,15 +116,15 @@ const TableSessionPage = ({ params }: { params: Promise<{ tableSessionId: string
   return (
     <div
       style={{
+        marginTop: "40px",
         display: "flex",
         flexDirection: "column",
         justifyContent: "center",
         alignItems: "center",
         textAlign: "center",
-        height: "100vh",
         padding: "2rem",
         boxSizing: "border-box",
-        overflowY: "hidden",
+        minHeight: "100%"
       }}
     >
       <Box
@@ -135,7 +135,7 @@ const TableSessionPage = ({ params }: { params: Promise<{ tableSessionId: string
           alignItems: "center",
           width: "100%",
           height: "100%",
-          maxHeight: "600px",
+          maxWidth: "600px",
           backgroundColor: "rgba(190, 178, 236, 0.1)",
           borderRadius: "12px",
           boxShadow: "0px 4px 12px rgba(0, 0, 0, 0.1)",

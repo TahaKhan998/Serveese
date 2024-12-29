@@ -168,6 +168,7 @@ const LogInForm: React.FC = () => {
           onChange={(e) => setEmployeeID(e.target.value)}
           type="text"
           className="mb-5"
+          sx={{width: '100%'}}
         />
     
         <TextField

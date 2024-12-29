@@ -474,7 +474,10 @@ const OrdersPage: React.FC = () => {
             </AccordionSummary>
             <AccordionDetails>
               <Box sx={{ p: 3 }}>
-
+              {ordersAssignedToSelf.length === 0 ?
+                  <Typography>
+                    There are no unassigned tables at this moment!
+                  </Typography> :
                 <TableContainer
                   component={Paper}
                   elevation={3}
@@ -656,6 +659,7 @@ const OrdersPage: React.FC = () => {
                     />
                   </Box>
                 </TableContainer>
+                }
               </Box>
             </AccordionDetails>
           </Accordion>
