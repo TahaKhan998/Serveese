@@ -13,31 +13,13 @@ import CenteredCircularProgress from "@/components/CenteredCircularProgress"
 import theme from "@/app/theme"
 import entrance from "../../../../public/lotties/entrance.json";
 import Lottie from "lottie-react";
+import { TableSessionData } from "@/types/common";
 
-interface Customer {
-  userId: string;
-  name: string;
-}
-
-
-interface TableSessionData {
-  id: string;
-  restaurantId: string;
-  restaurantName: string;
-  tableId: string;
-  tableName: string;
-  tableNumber: number;
-  isActive: boolean;
-  startedAt?: { seconds: number };
-  completedAt?: { seconds: number };
-  customers: Customer[];
-  orders: string[];
-}
 
 const TableSessionPage = ({ params }: { params: Promise<{ tableSessionId: string }> }) => {
   const { tableSessionId } = use(params);
   const { user } = useAuth();
-  const { setTableSessionId, setRestaurantId } = useTableSession();
+  const { setTableSessionId, setRestaurantId, setSessionOrders } = useTableSession();
   const [TableSessionData, setTableSessionData] = useState<TableSessionData | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -73,6 +55,7 @@ const TableSessionPage = ({ params }: { params: Promise<{ tableSessionId: string
           setTableSessionData(TableSessionData);
           setTableSessionId(tableSessionId);
           setRestaurantId(TableSessionData.restaurantId);
+          setSessionOrders(TableSessionData.orders);
         } else {
           setError("Table session not found");
         }
@@ -102,8 +85,6 @@ const TableSessionPage = ({ params }: { params: Promise<{ tableSessionId: string
     } catch (error) {
       console.error("Error joining table session:", error);
       setError("Error joining table session. Please try again.");
-    } finally {
-      setLoading(false);
     }
   };
 
@@ -193,46 +174,27 @@ const TableSessionPage = ({ params }: { params: Promise<{ tableSessionId: string
           autoplay
           style={{ width: 200 }}
         />
+        <Button
+          variant="contained"
+          color="primary"
+          onClick={handleJoinTableSession}
+          disabled={loading}
+          sx={{
+            padding: "0.75rem",
+            width: "100%",
+            borderRadius: "8px",
+            fontSize: "1rem",
+            textTransform: "none",
+            boxShadow: "0px 2px 6px rgba(0, 0, 0, 0.15)",
+            backgroundColor: theme.palette.primary.main,
+            '&:hover': {
+              backgroundColor: theme.palette.primary.dark,
+            },
+          }}
+        >
+          {loading ? "Joining..." : "Join Session"}
+        </Button>
 
-        {!TableSessionData.customers?.some((customer) => customer.userId === user?.uid) ? (
-          <Button
-            variant="contained"
-            color="primary"
-            onClick={handleJoinTableSession}
-            disabled={loading}
-            sx={{
-              padding: "0.75rem",
-              width: "100%",
-              borderRadius: "8px",
-              fontSize: "1rem",
-              textTransform: "none",
-              boxShadow: "0px 2px 6px rgba(0, 0, 0, 0.15)",
-              backgroundColor: theme.palette.primary.main,
-              '&:hover': {
-                backgroundColor: theme.palette.primary.dark,
-              },
-            }}
-          >
-            {loading ? "Joining..." : "Join Session"}
-          </Button>
-        ) : (
-          <Button
-            variant="contained"
-            color="error"
-            onClick={handleLeaveTableSession}
-            disabled={loading}
-            sx={{
-              padding: "0.75rem",
-              width: "100%",
-              borderRadius: "8px",
-              fontSize: "1rem",
-              textTransform: "none",
-              boxShadow: "0px 2px 6px rgba(0, 0, 0, 0.15)",
-            }}
-          >
-            {loading ? "Leaving..." : "Leave Session"}
-          </Button>
-        )}
       </Box>
 
       {!user && (

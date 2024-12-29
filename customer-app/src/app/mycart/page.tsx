@@ -57,7 +57,7 @@ const CartPage: React.FC = () => {
   const [customerId, setCustomerId] = useState<string | null>(null)
   const addOrderItem = useAddOrderItem()
   const addOrder = useAddOrder()
-  const { tableSessionId, restaurantId } = useTableSession();
+  const { tableSessionId, restaurantId, setSessionOrders } = useTableSession();
   const { user } = useAuth();
   const updateSessionOrder = useUpdateSessionOrder()
 
@@ -169,6 +169,7 @@ const CartPage: React.FC = () => {
     }
     const orderId = await addOrder(restId, tempOrder);
     await updateSessionOrder(sessionId, orderId);
+    setSessionOrders((prev) => [...prev, orderId])
 
     if (paymentResult) {
       router.push(`/orderresult/success`)

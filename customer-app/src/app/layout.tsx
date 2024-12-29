@@ -19,13 +19,13 @@ export default function RootLayout({
       </head>
       <body>
         <AuthProvider>
-          <CartProvider>
-            <TableSessionProvider>
+          <TableSessionProvider>
+            <CartProvider>
               <LayoutMain>
                 {children}
               </LayoutMain>
-            </TableSessionProvider>            
-          </CartProvider>
+            </CartProvider>
+          </TableSessionProvider>
         </AuthProvider>
       </body>
     </html>

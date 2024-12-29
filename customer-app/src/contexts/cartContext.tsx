@@ -1,5 +1,6 @@
 import React, { createContext, useState, useContext, ReactNode, Dispatch, SetStateAction, useEffect } from 'react';
 import { OrderItem } from "@/types/common"
+import { useTableSession } from './TableSessionContext';
 // Define types for a cart item and cart state
 
 interface CartContextType {
@@ -26,6 +27,8 @@ export const useCart = (): CartContextType => {
 // CartProvider component to manage the cart state
 export const CartProvider: React.FC<{ children: ReactNode }> = ({ children }) => {
   const [cart, setCart] = useState<OrderItem[]>([]);
+  const { resetInactivityTimer } = useTableSession();
+  console.log("resetInactivityTimer in CartProvider:", resetInactivityTimer);
 
   // Load cart from localStorage if available
   useEffect(() => {
@@ -37,6 +40,13 @@ export const CartProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
 
   // Save cart to localStorage whenever it changes
   useEffect(() => {
+    if (!resetInactivityTimer) {
+      console.error("resetInactivityTimer is not defined");
+      return;
+    }
+    console.log("Cart changed, resetting inactivity timer");
+    resetInactivityTimer();
+    console.log(resetInactivityTimer)
     if (cart.length > 0) {
       localStorage.setItem('cart', JSON.stringify(cart));
     } else {
