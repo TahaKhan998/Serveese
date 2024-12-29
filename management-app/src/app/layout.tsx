@@ -8,6 +8,8 @@ import ProtectedRoute from "@/components/ProtectedRoute";
 import React from "react";
 import GradientCircularProgress from "@/components/LoadingSpinner";
 import LogIn from "./login/page";
+import { SessionListenerProvider } from "@/contexts/SessionListenerContext";
+import PopUpComponent from "@/components/PopUp";
 import { Box } from "@mui/material";
 
 // Component to render authenticated content
@@ -15,7 +17,7 @@ function AuthenticatedContent({ children }: { children: React.ReactNode }) {
   const { user, isLoaded } = useUserAuth();
 
   if (!isLoaded) {
-    return <GradientCircularProgress/>
+    return <GradientCircularProgress />
   }
 
   return user ? (
@@ -23,7 +25,7 @@ function AuthenticatedContent({ children }: { children: React.ReactNode }) {
       <MainLayout>{children}</MainLayout>
     </ProtectedRoute>
   ) : (
-    <LogIn/>
+    <LogIn />
   );
 }
 
@@ -37,7 +39,12 @@ export default function RootLayout({
       <body className="bg-[#EFF2FB] overflow-y-auto">
         <ThemeProvider theme={theme}>
           <UserAuthContextProvider>
-            <AuthenticatedContent>{children}</AuthenticatedContent>
+            <AuthenticatedContent>
+              <SessionListenerProvider>
+                {children}
+                <PopUpComponent />
+              </SessionListenerProvider>
+            </AuthenticatedContent>
           </UserAuthContextProvider>
         </ThemeProvider>
       </body>
