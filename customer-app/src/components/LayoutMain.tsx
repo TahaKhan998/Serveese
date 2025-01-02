@@ -11,11 +11,14 @@ import PersonIcon from '@mui/icons-material/Person';
 import dynamic from "next/dynamic";
 const Lottie = dynamic(() => import("lottie-react"), { ssr: false });
 import Avatar from '../../public/lotties/Avatar.json'
+import anon_avatar from '../../public/lotties/anon_avatar.json'
 import FastfoodIcon from '@mui/icons-material/Fastfood';
 import FavoriteIcon from '@mui/icons-material/Favorite';
 import DriveFileMoveIcon from '@mui/icons-material/DriveFileMove';
 import { useRouter } from 'next/navigation'
 import { useCart } from '@/contexts/cartContext';
+import LoginIcon from '@mui/icons-material/Login';
+import { auth } from '@/app/firebase/config';
 
 
 const AvatarOptions = {
@@ -24,6 +27,13 @@ const AvatarOptions = {
   autoplay: true,
 };
 
+const AnonAvatarOptions = {
+  animationData: anon_avatar,
+  loop: false,
+  autoplay: true,
+};
+
+
 export default function LayoutMain({
   children,
 }: Readonly<{
@@ -31,30 +41,18 @@ export default function LayoutMain({
 }>) {
   const router = useRouter()
   const [drawerOpen, setDrawerOpen] = useState(false);
-  const [isLoggedIn, setIsLoggedIn] = useState(true);
   const [isMounted, setIsMounted] = useState(false);
 
   const { cart } = useCart();
 
   const totalItems = cart.reduce((acc, item) => acc + item.quantity, 0);
 
-  // Only run on the client side
   React.useEffect(() => {
     setIsMounted(true);
   }, []);
 
   const toggleDrawer = (open: boolean) => {
     setDrawerOpen(open);
-  };
-
-  const handleCurrentOrder = () => {
-    const orderID = 123;
-    router.push(`/orders/${orderID}`)
-  };
-
-  const handlePrevOrder = () => {
-    const userID = 123;
-    router.push(`/orders/archive/${userID}`)
   };
 
   const handleFavorites = () => {
@@ -66,12 +64,20 @@ export default function LayoutMain({
     <Box sx={{ width: 250, display: 'flex', height: '90vh', flexDirection: 'column', justifyContent: 'space-between', paddingTop: 2 }} role="presentation" onClick={() => toggleDrawer(false)} onKeyDown={() => toggleDrawer(false)}>
       {isMounted && (
         <Box sx={{ padding: 2, textAlign: 'center', display: 'flex', flexDirection: 'row', alignItems: 'center' }} key="avatar">
-          <Lottie
+          {auth.currentUser ? <Lottie
             animationData={AvatarOptions.animationData}
             loop={AvatarOptions.loop}
             autoplay={AvatarOptions.autoplay}
             style={{ width: 150, height: 150 }}
           />
+          :
+          <Lottie
+            animationData={AnonAvatarOptions.animationData}
+            loop={AnonAvatarOptions.loop}
+            autoplay={AnonAvatarOptions.autoplay}
+            style={{ width: 150, height: 150 }}
+          />
+          }
           <Typography
             sx={{
               fontFamily: "Saira, sans-serif",
@@ -80,7 +86,7 @@ export default function LayoutMain({
             }}
             variant="h6"
           >
-            Welcome Amir!
+            {auth.currentUser ?  "Welcome Amir!" : "Welcome 😊"}
           </Typography>
         </Box>
       )}
@@ -92,8 +98,8 @@ export default function LayoutMain({
               width: "100%",
               borderRadius: 1,
               '&:active': {
-                transform: 'scale(0.98)', // Shrink on click
-                boxShadow: '0px 4px 6px rgba(0, 0, 0, 0.1)', // Click shadow
+                transform: 'scale(0.98)',
+                boxShadow: '0px 4px 6px rgba(0, 0, 0, 0.1)',
               },
             }}
           >
@@ -106,13 +112,13 @@ export default function LayoutMain({
 
         <Button variant="text" sx={{ width: '100%', color: 'black' }} onClick={() => router.push("/categories")}>
           <ListItem
-            key="Order Tracking"
+            key="Menu"
             sx={{
               width: "100%",
               borderRadius: 1,
               '&:active': {
-                transform: 'scale(0.98)', // Shrink on click
-                boxShadow: '0px 4px 6px rgba(0, 0, 0, 0.1)', // Click shadow
+                transform: 'scale(0.98)',
+                boxShadow: '0px 4px 6px rgba(0, 0, 0, 0.1)',
               },
             }}
           >
@@ -122,16 +128,16 @@ export default function LayoutMain({
             <ListItemText primary="Menu" />
           </ListItem>
         </Button>
-
-        <Button variant="text" sx={{ width: '100%', color: 'black' }} onClick={() => router.push('/myorders')}>
+        {auth.currentUser && (
+        <><Button variant="text" sx={{ width: '100%', color: 'black' }} onClick={() => router.push('/myorders')}>
           <ListItem
-            key="previous orders"
+            key="Orders"
             sx={{
               width: "100%",
               borderRadius: 1,
               '&:active': {
-                transform: 'scale(0.98)', // Shrink on click
-                boxShadow: '0px 4px 6px rgba(0, 0, 0, 0.1)', // Click shadow
+                transform: 'scale(0.98)',
+                boxShadow: '0px 4px 6px rgba(0, 0, 0, 0.1)',
               },
             }}
           >
@@ -149,8 +155,8 @@ export default function LayoutMain({
               width: "100%",
               borderRadius: 1,
               '&:active': {
-                transform: 'scale(0.98)', // Shrink on click
-                boxShadow: '0px 4px 6px rgba(0, 0, 0, 0.1)', // Click shadow
+                transform: 'scale(0.98)',
+                boxShadow: '0px 4px 6px rgba(0, 0, 0, 0.1)',
               },
             }}
           >
@@ -168,8 +174,8 @@ export default function LayoutMain({
               width: "100%",
               borderRadius: 1,
               '&:active': {
-                transform: 'scale(0.98)', // Shrink on click
-                boxShadow: '0px 4px 6px rgba(0, 0, 0, 0.1)', // Click shadow
+                transform: 'scale(0.98)',
+                boxShadow: '0px 4px 6px rgba(0, 0, 0, 0.1)',
               },
             }}
           >
@@ -179,6 +185,7 @@ export default function LayoutMain({
             <ListItemText primary="Account" />
           </ListItem>
         </Button>
+        </>)}
       </List>
 
       {/* Add new items at the bottom */}
@@ -190,8 +197,8 @@ export default function LayoutMain({
               width: "100%",
               borderRadius: 1,
               '&:active': {
-                transform: 'scale(0.98)', // Shrink on click
-                boxShadow: '0px 4px 6px rgba(0, 0, 0, 0.1)', // Click shadow
+                transform: 'scale(0.98)',
+                boxShadow: '0px 4px 6px rgba(0, 0, 0, 0.1)',
               },
             }}
           >
@@ -201,7 +208,7 @@ export default function LayoutMain({
             <ListItemText primary="Settings" />
           </ListItem>
         </Button>
-
+        {auth.currentUser ? (
         <Button variant="text" sx={{ width: '100%', color: 'black' }} onClick={() => router.push("/logout")}>
           <ListItem
             key="Logout"
@@ -209,8 +216,8 @@ export default function LayoutMain({
               width: "100%",
               borderRadius: 1,
               '&:active': {
-                transform: 'scale(0.98)', // Shrink on click
-                boxShadow: '0px 4px 6px rgba(0, 0, 0, 0.1)', // Click shadow
+                transform: 'scale(0.98)',
+                boxShadow: '0px 4px 6px rgba(0, 0, 0, 0.1)',
               },
             }}
           >
@@ -219,7 +226,26 @@ export default function LayoutMain({
             </ListItemIcon>
             <ListItemText primary="Logout" />
           </ListItem>
-        </Button>
+        </Button>)
+        :
+        (<Button variant="text" sx={{ width: '100%', color: 'black' }} onClick={() => router.push("/login")}>
+          <ListItem
+            key="Login"
+            sx={{
+              width: "100%",
+              borderRadius: 1,
+              '&:active': {
+                transform: 'scale(0.98)',
+                boxShadow: '0px 4px 6px rgba(0, 0, 0, 0.1)',
+              },
+            }}
+          >
+            <ListItemIcon>
+              <LoginIcon sx={{ color: "#462B9C" }} />
+            </ListItemIcon>
+            <ListItemText primary="Login" />
+          </ListItem>
+        </Button>)}
       </List>
     </Box>
   );
@@ -267,11 +293,16 @@ export default function LayoutMain({
           >
             ServEase
           </Typography>
+          {auth.currentUser ? (
           <IconButton onClick={() => router.push(`/mycart`)} sx={{ color: "white" }}>
             <Badge badgeContent={totalItems} color="secondary">
               <ShoppingBasketIcon />
             </Badge>
-          </IconButton>
+          </IconButton>) 
+          :
+          <IconButton onClick={() => router.push(`/login`)} sx={{ color: "white" }}>
+              <LoginIcon />
+          </IconButton>}
         </Box>
       </Box>
 

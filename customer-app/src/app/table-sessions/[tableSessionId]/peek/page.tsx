@@ -24,7 +24,6 @@ import loneOrder from "../../../../../public/lotties/loneOrder.json";
 import { useRouter } from 'next/navigation';
 
 
-// Funny name generators
 const adjectives = [
   'Hungry', 'Spicy', 'Crispy', 'Saucy', 'Zesty', 
   'Cheesy', 'Salty', 'Tasty', 'Juicy', 'Crunchy'

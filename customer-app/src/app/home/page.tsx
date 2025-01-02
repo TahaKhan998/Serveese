@@ -4,20 +4,12 @@ import { Box, Typography, IconButton, Grid, Container, Button, Chip } from "@mui
 import MicIcon from '@mui/icons-material/Mic';
 import AddShoppingCartIcon from '@mui/icons-material/AddShoppingCart';
 import ChevronRightIcon from '@mui/icons-material/ChevronRight';
-import Link from "next/link";
 import "./promotion.css";
-import { categories, categoryItems, menuItems } from "../data";
+import { categories } from "../data";
 import { useRouter } from "next/navigation";
 import useMenuItems from "@/hooks/menuitem/useMenuItems";
-import useMenuItemCustomizations from "@/hooks/customization/useMenuItemCustomizations";
 import useOrders from "@/hooks/order/useOrders";
-import useAddOrder from "@/hooks/order/useAddOrder";
-import useUpdateOrder from "@/hooks/order/useUpdateOrder";
 import { MenuItem, Order } from "@/types/common";
-import { Timestamp } from "firebase/firestore";
-import dynamic from "next/dynamic";
-const Lottie = dynamic(() => import("lottie-react"), { ssr: false });
-import loading from "./../../../public/lotties/loading.json"
 import LoadingAnimation from "@/components/loading";
 import { useTableSession } from "@/contexts/TableSessionContext";
 import { useAuth } from "@/contexts/AuthContext";

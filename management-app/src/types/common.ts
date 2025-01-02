@@ -4,7 +4,7 @@ export type EmployeeStatus = 'available' | 'break' | 'serving' | 'off duty';
 
 export interface Employee {
   employeeEmail: string;
-  employeePhoneNo: string;
+  employeePhoneNo?: string;
   employeeID: string;
   employeeName: string;
   employeeRole: { isEmployee: boolean, isManager: boolean };
@@ -105,7 +105,7 @@ export interface Table {
   id: number;
   category: string;  //must come from a predefined set of given values by manager (cant be random strings)
   size: number | null;
-  occupied: boolean;
+  sessionId: string | null;
   assignedEmployee: string | null; 
   orders: string[];
   status?: TableStatus;
