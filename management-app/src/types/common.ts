@@ -112,3 +112,11 @@ export interface Table {
   orders: string[];
   status?: TableStatus;
 }
+
+export interface Notification {
+  id: number;
+  title: string;
+  description?: string;
+  timestamp: string;
+  read: boolean;
+}
