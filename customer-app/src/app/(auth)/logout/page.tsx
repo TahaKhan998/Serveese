@@ -13,7 +13,7 @@ const LogoutPage = () => {
       try {
         await signOut(auth);
         console.log('Logged out successfully');
-        router.push('/'); // Redirect to the home page
+        router.push('/');
       } catch (error) {
         console.error('Error during logout:', error);
       }

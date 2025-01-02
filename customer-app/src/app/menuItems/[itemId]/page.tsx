@@ -9,6 +9,7 @@ import useMenuItems from "@/hooks/menuitem/useMenuItems";
 import { Customization, CustomizationOption, CustomizationSelection, MenuItem, OrderItem } from "@/types/common";
 import useOneMenuItemCustomizations from "@/hooks/customization/useOneMenuItemCustomizations";
 import { useTableSession } from "@/contexts/TableSessionContext";
+import { useAuth } from "@/contexts/AuthContext";
 
 const FoodItemPage = () => {
   // Access the dynamic path parameter using usePathname
@@ -32,6 +33,7 @@ const FoodItemPage = () => {
   const [totalPrice, setTotalPrice] = useState<number>(0);
   const [caloriesColor, setCaloriesColor] = useState("");
   const cart = useCart()
+  const { user } = useAuth();
 
   // Track scroll position for sticky behavior
   const [isSticky, setIsSticky] = useState(false);
@@ -330,7 +332,7 @@ const FoodItemPage = () => {
                 transition: "all 0.3s ease",
               }}>
               <Typography sx={{ fontWeight: "bold", fontSize: "1.4rem", color: "#EEA734" }}>
-                {`$ ${(totalPrice).toFixed(2)}`}
+                {user ? `$ ${(totalPrice).toFixed(2)}` : ""}
               </Typography>
             </Box>
             {isSticky && (<Box
@@ -351,7 +353,7 @@ const FoodItemPage = () => {
               }}
             >
               <Typography sx={{ fontWeight: "bold", fontSize: "1.4rem", color: "#EEA734" }}>
-                {`$ ${(totalPrice).toFixed(2)}`}
+                {user ? `$ ${(totalPrice).toFixed(2)}` : ""}
               </Typography>
               <Typography
                 sx={{
@@ -374,13 +376,13 @@ const FoodItemPage = () => {
             <Box sx={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 2 }}>
               <Typography variant="h4">{menuItem.name}</Typography>
               <Box sx={{ display: "flex", alignItems: "center" }}>
-                <IconButton onClick={handleDecrement} disabled={itemCount === 1}>
+                <IconButton onClick={handleDecrement} disabled={itemCount === 1 || !user}>
                   <RemoveIcon />
                 </IconButton>
                 <Typography sx={{ margin: "0 10px" }} variant="h6">
                   {itemCount}
                 </Typography>
-                <IconButton onClick={handleIncrement}>
+                <IconButton onClick={handleIncrement} disabled={!user}>
                   <AddIcon />
                 </IconButton>
               </Box>
@@ -432,6 +434,7 @@ const FoodItemPage = () => {
                             key={option.id}
                             control={
                               <Radio
+                                disabled={!user}
                                 checked={selectedCustomizations.some(
                                   (c) =>
                                     c.customizationName === customization.name &&
@@ -454,6 +457,7 @@ const FoodItemPage = () => {
                             key={option.id}
                             control={
                               <Checkbox
+                                disabled={!user}
                                 checked={selectedCustomizations.some(
                                   (c) =>
                                     c.customizationName === customization.name &&
@@ -476,6 +480,7 @@ const FoodItemPage = () => {
                 ))}</>)}
 
           </Box>
+          {user && (<>
           <Box sx={{ padding: 2 }}>
             {/* Notes Section */}
             <TextField
@@ -501,11 +506,12 @@ const FoodItemPage = () => {
               onChange={(e) => setNote(e.target.value)}
             />
           </Box>
+          
           <Box sx={{ padding: 2 }}>
             <Button onClick={() => handleAddCart()} sx={{ width: '100%', paddingLeft: 2, paddingRight: 2, backgroundColor: "#462B9C", color: 'white' }}>
               Add to Cart
             </Button>
-          </Box>
+          </Box></>)}
         </Box>
 
 

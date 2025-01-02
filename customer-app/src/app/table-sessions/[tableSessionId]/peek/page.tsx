@@ -28,7 +28,6 @@ import loneOrder from "../../../../../public/lotties/loneOrder.json";
 import { useRouter } from 'next/navigation';
 
 
-// Funny name generators
 const adjectives = [
   'Happy', 'Bright', 'Brave', 'Cozy', 'Calm', 
   'Sweet', 'Gentle', 'Kind', 'Sunny', 'Breezy'
