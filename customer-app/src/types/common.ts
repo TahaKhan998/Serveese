@@ -79,7 +79,7 @@ export interface OrderItem {
 
 export interface Order {
   id: string;
-  customerId: string;
+  customerId: string | null;
   sessionId: string;
   orderItemIds: string[];
   totalPrice: number;
@@ -95,3 +95,23 @@ export interface Order {
   isRated: boolean;
 }
 
+
+export interface TableSessionData {
+  id: string;
+  restaurantId: string;
+  restaurantName: string;
+  tableId: string;
+  tableName: string;
+  tableNumber: number;
+  isActive: boolean;
+  inactivityCheck: false;
+  startedAt?: { seconds: number };
+  completedAt?: { seconds: number };
+  customers: Customer[];
+  orders: string[];
+}
+
+export interface Customer {
+  userId: string;
+  name: string;
+}

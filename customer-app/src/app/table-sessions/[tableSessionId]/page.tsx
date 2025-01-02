@@ -10,31 +10,16 @@ import { useRouter } from "next/navigation";
 import { CircularProgress, Box, Container, Typography, Button, List, ListItem, Divider, Alert } from "@mui/material";
 import { useTableSession } from "@/contexts/TableSessionContext";
 import CenteredCircularProgress from "@/components/CenteredCircularProgress"
+import theme from "@/app/theme"
+import entrance from "../../../../public/lotties/entrance.json";
+import Lottie from "lottie-react";
+import { TableSessionData } from "@/types/common";
 
-interface Customer {
-    userId: string;
-    name: string;
-  }
-
-
-interface TableSessionData {
-  id: string;
-  restaurantId: string;
-  restaurantName: string;
-  tableId: string;
-  tableName: string;
-  tableNumber: number;
-  isActive: boolean;
-  startedAt?: { seconds: number };
-  completedAt?: { seconds: number };
-  customers: Customer[];
-  orders: string[];
-}
 
 const TableSessionPage = ({ params }: { params: Promise<{ tableSessionId: string }> }) => {
   const { tableSessionId } = use(params);
   const { user } = useAuth();
-  const { setTableSessionId } = useTableSession();
+  const { setTableSessionId, setRestaurantId, setSessionOrders } = useTableSession();
   const [TableSessionData, setTableSessionData] = useState<TableSessionData | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -69,6 +54,8 @@ const TableSessionPage = ({ params }: { params: Promise<{ tableSessionId: string
           const TableSessionData = { id: docSnapshot.id, ...docSnapshot.data() } as TableSessionData;
           setTableSessionData(TableSessionData);
           setTableSessionId(tableSessionId);
+          setRestaurantId(TableSessionData.restaurantId);
+          setSessionOrders(TableSessionData.orders);
         } else {
           setError("Table session not found");
         }
@@ -82,6 +69,7 @@ const TableSessionPage = ({ params }: { params: Promise<{ tableSessionId: string
     return () => unsubscribe();
   }, [tableSessionId]);
 
+
   const handleJoinTableSession = async () => {
     if (!user || !tableSessionId) return;
 
@@ -93,11 +81,10 @@ const TableSessionPage = ({ params }: { params: Promise<{ tableSessionId: string
       await updateDoc(sessionRef, {
         customers: arrayUnion(customerData),
       });
+      router.push("/home")
     } catch (error) {
       console.error("Error joining table session:", error);
       setError("Error joining table session. Please try again.");
-    } finally {
-      setLoading(false);
     }
   };
 
@@ -123,96 +110,101 @@ const TableSessionPage = ({ params }: { params: Promise<{ tableSessionId: string
 
 
   if (error) return <Alert severity="error">{error}</Alert>;
-  if (!TableSessionData || !user) 
-    return <CenteredCircularProgress/>
+  if (!TableSessionData || !user)
+    return <CenteredCircularProgress />
 
   return (
-    <Container
-        maxWidth="md"
-        sx={{
-            marginTop: "2rem",
-            display: "flex",
-            flexDirection: "column",
-            alignItems: "center",
-            textAlign: "center",
-        }}
+    <div
+      style={{
+        marginTop: "40px",
+        display: "flex",
+        flexDirection: "column",
+        justifyContent: "center",
+        alignItems: "center",
+        textAlign: "center",
+        padding: "2rem",
+        boxSizing: "border-box",
+        minHeight: "100%"
+      }}
     >
-      <Typography variant="h4" gutterBottom>
-        Session for {TableSessionData.tableName}
-      </Typography>
-      <Typography variant="body1">
-        <strong>Restaurant Name:</strong> {TableSessionData.restaurantName}
-      </Typography>
-      <Typography variant="body1">
-        <strong>Table Number:</strong> {TableSessionData.tableNumber}
-      </Typography>
-      <Typography variant="body1">
-        <strong>Started At:</strong> {TableSessionData.startedAt ? new Date(TableSessionData.startedAt.seconds * 1000).toLocaleString() : "N/A"}
-      </Typography>
-      <Typography variant="body1">
-        <strong>Completed At:</strong> {TableSessionData.completedAt ? new Date(TableSessionData.completedAt.seconds * 1000).toLocaleString() : "N/A"}
-      </Typography>
-      <Typography variant="body1">
-        <strong>Is Active:</strong> {TableSessionData.isActive ? "Yes" : "No"}
-      </Typography>
+      <Box
+        sx={{
+          display: "flex",
+          flexDirection: "column",
+          justifyContent: "center",
+          alignItems: "center",
+          width: "100%",
+          height: "100%",
+          maxWidth: "600px",
+          backgroundColor: "rgba(190, 178, 236, 0.1)",
+          borderRadius: "12px",
+          boxShadow: "0px 4px 12px rgba(0, 0, 0, 0.1)",
+          padding: "2rem",
+        }}
+      >
+        <Box sx={{ marginBottom: "1.5rem" }}>
+          <Typography
+            variant="body1"
+            color="text.secondary"
+          >
+            You’re about to {TableSessionData?.isActive ? "join" : "start"} a session at{" "}
+            <strong>{TableSessionData?.restaurantName || "Restaurant"}</strong>.
+          </Typography>
+        </Box>
 
-      <Divider style={{ margin: "1rem 0" }} />
+        <Box
+          sx={{
+            padding: "1rem",
+            backgroundColor: "rgba(212, 204, 245, 0.2)",
+            borderRadius: "8px",
+            textAlign: "center",
+          }}
+        >
+          <Typography
+            variant="body2"
+            color="text.secondary"
+            sx={{ marginBottom: "0.5rem", fontSize: "14px" }}
+          >
+            <strong>There are</strong> <strong style={{ color: `${theme.palette.primary.light}` }}>{TableSessionData?.customers?.length || 0}</strong><strong> sessionmates browsing the menu...</strong>
+          </Typography>
+        </Box>
+        <Lottie
+          animationData={entrance}
+          loop
+          autoplay
+          style={{ width: 200 }}
+        />
+        <Button
+          variant="contained"
+          color="primary"
+          onClick={handleJoinTableSession}
+          disabled={loading}
+          sx={{
+            padding: "0.75rem",
+            width: "100%",
+            borderRadius: "8px",
+            fontSize: "1rem",
+            textTransform: "none",
+            boxShadow: "0px 2px 6px rgba(0, 0, 0, 0.15)",
+            backgroundColor: theme.palette.primary.main,
+            '&:hover': {
+              backgroundColor: theme.palette.primary.dark,
+            },
+          }}
+        >
+          {loading ? "Joining..." : "Join Session"}
+        </Button>
 
-      <Typography variant="h6">Customers:</Typography>
-      <List>
-        {TableSessionData.customers && TableSessionData.customers.length > 0 ? (
-          TableSessionData.customers.map((customer) => (
-            <ListItem key={customer.userId}>{customer.name} (User ID: {customer.userId})</ListItem>
-          ))
-        ) : (
-          <Typography>No customers have joined yet.</Typography>
-        )}
-      </List>
-
-      <Typography variant="h6">Orders:</Typography>
-      <List>
-        {TableSessionData.orders && TableSessionData.orders.length > 0 ? (
-          TableSessionData.orders.map((order, index) => (
-            <ListItem key={index}>{order}</ListItem>
-          ))
-        ) : (
-          <Typography>No orders placed yet.</Typography>
-        )}
-      </List>
-
-      {user && TableSessionData.isActive && (
-        <>
-          {!TableSessionData.customers?.some((customer) => customer.userId === user.uid) ? (
-            <Button
-              variant="contained"
-              color="primary"
-              onClick={handleJoinTableSession}
-              disabled={loading}
-              style={{ marginTop: "1rem" }}
-            >
-              {loading ? "Joining..." : "Join Session"}
-            </Button>
-          ) : (
-            <Button
-              variant="contained"
-              color="secondary"
-              onClick={handleLeaveTableSession}
-              disabled={loading}
-              style={{ marginTop: "1rem" }}
-            >
-              {loading ? "Leaving..." : "Leave Session"}
-            </Button>
-          )}
-        </>
-      )}
+      </Box>
 
       {!user && (
-        <Alert severity="info" style={{ marginTop: "1rem" }}>
-          Please log in to join a session.
+        <Alert severity="info" sx={{ marginTop: "1.5rem", maxWidth: "600px" }}>
+          Please log in to join or leave a session.
         </Alert>
       )}
-    </Container>
+    </div>
   );
+
 };
 
 export default TableSessionPage;
