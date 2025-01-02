@@ -124,10 +124,20 @@ export type TableStatus = 'received' | 'serving' | 'payment';
 
 export interface Table {
   id: number;
-  category: string;  //must come from a predefined set of given values by manager (cant be random strings)
-  size: number | null;
-  sessionId: string | null;
-  assignedEmployee: string | null; 
+  name: string;
+  category: string; //must come from a predefined set of given values by manager (cant be random strings)
+  size: number;
+  occupied: boolean;
+  assignedEmployee: string | null;
+  defaultEmployee?: string | null;
   orders: string[];
   status?: TableStatus;
-};
+}
+
+export interface Notification {
+  id: number;
+  title: string;
+  description?: string;
+  timestamp: string;
+  read: boolean;
+}

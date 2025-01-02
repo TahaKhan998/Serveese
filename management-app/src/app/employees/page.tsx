@@ -19,6 +19,8 @@ import {
   Checkbox, 
   FormControlLabel,
   InputLabel,
+  Autocomplete,
+  TextareaAutosize,
 } from "@mui/material";
 import { createAvatar } from '@dicebear/core';
 import { lorelei } from '@dicebear/collection';
@@ -296,28 +298,33 @@ export default function EmployeeManagement() {
             Send Notification
           </Typography>
           <Box sx={{ display: "flex", gap: 2, flexWrap: 'wrap' }}>
-            <Select
-              value={selectedEmployee || ""}
-              onChange={(e) => setSelectedEmployee(e.target.value)}
-              displayEmpty
-              fullWidth
-              sx={{ minWidth: 150, borderRadius: 2, bgcolor: "#fff", flex: 1 }}
-            >
-              <MenuItem value="">
-                <em>Select Employee</em>
-              </MenuItem>
-              {employees.map((emp) => (
-                <MenuItem key={emp.employeeID} value={emp.employeeID}>
-                  {emp.employeeName}
-                </MenuItem>
-              ))}
-            </Select>
-            <TextField
-              fullWidth
+            <FormControl sx={{flex: 1}}>
+              <Autocomplete
+                sx={{height: 50}}
+                options={employees.map(employee => employee.employeeName)}
+                getOptionLabel={(option) => option || ""}
+                value={selectedEmployee}
+                onChange={(event, newValue) => setSelectedEmployee(newValue || null)}
+                renderInput={(params) => <TextField {...params} label="Assigned Employee" />}
+              />
+            </FormControl>
+            <TextareaAutosize
               placeholder="Enter notification message..."
               value={notification}
               onChange={(e) => setNotification(e.target.value)}
-              sx={{ borderRadius: 2, bgcolor: "#fff", flex: 6 }}
+              style={{
+                width: 400,
+                height: 56,
+                minHeight: 56,
+                maxHeight: 'auto',
+                borderRadius: '8px',
+                backgroundColor: '#fff',
+                flex: 6,
+                border: '1px solid #ccc',
+                textAlign: 'left',
+                paddingLeft: 10,
+                lineHeight: '56px',
+              }}
             />
             <Button
               variant="contained"

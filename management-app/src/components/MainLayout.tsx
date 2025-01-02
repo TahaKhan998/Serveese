@@ -31,11 +31,13 @@ import Select, { SelectChangeEvent } from '@mui/material/Select';
 import { useUserAuth } from '@/contexts/UserAuthContext';
 import { usePathname, useRouter } from "next/navigation";
 import NotificationsNoneOutlinedIcon from '@mui/icons-material/NotificationsNoneOutlined';
-import { Badge, Dialog, DialogActions, DialogContent, Menu, DialogTitle, Button } from '@mui/material';
+import { Badge, Dialog, DialogActions, DialogContent, Menu, DialogTitle, Button, Tooltip } from '@mui/material';
 import { todoListData } from '@/app/data';
 import CancelOutlinedIcon from '@mui/icons-material/CancelOutlined';
 import TableBarIcon from '@mui/icons-material/TableBar';
 import BadgeIcon from '@mui/icons-material/Badge';
+import CheckCircleOutlineIcon from '@mui/icons-material/CheckCircleOutline';
+import { Notification } from '@/types/common';
 
 
 
@@ -179,11 +181,25 @@ const Drawer = styled(MuiDrawer, { shouldForwardProp: (prop) => prop !== 'open' 
 export const MainLayout = ({ children }: { children: React.ReactNode }) => {
   const theme = useTheme();
   const [open, setOpen] = React.useState(true);
-  const [openDialog, setOpenDialog] = React.useState(false);
   const [personStatus, setPersonStatus] = React.useState<string>(localStorage.getItem('personStatus') || 'Off');
   const router = useRouter();
   const [anchorEl, setAnchorEl] = React.useState<null | HTMLElement>(null);
-  const [notifications, setNotifications] = React.useState<todoType[]>(todoListData);
+  const [notifications, setNotifications] = React.useState<Notification[]>([
+    { 
+      id: 1, 
+      title: 'From Management', 
+      description: 'Table 8 Needs Assistance with Payment',
+      timestamp: '2 mins ago',
+      read: false 
+    },
+    { 
+      id: 2, 
+      title: 'End of Month Meeting Scheduled', 
+      description: 'Team sync at 2 PM Tomorrow',
+      timestamp: '1 hour ago',
+      read: false 
+    }
+  ]);
   const { authEmployee, logOut } = useUserAuth();
   
 
@@ -205,15 +221,16 @@ export const MainLayout = ({ children }: { children: React.ReactNode }) => {
 
 
 
-  const handleOpen = (event: React.MouseEvent<HTMLElement>) => {
+  const handleOpen = (event: React.MouseEvent<HTMLButtonElement>) => {
     setAnchorEl(event.currentTarget);
   };
 
   const handleClose = () => {
     setAnchorEl(null);
   };
-  const handleMarkAsRead = (index: number) => {
-    setNotifications((prev) => prev.filter((_, i) => i !== index));
+
+  const handleMarkAsRead = (id: number) => {
+    setNotifications(notifications.filter((notification: Notification) => notification.id !== id));
   };
 
 
@@ -283,86 +300,100 @@ export const MainLayout = ({ children }: { children: React.ReactNode }) => {
             </Typography>
           </div>
           <div style={{ display: 'flex', alignItems: 'center' }}>
-            <div style={{ cursor: "pointer" }}>
-              <IconButton onClick={handleOpen}>
-                <Badge color="error" badgeContent={notifications.length} max={9}>
-                  <NotificationsNoneOutlinedIcon fontSize="large" color="primary" />
-                </Badge>
-              </IconButton>
+            <div>
+              <Tooltip title="Notifications">
+                <IconButton onClick={handleOpen} className="hover:bg-gray-100 transition-all">
+                  <Badge 
+                    badgeContent={notifications.length} 
+                    color="error" 
+                    max={9}
+                    anchorOrigin={{
+                      vertical: 'top',
+                      horizontal: 'right',
+                    }}
+                  >
+                    <NotificationsNoneOutlinedIcon 
+                      fontSize="medium" 
+                      className="text-blue-600" 
+                    />
+                  </Badge>
+                </IconButton>
+              </Tooltip>
+
               <Menu
                 anchorEl={anchorEl}
                 open={Boolean(anchorEl)}
                 onClose={handleClose}
                 anchorOrigin={{
-                  vertical: "bottom",
-                  horizontal: "center",
+                  vertical: 'bottom',
+                  horizontal: 'right',
                 }}
                 transformOrigin={{
-                  vertical: "top",
-                  horizontal: "center",
+                  vertical: 'top',
+                  horizontal: 'right',
                 }}
                 PaperProps={{
-                  style: {
-                    maxHeight: 400,
-                    width: "320px",
-                    borderRadius: "12px",
-                    boxShadow: "0px 4px 12px rgba(0, 0, 0, 0.1)",
-                    padding: "8px",
-                    backgroundColor: "#ffffff",
-                  },
-                }}
-                sx={{
-                  "& .MuiPaper-root::-webkit-scrollbar": {
-                    width: "6px",
-                  },
-                  "& .MuiPaper-root::-webkit-scrollbar-thumb": {
-                    backgroundColor: "#7e57c2",
-                    borderRadius: "12px",
-                  },
-                  "& .MuiPaper-root::-webkit-scrollbar-track": {
-                    backgroundColor: "#f0f0f0",
-                    borderRadius: "12px",
-                  },
+                  className: 'rounded-xl shadow-lg border border-gray-100 w-96 max-h-[500px] overflow-auto'
                 }}
               >
+                <Box className="p-4 border-b border-gray-200 flex justify-between items-center">
+                  <Typography variant="h6" className="font-semibold text-gray-800">
+                    Notifications
+                  </Typography>
+                  <Typography 
+                    variant="body2" 
+                    className="text-blue-600 cursor-pointer hover:underline"
+                    onClick={() => setNotifications([])}
+                  >
+                    Clear All
+                  </Typography>
+                </Box>
+
                 {notifications.length > 0 ? (
-                  notifications.map((notification, index) => (
-                    <Box
-                      key={index}
-                      display="flex"
-                      alignItems="center"
-                      justifyContent="space-between"
-                      padding="12px 16px"
-                      borderBottom="1px solid #f0f0f0"
-                      sx={{
-                        "&:hover": {
-                          backgroundColor: "#f9f9f9",
-                        },
-                        borderRadius: "8px",
-                      }}
+                  notifications.map((notification) => (
+                    <Box 
+                      key={notification.id} 
+                      className="p-4 hover:bg-gray-50 border-b border-gray-100 flex items-center justify-between group"
                     >
-                      <Box display="flex" alignItems="center" gap="12px">
-                        <Typography variant="body2" fontWeight="500" color="text.primary">
-                          {notification.title}
-                        </Typography>
+                      <Box className="flex items-center space-x-3">
+                        <CheckCircleOutlineIcon className="text-green-500" />
+                        <Box>
+                          <Typography variant="body1" className="font-medium text-gray-800">
+                            {notification.title}
+                          </Typography>
+                          <Typography variant="body2" className="text-gray-500">
+                            {notification.description}
+                          </Typography>
+                          <Typography variant="caption" className="text-gray-400">
+                            {notification.timestamp}
+                          </Typography>
+                        </Box>
                       </Box>
-                      <IconButton
+                      <Button
                         size="small"
-                        onClick={() => handleMarkAsRead(index)}
+                        onClick={() => handleMarkAsRead(notification.id)}
+                        variant="outlined"
                         sx={{
-                          backgroundColor: "#f5f5f5",
-                          "&:hover": {
-                            backgroundColor: "#e0e0e0",
+                          textTransform: 'none',
+                          color: 'gray',
+                          borderColor: 'gray',
+                          borderRadius: 2,
+                          transition: 'all 0.3s ease',
+                          '&:hover': {
+                            color: 'red',
+                            borderColor: 'red',
+                            backgroundColor: '#fbeaea',
                           },
                         }}
                       >
-                        <CancelOutlinedIcon fontSize="small" />
-                      </IconButton>
+                        Read
+                      </Button>
                     </Box>
                   ))
                 ) : (
-                  <Box display="flex" justifyContent="center" alignItems="center" padding="16px">
-                    <Typography variant="body2" color="text.secondary">
+                  <Box className="flex flex-col items-center justify-center p-6 space-y-2">
+                    <NotificationsNoneOutlinedIcon className="text-gray-400 text-4xl" />
+                    <Typography variant="body1" className="text-gray-600">
                       No notifications
                     </Typography>
                   </Box>
