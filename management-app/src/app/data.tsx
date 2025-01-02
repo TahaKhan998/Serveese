@@ -669,6 +669,44 @@ export const addonsDummyItems = [
   },
 ];
 
+export const notificationsDummy = [
+  { 
+      id: 1, 
+      title: 'From Management', 
+      description: 'Table 8 Needs Assistance with Payment',
+      timestamp: '2 mins ago',
+      read: false 
+  },
+  { 
+      id: 2, 
+      title: 'End of Month Meeting Scheduled', 
+      description: 'Team sync at 2 PM Tomorrow',
+      timestamp: '1 hour ago',
+      read: false 
+  },
+  { 
+      id: 3, 
+      title: 'New Menu Update', 
+      description: 'Updated menu items are now live for review',
+      timestamp: '3 hours ago',
+      read: false 
+  },
+  { 
+      id: 4, 
+      title: 'Weekly Performance Review', 
+      description: 'Performance insights have been shared on the dashboard',
+      timestamp: '1 day ago',
+      read: false 
+  },
+  { 
+      id: 5, 
+      title: 'Holiday Notice', 
+      description: 'Restaurant will be closed next Monday for a public holiday',
+      timestamp: '2 days ago',
+      read: false 
+  }
+];
+
 
 
 export const employeesDummy = [
