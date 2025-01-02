@@ -4,7 +4,7 @@ export type EmployeeStatus = 'available' | 'break' | 'serving' | 'off duty';
 
 export interface Employee {
   employeeEmail: string;
-  employeePhoneNo: string;
+  employeePhoneNo?: string;
   employeeID: string;
   employeeName: string;
   employeeRole: { isEmployee: boolean, isManager: boolean };

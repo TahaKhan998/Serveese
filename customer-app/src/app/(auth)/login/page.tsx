@@ -1,8 +1,6 @@
 "use client";
 import React from "react";
-import NavBar from "@/components/NavBar";
-import Footer from "@/components/Footer";
-import LoginEmailForm from "@/components/forms/LoginEmailForm"; // Update import
+import LoginEmailForm from "@/components/forms/LoginEmailForm";
 import { Box, Button, Link as MuiLink, Typography } from "@mui/material";
 import Link from "next/link";
 
@@ -37,7 +35,7 @@ const LoginPage: React.FC = () => {
           Order <span style={{ color: "#5E2DBF" }}>wherever</span> you want
         </Typography>
         <Typography sx={{ marginTop: 4 }}>
-          Get exclusive deals, faster checkouts, and enjoy personalized meal
+          Get exclusive deals, View order history, and enjoy personalized meal
           recommendations.
         </Typography>
       </Box>

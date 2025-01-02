@@ -4,20 +4,12 @@ import { Box, Typography, IconButton, Grid, Container, Button, Chip } from "@mui
 import MicIcon from '@mui/icons-material/Mic';
 import AddShoppingCartIcon from '@mui/icons-material/AddShoppingCart';
 import ChevronRightIcon from '@mui/icons-material/ChevronRight';
-import Link from "next/link";
 import "./promotion.css";
-import { categories, categoryItems, menuItems } from "../data";
+import { categories } from "../data";
 import { useRouter } from "next/navigation";
 import useMenuItems from "@/hooks/menuitem/useMenuItems";
-import useMenuItemCustomizations from "@/hooks/customization/useMenuItemCustomizations";
 import useOrders from "@/hooks/order/useOrders";
-import useAddOrder from "@/hooks/order/useAddOrder";
-import useUpdateOrder from "@/hooks/order/useUpdateOrder";
 import { MenuItem, Order } from "@/types/common";
-import { Timestamp } from "firebase/firestore";
-import dynamic from "next/dynamic";
-const Lottie = dynamic(() => import("lottie-react"), { ssr: false });
-import loading from "./../../../public/lotties/loading.json"
 import LoadingAnimation from "@/components/loading";
 import { useTableSession } from "@/contexts/TableSessionContext";
 import { useAuth } from "@/contexts/AuthContext";
@@ -84,7 +76,7 @@ const Home = () => {
 
   }, [restId, user])
 
-  if (orders && menuItems && menuItems[0]) {
+  if (!user || orders && menuItems && menuItems[0] ) {
     return (
       <Box sx={{ display: "flex", flexDirection: "column" }}>
 
@@ -175,9 +167,10 @@ const Home = () => {
               <Typography sx={{ fontWeight: "bolder", marginBottom: "7px", marginLeft: 0 }} variant="body1">
                 Free Can of Soda
               </Typography>
+              {user && (
               <Typography sx={{ marginLeft: 0 }} variant="body2">
                 Just for $12.29
-              </Typography>
+              </Typography>)}
             </Box>
             <img
               src={imgCDN + "https://images.unsplash.com/photo-1508737027454-e6454ef45afd?q=80&w=2572&auto=format&fit=crop&ixlib=rb-4.0.3&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D"}
@@ -244,6 +237,7 @@ const Home = () => {
                     />
 
                     {/* Add to Cart Button */}
+                    {user && (
                     <div
                       style={{
                         position: 'absolute',
@@ -257,7 +251,7 @@ const Home = () => {
                       }}
                     >
                       <AddShoppingCartIcon />
-                    </div>
+                    </div>)}
                   </div>
                   <Typography sx={{ textAlign: 'center' }}>{item.name}</Typography>
                 </Box>

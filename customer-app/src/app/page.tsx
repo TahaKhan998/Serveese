@@ -2,7 +2,7 @@
 import { Box, Typography, Autocomplete, TextField, Button } from "@mui/material";
 import dynamic from "next/dynamic";
 import { useState } from "react";
-import { useRouter } from "next/navigation"; // Import useRouter from next/navigation
+import { useRouter } from "next/navigation";
 const Lottie = dynamic(() => import("lottie-react"), { ssr: false });
 import welcome from './../../public/lotties/welcome.json'
 
