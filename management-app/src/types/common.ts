@@ -4,7 +4,7 @@ export type EmployeeStatus = 'available' | 'break' | 'serving' | 'off duty';
 
 export interface Employee {
   employeeEmail: string;
-  employeePhoneNo: string;
+  employeePhoneNo?: string;
   employeeID: string;
   employeeName: string;
   employeeRole: { isEmployee: boolean, isManager: boolean };
@@ -97,6 +97,27 @@ export interface Order {
   doneTime: Timestamp | Date | null;
   orderRating: number;
   isRated: boolean;
+}
+
+
+export interface TableSessionData {
+  id: string;
+  restaurantId: string;
+  restaurantName: string;
+  tableId: string;
+  tableName: string;
+  tableNumber: number;
+  isActive: boolean;
+  inactivityCheck: false;
+  startedAt?: { seconds: number };
+  completedAt?: { seconds: number };
+  customers: Customer[];
+  orders: string[];
+}
+
+export interface Customer {
+  userId: string;
+  name: string;
 }
 
 export type TableStatus = 'received' | 'serving' | 'payment';
