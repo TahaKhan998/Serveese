@@ -1,6 +1,6 @@
 "use client";
 import React, { createContext, useState, useContext } from 'react';
-import AuthProvider from "@/contexts/AuthContext";
+import AuthProvider, { useAuth } from "@/contexts/AuthContext";
 import { Box, Typography, IconButton, SwipeableDrawer, List, ListItem, ListItemText, Button, ListItemIcon, Badge } from "@mui/material";
 import MenuIcon from "@mui/icons-material/Menu";
 import ShoppingBasketIcon from '@mui/icons-material/ShoppingBasket';
@@ -18,7 +18,6 @@ import DriveFileMoveIcon from '@mui/icons-material/DriveFileMove';
 import { useRouter } from 'next/navigation'
 import { useCart } from '@/contexts/cartContext';
 import LoginIcon from '@mui/icons-material/Login';
-import { auth } from '@/app/firebase/config';
 
 
 const AvatarOptions = {
@@ -42,6 +41,7 @@ export default function LayoutMain({
   const router = useRouter()
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [isMounted, setIsMounted] = useState(false);
+  const {user} = useAuth()
 
   const { cart } = useCart();
 
@@ -64,7 +64,7 @@ export default function LayoutMain({
     <Box sx={{ width: 250, display: 'flex', height: '90vh', flexDirection: 'column', justifyContent: 'space-between', paddingTop: 2 }} role="presentation" onClick={() => toggleDrawer(false)} onKeyDown={() => toggleDrawer(false)}>
       {isMounted && (
         <Box sx={{ padding: 2, textAlign: 'center', display: 'flex', flexDirection: 'row', alignItems: 'center' }} key="avatar">
-          {auth.currentUser ? <Lottie
+          {user ? <Lottie
             animationData={AvatarOptions.animationData}
             loop={AvatarOptions.loop}
             autoplay={AvatarOptions.autoplay}
@@ -86,7 +86,7 @@ export default function LayoutMain({
             }}
             variant="h6"
           >
-            {auth.currentUser ?  "Welcome Amir!" : "Welcome 😊"}
+            {user ?  "Welcome Amir!" : "Welcome 😊"}
           </Typography>
         </Box>
       )}
@@ -128,7 +128,7 @@ export default function LayoutMain({
             <ListItemText primary="Menu" />
           </ListItem>
         </Button>
-        {auth.currentUser && (
+        {user && (
         <><Button variant="text" sx={{ width: '100%', color: 'black' }} onClick={() => router.push('/myorders')}>
           <ListItem
             key="Orders"
@@ -190,6 +190,7 @@ export default function LayoutMain({
 
       {/* Add new items at the bottom */}
       <List sx={{ marginTop: "auto" }}>
+        {user && (
         <Button variant="text" sx={{ width: '100%', color: 'black' }} onClick={() => router.push("/settings")}>
           <ListItem
             key="Settings"
@@ -207,8 +208,8 @@ export default function LayoutMain({
             </ListItemIcon>
             <ListItemText primary="Settings" />
           </ListItem>
-        </Button>
-        {auth.currentUser ? (
+        </Button>)}
+        {user ? (
         <Button variant="text" sx={{ width: '100%', color: 'black' }} onClick={() => router.push("/logout")}>
           <ListItem
             key="Logout"
@@ -293,7 +294,7 @@ export default function LayoutMain({
           >
             ServEase
           </Typography>
-          {auth.currentUser ? (
+          {user ? (
           <IconButton onClick={() => router.push(`/mycart`)} sx={{ color: "white" }}>
             <Badge badgeContent={totalItems} color="secondary">
               <ShoppingBasketIcon />

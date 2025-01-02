@@ -76,7 +76,7 @@ const Home = () => {
 
   }, [restId, user])
 
-  if (orders && menuItems && menuItems[0]) {
+  if (!user || orders && menuItems && menuItems[0] ) {
     return (
       <Box sx={{ display: "flex", flexDirection: "column" }}>
 
@@ -167,9 +167,10 @@ const Home = () => {
               <Typography sx={{ fontWeight: "bolder", marginBottom: "7px", marginLeft: 0 }} variant="body1">
                 Free Can of Soda
               </Typography>
+              {user && (
               <Typography sx={{ marginLeft: 0 }} variant="body2">
                 Just for $12.29
-              </Typography>
+              </Typography>)}
             </Box>
             <img
               src={imgCDN + "https://images.unsplash.com/photo-1508737027454-e6454ef45afd?q=80&w=2572&auto=format&fit=crop&ixlib=rb-4.0.3&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D"}
@@ -236,6 +237,7 @@ const Home = () => {
                     />
 
                     {/* Add to Cart Button */}
+                    {user && (
                     <div
                       style={{
                         position: 'absolute',
@@ -249,7 +251,7 @@ const Home = () => {
                       }}
                     >
                       <AddShoppingCartIcon />
-                    </div>
+                    </div>)}
                   </div>
                   <Typography sx={{ textAlign: 'center' }}>{item.name}</Typography>
                 </Box>
