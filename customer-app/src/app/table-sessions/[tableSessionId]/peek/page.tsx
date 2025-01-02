@@ -14,8 +14,12 @@ import {
   DialogActions,
   Button,
   IconButton,
+  Checkbox,
   Card,
   CardContent,
+  List,
+  ListItem,
+  ListItemText,
 } from '@mui/material';
 import dynamic from "next/dynamic";
 const Lottie = dynamic(() => import("lottie-react"), { ssr: false });
@@ -26,13 +30,13 @@ import { useRouter } from 'next/navigation';
 
 // Funny name generators
 const adjectives = [
-  'Hungry', 'Spicy', 'Crispy', 'Saucy', 'Zesty', 
-  'Cheesy', 'Salty', 'Tasty', 'Juicy', 'Crunchy'
+  'Happy', 'Bright', 'Brave', 'Cozy', 'Calm', 
+  'Sweet', 'Gentle', 'Kind', 'Sunny', 'Breezy'
 ];
 
 const nouns = [
-  'Ninja', 'Pirate', 'Wizard', 'Rocket', 'Dragon', 
-  'Shark', 'Panda', 'Monkey', 'Samurai', 'Warrior'
+  'Royal', 'Heart', 'Artist', 'Star', 'River', 
+  'Meadow', 'Sky', 'Cloud', 'Willow', 'Sparrow'
 ];
 
 const generateFunnyName = () => {
@@ -57,8 +61,8 @@ const restaurants = [
 const FoodOrderPeek: React.FC = () => {
   const [selectedOrder, setSelectedOrder] = useState<number | null>(null);
   const [refresh, setRefresh] = useState(true);
-  const ordersData2 = [];
   const router = useRouter();
+  const [selectedItems, setSelectedItems] = useState<string[]>([]);
   const orderData = useMemo(() => {
     return Array.from({ length: 6 }, (_, index) => {
       const name = generateFunnyName();
@@ -90,6 +94,18 @@ const FoodOrderPeek: React.FC = () => {
 
   const handleOrderSelect = (id: number) => {
     setSelectedOrder(selectedOrder === id ? null : id);
+  };
+
+  const handleItemToggle = (item: string) => {
+    setSelectedItems((prev: string[]) =>
+      prev.includes(item) ? prev.filter((i: string) => i !== item) : [...prev, item]
+    );
+  };
+
+  const handleAddToCart = () => {
+    console.log('Items added to cart:', selectedItems);
+    setSelectedItems([]); 
+    setSelectedOrder(null); 
   };
 
   return (
@@ -145,21 +161,23 @@ const FoodOrderPeek: React.FC = () => {
         </Button>  
       </Grid>
 
-      <Dialog open={selectedOrder !== null} onClose={() => setSelectedOrder(null)}>
-        {selectedOrder !== null && (
-          <>
-            <DialogTitle>
-              Order Details
-              <IconButton
-                aria-label="close"
-                onClick={() => setSelectedOrder(null)}
-                sx={{ position: 'absolute', right: 8, top: 8 }}
-              >
-                <CloseIcon />
-              </IconButton>
-            </DialogTitle>
-            <DialogContent>
-              {orderData.filter((order) => order.id === selectedOrder).map((order) => (
+      <Dialog maxWidth="xl" fullWidth open={selectedOrder !== null} onClose={() => setSelectedOrder(null)}>
+      {selectedOrder !== null && (
+        <>
+          <DialogTitle>
+            Order Details
+            <IconButton
+              aria-label="close"
+              onClick={() => setSelectedOrder(null)}
+              sx={{ position: 'absolute', right: 8, top: 8 }}
+            >
+              <CloseIcon />
+            </IconButton>
+          </DialogTitle>
+          <DialogContent>
+            {orderData
+              .filter((order) => order.id === selectedOrder)
+              .map((order) => (
                 <Box key={order.id}>
                   <Box display="flex" alignItems="center" mb={2}>
                     <Avatar
@@ -176,30 +194,36 @@ const FoodOrderPeek: React.FC = () => {
                       </Typography>
                     </Box>
                   </Box>
-                  <Typography variant="subtitle1" gutterBottom>
-                    Order Items
-                  </Typography>
-                  <ul>
+                  <List>
                     {order.items.map((item, index) => (
-                      <li key={index}>
-                        <Typography variant="body2">{item}</Typography>
-                      </li>
+                      <ListItem key={index} disablePadding>
+                        <Checkbox
+                          checked={selectedItems.includes(item)}
+                          onChange={() => handleItemToggle(item)}
+                        />
+                        <ListItemText primary={item} />
+                      </ListItem>
                     ))}
-                  </ul>
+                  </List>
                 </Box>
               ))}
-            </DialogContent>
-            <DialogActions>
-              <Button variant='contained' onClick={() => setSelectedOrder(null)} color="primary">
-                Add to Cart
-              </Button>
-              <Button onClick={() => setSelectedOrder(null)} color="primary">
-                Close
-              </Button>
-            </DialogActions>
-          </>
-        )}
-      </Dialog></>) :
+          </DialogContent>
+          <DialogActions>
+            <Button
+              variant="contained"
+              onClick={handleAddToCart}
+              color="primary"
+              disabled={selectedItems.length === 0}
+            >
+              Add to Cart
+            </Button>
+            <Button onClick={() => setSelectedOrder(null)} color="primary">
+              Close
+            </Button>
+          </DialogActions>
+        </>
+      )}
+    </Dialog></>) :
       <>
         <Typography sx={{marginBottom: 4}} variant="h5" align="center" gutterBottom>
             Looks like <span className='text-purple-700 font-extrabold'>You</span> Are the First one to Order 🫥
