@@ -32,7 +32,7 @@ import { useUserAuth } from '@/contexts/UserAuthContext';
 import { usePathname, useRouter } from "next/navigation";
 import NotificationsNoneOutlinedIcon from '@mui/icons-material/NotificationsNoneOutlined';
 import { Badge, Dialog, DialogActions, DialogContent, Menu, DialogTitle, Button, Tooltip } from '@mui/material';
-import { todoListData } from '@/app/data';
+import { notificationsDummy, todoListData } from '@/app/data';
 import CancelOutlinedIcon from '@mui/icons-material/CancelOutlined';
 import TableBarIcon from '@mui/icons-material/TableBar';
 import BadgeIcon from '@mui/icons-material/Badge';
@@ -184,22 +184,7 @@ export const MainLayout = ({ children }: { children: React.ReactNode }) => {
   const [personStatus, setPersonStatus] = React.useState<string>(localStorage.getItem('personStatus') || 'Off');
   const router = useRouter();
   const [anchorEl, setAnchorEl] = React.useState<null | HTMLElement>(null);
-  const [notifications, setNotifications] = React.useState<Notification[]>([
-    { 
-      id: 1, 
-      title: 'From Management', 
-      description: 'Table 8 Needs Assistance with Payment',
-      timestamp: '2 mins ago',
-      read: false 
-    },
-    { 
-      id: 2, 
-      title: 'End of Month Meeting Scheduled', 
-      description: 'Team sync at 2 PM Tomorrow',
-      timestamp: '1 hour ago',
-      read: false 
-    }
-  ]);
+  const [notifications, setNotifications] = React.useState<Notification[]>(notificationsDummy);
   const { authEmployee, logOut } = useUserAuth();
   
 
