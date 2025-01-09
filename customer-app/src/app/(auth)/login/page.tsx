@@ -41,7 +41,7 @@ const LoginPage: React.FC = () => {
       </Box>
 
       {/* Sign Up Button */}
-      <Box textAlign="center" mb={4} mt={4}>
+      <Box textAlign="center" mb={2} mt={4}>
         <Link href="/signup" passHref>
           <Button
             sx={{
@@ -60,6 +60,31 @@ const LoginPage: React.FC = () => {
             }}
           >
             Sign up
+          </Button>
+        </Link>
+      </Box>
+
+      {/* Continue as Guest Button */}
+      <Box textAlign="center" mb={4}>
+        <Link href="/" passHref>
+          <Button
+            sx={{
+              backgroundColor: "#FFFFFF",
+              color: "#5E2DBF",
+              padding: "1rem",
+              borderRadius: "4px",
+              maxWidth: "400px",
+              fontWeight: "bold",
+              textAlign: "center",
+              fontSize: "20px",
+              textTransform: "none",
+              border: "2px solid #5E2DBF",
+              "&:hover": {
+                backgroundColor: "#f3f3f3",
+              },
+            }}
+          >
+            Continue as Guest
           </Button>
         </Link>
       </Box>
