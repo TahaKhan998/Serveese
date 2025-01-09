@@ -137,18 +137,16 @@ export default function FoodOrderStepper() {
   const [orderDetails, setOrderDetails] = React.useState<OrderItem[]>([]);
   const [activeStep, setActiveStep] = React.useState(0);
   const [rating, setRating] = React.useState<number>(-1);
-  const [restId, setRestId] = React.useState("")
+  const [restId, setRestId] = React.useState("");
   const { tableSessionId, restaurantId } = useTableSession();
 
-
   React.useEffect(() => {
-    if (restaurantId)
-      setRestId(restaurantId);
-  }, [restaurantId])
+    if (restaurantId) setRestId(restaurantId);
+  }, [restaurantId]);
 
   const getOrderByID = useOrder();
   const getOrderItemByID = useOrderItem();
-  const rateOrder = useRateOrder()
+  const rateOrder = useRateOrder();
 
   const handleRatingChange = (
     event: React.ChangeEvent<{}>,
@@ -165,15 +163,14 @@ export default function FoodOrderStepper() {
           setOrder(order);
           setActiveStep(getStepIndexForStatus(order.status));
         }
-      };
-    }
+      }
+    };
     fetchOrder();
-
   }, [restId]);
 
   React.useEffect(() => {
     if (rating !== -1 && order && restId) {
-      rateOrder(restId, order.id, rating)
+      rateOrder(restId, order.id, rating);
     }
   }, [rating]);
 
@@ -241,9 +238,17 @@ export default function FoodOrderStepper() {
               }}
             >
               <Button
-                onClick={() => router.push(`/payment?orderid=${orderid}`)}
+                onClick={() => {
+                  if (order?.paymentMethod === "Card") {
+                    router.push(`/payment?orderid=${orderid}`);
+                  } else {
+                    // If it's Cash, go to the call-waiter page
+                    router.push(`/callwaiter?orderid=${orderid}`);
+                  }
+                }}
                 sx={{
-                  background: "linear-gradient(-30deg, #3d0b0b 50%, #2b0808 50%)",
+                  background:
+                    "linear-gradient(-30deg, #3d0b0b 50%, #2b0808 50%)",
                   padding: "10px 20px",
                   fontSize: "20px",
                   color: "#fff",
@@ -255,10 +260,9 @@ export default function FoodOrderStepper() {
                 <span></span>
                 <span></span>
                 <span></span>
-                {order?.paymentMethod == "Card" && (
-                  "Proceed to checkout")}
-                {order?.paymentMethod == "Cash" && (
-                  "Payment Call")}
+                {order?.paymentMethod === "Card"
+                  ? "Proceed to checkout"
+                  : "Payment Call"}
               </Button>
             </Box>
           )}
@@ -281,9 +285,11 @@ export default function FoodOrderStepper() {
             {orderDetails.map((item) => {
               const customizationsList = item.selectedCustomizations
                 .map((customization) =>
-                  customization.customizationOptions ? customization.customizationOptions
-                    .map((option) => option.name)
-                    .join(", ") : null
+                  customization.customizationOptions
+                    ? customization.customizationOptions
+                        .map((option) => option.name)
+                        .join(", ")
+                    : null
                 )
                 .join(", ");
 
@@ -292,8 +298,8 @@ export default function FoodOrderStepper() {
                   key={item.id}
                   sx={{
                     backgroundColor: "white",
-                    borderBottomWidth: '1px',
-                    borderBottomColor: '#ddd',
+                    borderBottomWidth: "1px",
+                    borderBottomColor: "#ddd",
                     marginBottom: 2,
                     padding: 2,
                     display: "flex",
@@ -309,9 +315,9 @@ export default function FoodOrderStepper() {
                           component="span"
                           sx={{
                             marginTop: 2,
-                            color: 'black',
+                            color: "black",
                             fontSize: 20,
-                            fontWeight: 'bolder',
+                            fontWeight: "bolder",
                           }}
                         >
                           {item.name} x {item.quantity}
@@ -323,9 +329,9 @@ export default function FoodOrderStepper() {
                             component="span"
                             sx={{
                               marginTop: 2,
-                              color: 'purple',
-                              fontWeight: 'bolder',
-                              display: 'block',
+                              color: "purple",
+                              fontWeight: "bolder",
+                              display: "block",
                             }}
                           >
                             ${(item.price * item.quantity).toFixed(2)}
@@ -337,10 +343,10 @@ export default function FoodOrderStepper() {
                               component="span"
                               sx={{
                                 marginTop: 0,
-                                color: 'black',
-                                fontWeight: 'normal',
+                                color: "black",
+                                fontWeight: "normal",
                                 fontSize: 12,
-                                display: 'block',
+                                display: "block",
                               }}
                             >
                               {customizationsList}
@@ -353,9 +359,9 @@ export default function FoodOrderStepper() {
                               component="span"
                               sx={{
                                 marginTop: 1,
-                                color: 'gray',
-                                fontStyle: 'italic',
-                                display: 'block',
+                                color: "gray",
+                                fontStyle: "italic",
+                                display: "block",
                               }}
                             >
                               Note: {item.note}
