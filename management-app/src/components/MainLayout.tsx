@@ -434,7 +434,7 @@ export const MainLayout = ({ children }: { children: React.ReactNode }) => {
         </Toolbar>
       </AppBar>
       <Drawer variant="permanent" open={open}>
-        <DrawerHeader sx={{ justifyContent: 'center', alignItems: open ? 'center' : 'end', height: '20%' }}>
+        <DrawerHeader sx={{ justifyContent: 'center', alignItems: open ? 'center' : 'end', height: '15%' }}>
           {!open ? (
             <img
               src="../logo_vertical_transparent.png"
