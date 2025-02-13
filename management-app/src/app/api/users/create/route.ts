@@ -107,6 +107,7 @@ export async function POST(request: NextRequest) {
     const result = await registerEmployee(employeeName, employeeEmail, restaurantId);
     return NextResponse.json(result, { status: 200 });
   } catch (error) {
-    return NextResponse.json({ error: error.message }, { status: 500 });
+    const errorMessage = error instanceof Error ? error.message : 'An unknown error occurred';
+    return NextResponse.json({ error: errorMessage }, { status: 500 });
   }
 }

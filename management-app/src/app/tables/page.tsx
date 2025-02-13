@@ -32,37 +32,10 @@ import ClearIcon from '@mui/icons-material/Clear';
 import TableRestaurantIcon from '@mui/icons-material/TableRestaurant';
 import PersonIcon from '@mui/icons-material/Person';
 import SupportAgentIcon from '@mui/icons-material/SupportAgent';
-import { employeesDummy } from '../data';
+import { dummyTables, employeesDummy } from '../data';
 
 const TablesPage = () => {
-  const [tables, setTables] = useState<Table[]>([
-    // Main Hall
-    { id: 0, name:"Table 0" , category: 'Main Hall', size: 12, occupied: false, assignedEmployee: null, orders: [] },
-    { id: 1, name:"Table 1" , category: 'Main Hall', size: 2, occupied: false, assignedEmployee: null, orders: []},
-    { id: 2, name:"Table 2" , category: 'Main Hall', size: 4, occupied: true, assignedEmployee: 'Mary Kong', orders: ['Order 1', 'Order 2'] , status: "payment"},
-    { id: 3, name:"Table 3" , category: 'Main Hall', size: 2, occupied: false, assignedEmployee: null, orders: [] },
-    { id: 4, name:"Table 4" , category: 'Main Hall', size: 10, occupied: true, assignedEmployee: 'Jane Smith', orders: ['Order 3'], status: "payment" },
-    { id: 5, name:"Table 5" , category: 'Main Hall', size: 4, occupied: false, assignedEmployee: null, orders: [] },
-    { id: 6, name:"Table 6" , category: 'Main Hall', size: 2, occupied: true, assignedEmployee: 'Kane Lynch', orders: ['Order 4'] , status: "received"},
-    { id: 7, name:"Table 7" , category: 'Main Hall', size: 4, occupied: false, assignedEmployee: null, orders: [] },
-    { id: 8, name:"Table 8" , category: 'Main Hall', size: 10, occupied: false, assignedEmployee: null, orders: [] },
-    { id: 9, name:"Table 9" , category: 'Main Hall', size: 2, occupied: true, assignedEmployee: 'Mary Kong', orders: ['Order 5', 'Order 6'], status: "serving" },
-    { id: 10, name:"Table 10" , category: 'Main Hall', size: 4, occupied: false, assignedEmployee: null, orders: [] },
-  
-    // Yard
-    { id: 11, name:"Table 11" , category: 'Yard', size: 2, occupied: false, assignedEmployee: null, orders: [] },
-    { id: 12, name:"Table 12" , category: 'Yard', size: 4, occupied: true, assignedEmployee: 'Jane Smith', orders: ['Order 7'], status: "serving" },
-    { id: 13, name:"Table 13" , category: 'Yard', size: 2, occupied: false, assignedEmployee: null, orders: [] },
-    { id: 14, name:"Table 14" , category: 'Yard', size: 12, occupied: false, assignedEmployee: null, orders: [] },
-    { id: 15, name:"Table 15" , category: 'Yard', size: 4, occupied: true, assignedEmployee: 'Kane Lynch', orders: ['Order 8'] , status: "received"},
-  
-    // Terrace
-    { id: 16, name:"Table 16" ,category: 'Terrace', size: 2, occupied: true, assignedEmployee: 'Mary Kong', orders: ['Order 9'], status: "serving" },
-    { id: 17, name:"Table 17" , category: 'Terrace', size: 12, occupied: false, assignedEmployee: null, orders: [] },
-    { id: 18, name:"Table 18" , category: 'Terrace', size: 2, occupied: false, assignedEmployee: null, orders: [] },
-    { id: 19, name:"Table 19" , category: 'Terrace', size: 8, occupied: true, assignedEmployee: 'Jane Smith', orders: ['Order 10', 'Order 11'] , status: "payment" },
-    { id: 20, name:"Table 20" , category: 'Terrace', size: 4, occupied: false, assignedEmployee: null, orders: [] },
-  ]);
+  const [tables, setTables] = useState<Table[]>(dummyTables);
 
   const [employees, setEmployees] = useState<Employee[]>(employeesDummy as Employee[]);
   const [openAddDialog, setOpenAddDialog] = useState(false);
@@ -221,7 +194,7 @@ const TablesPage = () => {
     const value = event.target.value;
     setTableSizeFilter(value)
     if(value == 'All')
-      setTables
+      setTables(dummyTables);
   };
 
   const availableEmployees = employees.filter(emp => emp.employeeStatus === 'available' || emp.employeeStatus === 'serving');

@@ -1,12 +1,10 @@
-// server side user fetching, not using this for now, using client side fetching instead
-
 import { initAdmin } from '@/app/firebase/firebaseAdmin';
-import { NextResponse } from 'next/server';
+import { NextResponse, NextRequest } from 'next/server';
 
-export async function GET(
-  { params }: { params: { uid: string } }
-) {
-  const { uid } = params;
+export async function GET(request: NextRequest) {
+  const url = new URL(request.url);
+  const uid = url.pathname.split('/').pop();  // Extract `uid` from the request URL
+
   if (!uid || typeof uid !== 'string') {
       return NextResponse.json({ error: "Invalid UID" });
   }
@@ -22,6 +20,7 @@ export async function GET(
 
   } catch (error) {
       console.error("Error fetching user by UID:", error);  // Detailed logging
-      return NextResponse.json({ error: error.message }, { status: 500 });
+      const errorMessage = error instanceof Error ? error.message : 'Unknown error';
+      return NextResponse.json({ error: errorMessage }, { status: 500 });
   }
 }
