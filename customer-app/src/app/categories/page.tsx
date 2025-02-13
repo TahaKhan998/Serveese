@@ -15,9 +15,7 @@ const CategoryPage = () => {
   const [expanded, setExpanded] = useState<string | false>(false);
   const getCategories = useCategories()
   const [categories, setCategories] = useState<Category[]>([])
-  const menuItems = useMenuItems("rest001")
-  const menuItemCustomizations = useMenuItemCustomizations("rest001", menuItems)
-  const menuItemCategories = useMenuItemCustomizations("rest001", menuItems)
+  const menuItems = useMenuItems()
 
   const router = useRouter();
 

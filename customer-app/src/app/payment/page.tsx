@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useState, useEffect } from "react";
-import { loadStripe } from "@stripe/stripe-js";
+import { Appearance, loadStripe } from "@stripe/stripe-js";
 import {
   Elements,
   PaymentElement,
@@ -19,7 +19,7 @@ const stripePromise = loadStripe(
   process.env.NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY!
 );
 
-const appearance = {
+const appearance: Appearance  = {
   theme: "stripe",
   variables: {
     colorPrimary: "#4c1d95",
@@ -64,6 +64,7 @@ const appearance = {
   },
 };
 
+
 export default function PaymentPage() {
   const [clientSecret, setClientSecret] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
@@ -96,11 +97,6 @@ export default function PaymentPage() {
           options={{
             clientSecret,
             appearance,
-            fields: {
-              billing_details: {
-                address: "never",
-              },
-            },
           }}
         >
           <CheckoutForm orderid={orderid} />
