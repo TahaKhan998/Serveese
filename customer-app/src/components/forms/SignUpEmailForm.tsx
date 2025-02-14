@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useState, ChangeEvent, FormEvent, useTransition } from 'react';
-import { createUserWithEmailAndPassword } from 'firebase/auth';
+import { createUserWithEmailAndPassword, updateProfile  } from 'firebase/auth';
 import { auth } from '@/app/firebase/config';
 import {
   Box,
@@ -15,11 +15,12 @@ import {
 
 interface FormData {
   email: string;
+  displayName: string;
   password: string;
 }
 
 const SignUpEmailForm: React.FC = () => {
-  const [formData, setFormData] = useState<FormData>({ email: '', password: '' });
+  const [formData, setFormData] = useState<FormData>({ email: '', displayName: '', password: '' });
   const [error, setError] = useState<string>('');
   const [success, setSuccess] = useState<boolean>(false);
   const [isPending, startTransition] = useTransition(); // Added useTransition for managing transitions
@@ -31,19 +32,25 @@ const SignUpEmailForm: React.FC = () => {
 
   const handleSignUp = (e: FormEvent): void => {
     e.preventDefault();
-    const { email, password } = formData;
+    const { email, displayName, password } = formData;
 
-    if (!email || !password) {
+    if (!email || !displayName || !password) {
       setError('Please fill out all fields');
       return;
     }
 
     startTransition(async () => {
       try {
-        await createUserWithEmailAndPassword(auth, email, password);
+        const userCredential = await createUserWithEmailAndPassword(auth, email, password);
+        const user = userCredential.user;
+        
+        await updateProfile(user, {
+          displayName,
+        });
+
         setError('');
         setSuccess(true);
-        setFormData({ email: '', password: '' }); 
+        setFormData({ email: '', displayName: '', password: '' }); 
       } catch (err: any) {
         setError(err.message || 'Signup failed');
         setSuccess(false);
@@ -68,6 +75,16 @@ const SignUpEmailForm: React.FC = () => {
         <Box component="form" onSubmit={handleSignUp} mt={3} width="100%">
           {error && <Alert severity="error" sx={{ mb: 2 }}>{error}</Alert>}
           {success && <Alert severity="success" sx={{ mb: 2 }}>Signup successful!</Alert>}
+          <TextField
+            fullWidth
+            required
+            label="Name"
+            name="displayName"
+            type="text"
+            margin="normal"
+            value={formData.displayName}
+            onChange={handleInputChange}
+          />
           <TextField
             fullWidth
             required
