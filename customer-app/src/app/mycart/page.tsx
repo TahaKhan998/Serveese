@@ -22,7 +22,7 @@ import AddIcon from "@mui/icons-material/Add";
 import { useCart } from "../../contexts/cartContext";
 import dynamic from "next/dynamic";
 const Lottie = dynamic(() => import("lottie-react"), { ssr: false });
-import Cart from "../../../public/lotties/Cart.json";
+import Cart from "../../../public/lotties/cart.json";
 import { ChevronRight } from "@mui/icons-material";
 import { useRouter } from "next/navigation";
 import { Timestamp } from "firebase/firestore";

@@ -5,18 +5,14 @@ import MicIcon from '@mui/icons-material/Mic';
 import AddShoppingCartIcon from '@mui/icons-material/AddShoppingCart';
 import ChevronRightIcon from '@mui/icons-material/ChevronRight';
 import "./promotion.css";
-import { categories } from "../data";
 import { useRouter } from "next/navigation";
 import useMenuItems from "@/hooks/menuitem/useMenuItems";
 import useOrders from "@/hooks/order/useOrders";
-import { MenuItem, Order } from "@/types/common";
+import { Category, MenuItem, Order } from "@/types/common";
 import LoadingAnimation from "@/components/loading";
 import { useTableSession } from "@/contexts/TableSessionContext";
 import { useAuth } from "@/contexts/AuthContext";
-
-const promotion: any = {
-  "Onion Burger": "https://foodish-api.com/images/burger/burger21.jpg"
-};
+import useCategories from "@/hooks/category/useCategories";
 
 const imgCDN: string = "https://res.cloudinary.com/your-cloud-name/image/fetch/q_auto,w_600/";
 
@@ -44,11 +40,12 @@ const Home = () => {
   const [menuItems, setMenuItems] = React.useState<MenuItem[]>([])
   const getOrders = useOrders();
   const getMenuItems = useMenuItems();
+  const getAllCategories = useCategories()
+  const [categories, setCategories] = React.useState<Category[]>([])
   const [orders, setOrders] = React.useState<Order[]>([])
   const [restId, setRestId] = React.useState("")
   const { restaurantId } = useTableSession();
-
-
+  
 
   React.useEffect(() => {
     if (restaurantId)
@@ -71,6 +68,14 @@ const Home = () => {
           setOrders(orders);
       }
     };
+    const fetchCategoryItems = async () => {
+      if(restId) {
+      const categoryitems = await getAllCategories(restId);
+        if (categoryitems)
+          setCategories(categoryitems);
+      }
+    }
+    fetchCategoryItems();
     fetchMenuItems();
     fetchOrders();
 
@@ -78,12 +83,12 @@ const Home = () => {
 
   if (!user || orders && menuItems && menuItems[0] ) {
     return (
-      <Box sx={{ display: "flex", flexDirection: "column" }}>
+      <Box sx={{ display: "flex", flexDirection: "column", width: "100%" }}>
 
         {/* Menu Section */}
-        <Box sx={{ display: "flex", justifyContent: "space-between", alignItems: "center", height: "7%", marginTop: 2, marginLeft: 2, marginRight: 3, borderBottomWidth: 1, borderBottomColor: '#d0d0d0' }}>
+        <Box sx={{ display: "flex", justifyContent: "space-between", alignItems: "center", height: "7%", marginTop: 2, marginLeft: 2, marginRight: 3, borderBottomWidth: 1, borderBottomColor: '#d0d0d0', }}>
           <Typography sx={{ color: "black" }} variant="h5">
-            Aspava (Beytepe)
+            Restaurant ({restId})
           </Typography>
           <IconButton size="large" sx={{ color: "black" }}>
             <MicIcon />
@@ -108,8 +113,8 @@ const Home = () => {
         })()}
 
         {/* Categories Section */}
-        <Container>
-          <Box sx={{ display: 'flex', flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
+        <Container sx={{marginLeft: 0 }}>
+          <Box sx={{ display: 'flex', flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center'}}>
             <Typography variant="h5" sx={{ marginTop: 1 }}>
               Categories
             </Typography>
@@ -134,7 +139,8 @@ const Home = () => {
           paddingTop: '6px',
           scrollbarWidth: 'none',
           msOverflowStyle: 'none',
-          width: '100%'
+          width: '100%',
+          alignItems: 'top', justifyContent: 'flex-start' 
         }}>
           {categories.map((category) => (
             <div key={category.name} style={{
@@ -142,9 +148,11 @@ const Home = () => {
               margin: '5px',
               width: '80px',
               flexShrink: 0
-            }}>
+            }}
+            onClick={() => router.push(`/categories/${category.id}`)}
+            >
               <img
-                src={imgCDN + category.imgSrc}
+                src={category.imageURL}
                 alt={category.name}
                 style={{
                   width: '80px',
@@ -153,28 +161,29 @@ const Home = () => {
                   borderRadius: '8px',
                 }}
               />
-              <div style={{ fontSize: '0.75rem', color: '#000' }}>{category.name}</div>  {/* Typography equivalent */}
+              <div style={{ fontSize: '0.75rem', color: '#000' }}>{category.name}</div>
             </div>
           ))}
         </div>
         {/* Promotions Section */}
-        <Container sx={{ marginTop: 2, marginBottom: 2 }}>
-          <Box component='button' onClick={() => router.push('/menuItems/eT6Qb3Ei9sFreeDffCmJ')} className="promotions-box" sx={{ width: '100%' }}>
-            <Box sx={{ display: "flex", flexDirection: "column", alignItems: 'center', justifyContent: 'center' }}>
-              <Typography sx={{ fontWeight: "bolder", fontSize: 26, marginBottom: 1 }} variant="h6">
-                Cheese Burger
+        {menuItems[0] &&
+        <Container sx={{ marginTop: 2, marginBottom: 2, marginLeft: 0 }}>
+          <Box component='button' onClick={() => router.push(`/menuItems/${menuItems[0].id}`)} className="promotions-box" sx={{ width: '100%'  }}>
+            <Box sx={{ display: "flex", flexDirection: "column"}}>
+              <Typography sx={{ fontWeight: "bolder", fontSize: 22, marginBottom: 1 }} variant="h6">
+               {menuItems[0].name}
               </Typography>
               <Typography sx={{ fontWeight: "bolder", marginBottom: "7px", marginLeft: 0 }} variant="body1">
                 Free Can of Soda
               </Typography>
               {user && (
               <Typography sx={{ marginLeft: 0 }} variant="body2">
-                Just for $12.29
+                Just for ${(menuItems[0].price + 2).toFixed(2)}
               </Typography>)}
             </Box>
             <img
-              src={imgCDN + "https://images.unsplash.com/photo-1508737027454-e6454ef45afd?q=80&w=2572&auto=format&fit=crop&ixlib=rb-4.0.3&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D"}
-              alt="Cheese Burger"
+              src={menuItems[0].imageURL}
+              alt={menuItems[0].name}
               style={{
                 width: "100px",
                 height: "100px",
@@ -183,11 +192,11 @@ const Home = () => {
               }}
             />
           </Box>
-        </Container>
+        </Container>}
 
 
         {/* Popular Items Section */}
-        <Container>
+        <Container sx={{marginLeft: 0 }}>
           <Box sx={{ display: 'flex', flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
             <Typography variant="h5" sx={{ paddingTop: 1 }}>Popular</Typography>
             <Button sx={{ paddingTop: 2 }} onClick={() => router.push("/categories")}>
@@ -211,6 +220,7 @@ const Home = () => {
           padding: '16px',
           width: '100%',
           boxSizing: 'border-box',
+          alignItems: 'top', justifyContent: 'flex-start' 
         }}>
           {menuItems
             .map((item) => {
@@ -226,7 +236,7 @@ const Home = () => {
                     }}
                   >
                     <img
-                      src={imgCDN + item.imageURL}
+                      src={item.imageURL}
                       alt={item.name}
                       style={{
                         width: '170px',

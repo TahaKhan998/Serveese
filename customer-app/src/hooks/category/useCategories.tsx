@@ -6,7 +6,7 @@ import { MenuItem, Category } from "@/types/common";
 const useCategories = () => {
   const getCategories = async (restId: string) => {
     try {
-      const categoryRef = collection(db, `restaurant/${restId}/categories`);
+      const categoryRef = collection(db, `restaurant/${restId}/foodCategories`);
       const categorySnapshot = await getDocs(categoryRef);
       const categories: Category[] = categorySnapshot.docs.map((doc) => {
         const data = doc.data() as MenuItem;

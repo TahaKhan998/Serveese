@@ -1,38 +1,49 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Grid, Typography, Card, CardContent, CardMedia, Box, TextField, Accordion, AccordionSummary, AccordionDetails, Button, Divider } from '@mui/material';
 import ExpandMoreIcon from '@mui/icons-material/ExpandMore';
-import { categoryItems } from '../data';
 import { useRouter } from 'next/navigation';
-import { Category } from '@/types/common';
+import { Category, MenuItem } from '@/types/common';
 import useCategories from '@/hooks/category/useCategories'
 import useMenuItems from '@/hooks/menuitem/useMenuItems';
-import useMenuItemCustomizations from '@/hooks/customization/useMenuItemCustomizations';
+import { useTableSession } from '@/contexts/TableSessionContext';
 
 const CategoryPage = () => {
-  const [searchQuery, setSearchQuery] = useState('');
-  const [expanded, setExpanded] = useState<string | false>(false);
-  const getCategories = useCategories()
+  const getAllCategories = useCategories()
   const [categories, setCategories] = useState<Category[]>([])
-  const menuItems = useMenuItems()
+  const [menuItems, setMenuItems] = useState<MenuItem[]>([])
+  const [restId, setRestId] = useState("")
+  const { restaurantId } = useTableSession();
+  const getMenuItems = useMenuItems();
 
   const router = useRouter();
 
-  const imgCDN: string = "https://res.cloudinary.com/your-cloud-name/image/fetch/q_auto,w_600/";
+  useEffect(() => {
+    if (restaurantId)
+      setRestId(restaurantId);
+  }, [restaurantId])
 
-  const handleAccordionChange = (panel: string) => (event: any, isExpanded: boolean) => {
-    setExpanded(isExpanded ? panel : false);
-  };
-
-  const filterSubcategories = (subcategory: any) => {
-    if (!searchQuery) return true;
-    const query = searchQuery.toLowerCase();
-    return (
-      subcategory.name.toLowerCase().includes(query) ||
-      subcategory.items.some((item: any) => item.name.toLowerCase().includes(query))
-    );
-  };
+  useEffect(() => {
+      const fetchMenuItems = async () => {
+        if(restId) {
+          const menuitems = await getMenuItems(restId);
+          if (menuitems)
+            setMenuItems(menuitems);
+        }
+      }
+      const fetchCategoryItems = async () => {
+        if(restId) {
+          const categoryitems = await getAllCategories(restId);
+          if (categoryitems)
+            setCategories(categoryitems);
+        }
+      }
+      console.log("categories: ", categories);
+      console.log("menu: ", menuItems);
+      fetchMenuItems();
+      fetchCategoryItems();
+  }, [restId])
 
   return (
     <Box sx={{ padding: 0 }}>
@@ -49,8 +60,8 @@ const CategoryPage = () => {
 
       {/* Render categories with background images and centered names */}
       <Grid container spacing={2} sx={{ padding: 2 }}>
-        {categoryItems.map((category) => (
-          <Grid item xs={12} sm={6} md={4} key={category.category}>
+        {categories.map((category) => (
+          <Grid item xs={12} sm={6} md={4} key={category.name}>
             <Card
               sx={{
                 display: 'flex',
@@ -63,7 +74,7 @@ const CategoryPage = () => {
               }}
             >
               {/* Category background image wrapper */}
-              <Box sx={{ position: 'relative', width: '100%', height: '100%' }}>
+              <Box sx={{ position: 'relative', width: '100%', height: '100%' }} onClick={() => router.push(`/categories/${category.id}`)}>
                 {/* Category background image */}
                 <CardMedia
                   component="img"
@@ -72,8 +83,8 @@ const CategoryPage = () => {
                     width: '100%',   // Full width for image
                     objectFit: 'cover', // Ensures the image covers the area without distortion
                   }}
-                  image={imgCDN + category.imgSrc} // Assuming category image URL is stored in the category object
-                  alt={category.category}
+                  image={category.imageURL} // Assuming category image URL is stored in the category object
+                  alt={category.name}
                 />
 
                 {/* Dark overlay */}
@@ -101,42 +112,13 @@ const CategoryPage = () => {
                   zIndex: 2, // Ensure the text is on top of the overlay
                 }}
               >
-                {category.category}
+                {category.name}
               </Typography>
             </Card>
-
-            {/* Render subcategories with accordion */}
-            {category.subcategories.filter(filterSubcategories).map((subcategory) => (
-              <Accordion
-                key={subcategory.name}
-                expanded={expanded === subcategory.name}
-                onChange={handleAccordionChange(subcategory.name)}
-                sx={{
-                  boxShadow: '0 2px 5px rgba(0,0,0,0.15)',
-                  marginTop: 2,
-                  backgroundColor: '#f9f9f9',
-                  borderRadius: 3,
-                }}
-              >
-                <AccordionSummary
-                  expandIcon={<ExpandMoreIcon />}
-                  aria-controls={`${subcategory.name}-content`}
-                  id={`${subcategory.name}-header`}
-                  sx={{
-                    backgroundColor: '#e0e0e0',
-                    '&:hover': {
-                      backgroundColor: '#bdbdbd',
-                    },
-                  }}
-                >
-                  <Typography variant="h6" sx={{ fontWeight: 'bold' }}>
-                    {subcategory.name} ({subcategory.count})
-                  </Typography>
-                </AccordionSummary>
-
-                <AccordionDetails>
                   <Grid container spacing={2}>
-                    {subcategory.items.map((item) => (
+                    {menuItems
+                    .filter(item => item.categoryId === category.id)
+                    .map((item) => (
                       <Grid item xs={12} sm={6} md={4} key={item.id}>
                         <Button
                           sx={{
@@ -165,7 +147,7 @@ const CategoryPage = () => {
                                 borderBottomRightRadius: 50,
                                 objectFit: 'cover',
                               }}
-                              image={imgCDN + item.imgSrc}
+                              image={item.imageURL}
                               alt={item.name}
                             />
                             <CardContent sx={{ display: 'flex', justifyContent: 'flex-end', paddingRight: 2 }}>
@@ -178,9 +160,6 @@ const CategoryPage = () => {
                       </Grid>
                     ))}
                   </Grid>
-                </AccordionDetails>
-              </Accordion>
-            ))}
           </Grid>
         ))}
       </Grid>

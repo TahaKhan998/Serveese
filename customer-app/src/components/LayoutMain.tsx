@@ -292,7 +292,7 @@ export default function LayoutMain({
             }}
             variant="h4"
           >
-            ServEase
+            SERVEESE
           </Typography>
           {user ? (
           <IconButton onClick={() => router.push(`/mycart`)} sx={{ color: "white" }}>
@@ -326,7 +326,7 @@ export default function LayoutMain({
         }}
       >
         <Typography sx={{ fontFamily: "Oswald, sans-serif", color: "white" }} variant="h5">
-          ServEase
+          SERVEESE
         </Typography>
         <Box sx={{ display: "flex", flexDirection: "column", marginLeft: "auto", marginRight: 2 }}>
           <Typography sx={{ color: "white" }} variant="body2">

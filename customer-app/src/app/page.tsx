@@ -5,6 +5,8 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 const Lottie = dynamic(() => import("lottie-react"), { ssr: false });
 import welcome from './../../public/lotties/welcome.json'
+import { useAuth } from "@/contexts/AuthContext";
+import { useTableSession } from "@/contexts/TableSessionContext";
 
 const welcomeOptions = {
   animationData: welcome,
@@ -13,34 +15,32 @@ const welcomeOptions = {
 };
 
 const restaurantList = [
-  "Aspava (Beytepe)",       
-  "Köşem Restaurant",        
-  "Mutlu Lokantası",
-  "Gözdem Piknik",
-  "Müslüm Kebap",
-  "Bayram Usta Yaprak Kebap",
-  "Uludağ Kebapçısı",
-  "Düveroğlu",      
+  "rest001",
+  "rest002",
+  "rest003",    
 ];
 
 export default function Main() {
   const [selectedRestaurant, setSelectedRestaurant] = useState("");
   const router = useRouter(); 
+  const { user } = useAuth();
+  const { restaurantId, setRestaurantId } = useTableSession();
+  
 
   const handleRestaurantChange = (
     event: React.ChangeEvent<{}>, 
     newValue: string | null  
   ) => {
     setSelectedRestaurant(newValue || ""); 
-    if (newValue === "Aspava (Beytepe)") {
-      router.push("/home"); 
+    if(!user){
+      setRestaurantId(newValue || "");
     }
+    router.push("/home"); 
   };
-
   return (
     <Box sx={{display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', padding : 2}}>
       <Typography variant="h6" sx={{ fontWeight: "bolder", textAlign: 'center', fontSize: "24px", marginBottom: 2 }}>
-        Welcome to <span style={{ color: "#5E2DBF" }}>ServEase 😊</span>
+        Welcome to <span style={{ color: "#5E2DBF" }}>SERVEESE 😊</span>
       </Typography>
 
       <Typography sx={{ fontWeight: "", textAlign: 'center', fontSize: "22px" }}>
