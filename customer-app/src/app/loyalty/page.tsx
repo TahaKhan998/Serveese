@@ -8,6 +8,37 @@ import useMenuItems from '@/hooks/menuitem/useMenuItems';
 import { MenuItem } from '@/types/common';
 import { Box, Button, Dialog, DialogActions, DialogContent, DialogTitle, Typography } from '@mui/material';
 
+// Restaurant Interface
+interface Restaurant {
+  id: string;
+  name: string;
+  logo: string;
+  accentColor: string;
+  loyaltyTiers: LoyaltyTier[];
+  rewards: Reward[];
+  currentPoints: number;
+}
+
+// Loyalty Tier Interface
+interface LoyaltyTier {
+  name: string;
+  minPoints: number;
+  color: string;
+  textColor: string;
+  emoji: string;
+  description: string;
+}
+
+// Reward Interface
+interface Reward {
+  id: string;
+  name: string;
+  points: number;
+  description: string;
+  emoji: string;
+}
+
+
 const tiers =  [
     { 
       id: '1',
@@ -55,13 +86,13 @@ const rewards = [
       menuItemID: "iH6tNKXRnpLQnetlHMBK"
     },
     { 
-      id: '3',
+      id: '2',
       points: 200, 
       description: 'Crispy starter!',
       menuItemID: "2DRM3irIBNqkSr3MYvDn"
     },
     { 
-      id: '4',
+      id: '3',
       points: 250, 
       description: 'Timeless Napoletano!',
       menuItemID: "iH6tNKXRnpLQnetlHMBK"
@@ -133,6 +164,15 @@ export default function MultiRestaurantLoyaltyPage() {
       fetchMenuItems();
     }, [restaurantId]);
 
+  const currentTier = tiers.reduce((prev, current) => 
+    userpoint >= current.minPoints ? current : prev
+  );
+
+  const nextTier = tiers.find(tier => tier.minPoints > userpoint);
+  const tierProgress = nextTier 
+    ? ((userpoint - currentTier.minPoints) / (nextTier.minPoints - currentTier.minPoints)) * 100 
+    : 100;
+
   const claimReward = (rewardId: string) => {
     const reward = rewards.find(r => r.id === rewardId);
     if (reward && userpoint >= reward.points) {
@@ -146,7 +186,6 @@ export default function MultiRestaurantLoyaltyPage() {
   return (
     <Box className="min-h-screen p-6">
       <Box className="max-w-xl mx-auto">
-        
 
         <motion.div 
           key={restaurantId}
@@ -160,6 +199,10 @@ export default function MultiRestaurantLoyaltyPage() {
               animate={{ rotate: animatePoints ? [0, 10, -10, 0] : 0 }}
               transition={{ duration: 0.5 }}
             >
+              
+              <Box className="text-6xl absolute top-4 right-4 opacity-60">
+                {currentTier.emoji}
+              </Box>
               
               <CardGiftcardIcon className="w-16 h-16 mx-auto mb-4 text-purple-600" />
               <h1 className="text-3xl font-bold text-gray-800">{restaurantId} Loyalty</h1>
@@ -175,9 +218,55 @@ export default function MultiRestaurantLoyaltyPage() {
                 <Typography className="ml-2 text-lg text-gray-600">Points</Typography>
               </motion.div>
               
+              <motion.div 
+                onClick={() => setDialog(true)}
+                className={`mt-2 inline-block px-3 py-1 rounded-full ${currentTier.textColor} ${currentTier.color}`}
+              >
+                {currentTier.name + "ℹ️"}
+              </motion.div>
+              
             </motion.div>
           </Box>
           
+          {nextTier ? (
+            <Box className="p-6">
+              <Box className="flex justify-between text-sm text-gray-600 mb-2">
+                <Typography>{currentTier.name}</Typography>
+                <Typography>{nextTier.name}</Typography>
+              </Box>
+              <Box className="w-full bg-gray-200 rounded-full h-2.5">
+                <motion.div 
+                  initial={{ width: 0 }}
+                  animate={{ width: `${tierProgress}%` }}
+                  className="bg-purple-500 h-2.5 rounded-full"
+                ></motion.div>
+              </Box>
+              <Typography className="text-sm text-gray-600 mt-2">
+                {nextTier ? `${nextTier.minPoints - userpoint} points to ${nextTier.name}` : 'Max Tier Reached'}
+              </Typography>
+            </Box>
+          )
+          :
+          (
+            <Box className="p-6">
+              <Box className="flex text-sm justify-center text-gray-600 mb-2">
+                <Typography>🏆{currentTier.name}🏆</Typography>
+              </Box>
+              <Box className="w-full bg-gray-200 rounded-full h-2.5">
+                <motion.div 
+                  initial={{ width: 0 }}
+                  animate={{ width: `100%` }}
+                  className="bg-purple-500 h-2.5 rounded-full"
+                ></motion.div>
+              </Box>
+              <Box className="flex text-sm justify-center text-gray-600 mt-1">
+                <Typography className="">
+                    {'Max Tier Reached'}
+                </Typography>
+              </Box>
+            </Box>
+          )
+          }
 
           {selectedTab === 'use' ? 
           <Box className="p-2">
@@ -189,7 +278,7 @@ export default function MultiRestaurantLoyaltyPage() {
                   initial={{ opacity: 0, y: 20 }}
                   animate={{ opacity: 1, y: 0 }}
                   exit={{ opacity: 0, y: -20 }}
-                  whileHover={{ scale: 1.05 }}
+                  whileHover={{ scale: 1.01 }}
                   className={`
                     flex items-center justify-between p-4 rounded-xl mb-4
                     ${userpoint >= reward.points 
@@ -199,9 +288,9 @@ export default function MultiRestaurantLoyaltyPage() {
                   `}
                 >
                   <Box className="flex items-center space-x-4">
-                    <img className="w-16 h-16 rounded-2xl" src={reward.id == "0" ? garlicBread.imageURL : pizza.imageURL}/>
+                    <img className="w-16 h-16 rounded-2xl" src={(reward.id == "0" || reward.id == "2") ? garlicBread.imageURL : pizza.imageURL}/>
                     <Box>
-                      <h3 className="font-semibold">{reward.id == "0" ? garlicBread.name : pizza.name}</h3>
+                      <h3 className="font-semibold">{(reward.id == "0" || reward.id == "2") ? garlicBread.name : pizza.name}</h3>
                       <Typography className="text-sm text-gray-600">{reward.description}</Typography>
                       <Typography className="text-sm text-purple-600">{reward.points} Points</Typography>
                     </Box>
