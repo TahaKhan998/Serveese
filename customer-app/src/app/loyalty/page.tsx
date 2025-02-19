@@ -1,0 +1,305 @@
+'use client';
+import React, { useState } from 'react';
+import { motion, AnimatePresence } from 'framer-motion';
+import CardGiftcardIcon from '@mui/icons-material/CardGiftcard';
+import AutoAwesomeIcon from '@mui/icons-material/AutoAwesome';
+import { useTableSession } from '@/contexts/TableSessionContext';
+import useMenuItems from '@/hooks/menuitem/useMenuItems';
+import { MenuItem } from '@/types/common';
+import { Box, Button, Dialog, DialogActions, DialogContent, DialogTitle, Typography } from '@mui/material';
+
+const tiers =  [
+    { 
+      id: '1',
+      name: 'Taste Explorer', 
+      minPoints: 0, 
+      color: 'bg-red-100', 
+      textColor: 'text-red-800',
+      emoji: '🍕',
+      description: 'Just getting started!',
+      perk: '1.1x Points on all orders'
+    },
+    { 
+      id: '2',
+      name: 'Bite Boss', 
+      minPoints: 500, 
+      color: 'bg-orange-100', 
+      textColor: 'text-orange-800',
+      emoji: '🧀',
+      description: 'Food Enthusiast!',
+      perk: '1.25x Points on all orders'
+    },
+    { 
+      id: '3',
+      name: 'The Dine Divine', 
+      minPoints: 1000, 
+      color: 'bg-yellow-100', 
+      textColor: 'text-yellow-800',
+      emoji: '🏆',
+      description: 'Ultimate Food Lover!',
+      perk: '1.5x Points on all orders'
+    }
+  ];
+
+const rewards = [
+    { 
+      id: '0',
+      points: 100, 
+      description: 'Crispy starter!',
+      menuItemID: "2DRM3irIBNqkSr3MYvDn"
+    },
+    { 
+      id: '1',
+      points: 150, 
+      description: 'Timeless Napoletano!',
+      menuItemID: "iH6tNKXRnpLQnetlHMBK"
+    },
+    { 
+      id: '3',
+      points: 200, 
+      description: 'Crispy starter!',
+      menuItemID: "2DRM3irIBNqkSr3MYvDn"
+    },
+    { 
+      id: '4',
+      points: 250, 
+      description: 'Timeless Napoletano!',
+      menuItemID: "iH6tNKXRnpLQnetlHMBK"
+    },
+  ];
+
+  const garlicBread : MenuItem = {
+    id: "2DRM3irIBNqkSr3MYvDn",
+    name: "Garlic Bread",
+    price: 9.99,
+    calories: 320,
+    categoryId: "randomID1",
+    customizationIds: ["randomID2","randomID3"],
+    description: "random description",
+    addedBy: "some user",
+    dateAdded: new Date(),
+    imageURL: "https://images.unsplash.com/photo-1558679582-7fe9071024c9?q=80&w=2670&auto=format&fit=crop&ixlib=rb-4.0.3&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D",
+    isAvailable: true,
+  }
+  const pizza : MenuItem = {
+    id: "iH6tNKXRnpLQnetlHMBK",
+    name: "Margherita Pizza",
+    price: 19.99,
+    calories: 540,
+    categoryId: "randomID4",
+    customizationIds: ["randomID5","randomID6"],
+    description: "random description",
+    addedBy: "another user",
+    dateAdded: new Date(),
+    imageURL: "https://images.unsplash.com/photo-1600028068383-ea11a7a101f3?q=80&w=2574&auto=format&fit=crop&ixlib=rb-4.0.3&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D",
+    isAvailable: true,
+  }
+
+  const earnings = [
+    { 
+        id: '0',
+        validUntil: new Date(),
+        description: 'Refer a Friend',
+        Title: "Earn 200 Points",
+        isUsed: false,
+    },
+    { 
+        id: '1',
+        validUntil: new Date(),
+        description: 'Place an Order Above 150TL',
+        Title: "Earn 75 Points",
+        isUsed: true,
+    },
+  ];
+
+export default function MultiRestaurantLoyaltyPage() {
+  const [unlockedRewards, setUnlockedRewards] = useState<string[]>([]);
+  const [animatePoints, setAnimatePoints] = useState(false);
+  const [dialog, setDialog] = useState(false);
+  const [selectedTab, setSelectedTab] = useState<'use' | 'earn'>('use');
+  const { restaurantId } = useTableSession();
+  const [menuItems, setMenuItems] = React.useState<MenuItem[]>([])
+  const getMenuItems = useMenuItems();
+  const [userpoint, setUserpoint] = useState(1100); 
+
+  React.useEffect(() => {
+      const fetchMenuItems = async () => {
+        if (restaurantId) {
+          const menuitems = await getMenuItems(restaurantId);
+          if (menuitems)
+            setMenuItems(menuitems);
+        }
+      };
+      fetchMenuItems();
+    }, [restaurantId]);
+
+  const claimReward = (rewardId: string) => {
+    const reward = rewards.find(r => r.id === rewardId);
+    if (reward && userpoint >= reward.points) {
+      setUserpoint(userpoint - reward.points);
+      setUnlockedRewards([...unlockedRewards, rewardId]);
+      setAnimatePoints(true);
+      setTimeout(() => setAnimatePoints(false), 600);
+    }
+  };
+
+  return (
+    <Box className="min-h-screen p-6">
+      <Box className="max-w-xl mx-auto">
+        
+
+        <motion.div 
+          key={restaurantId}
+          initial={{ opacity: 0, scale: 0.9 }}
+          animate={{ opacity: 1, scale: 1 }}
+          transition={{ duration: 0.5 }}
+          className="bg-white shadow-2xl rounded-3xl overflow-hidden"
+        >
+          <Box className={`bg-purple-100 p-6 text-center relative overflow-hidden`}>
+            <motion.div 
+              animate={{ rotate: animatePoints ? [0, 10, -10, 0] : 0 }}
+              transition={{ duration: 0.5 }}
+            >
+              
+              <CardGiftcardIcon className="w-16 h-16 mx-auto mb-4 text-purple-600" />
+              <h1 className="text-3xl font-bold text-gray-800">{restaurantId} Loyalty</h1>
+              
+              <motion.div 
+                initial={{ scale: 1 }}
+                animate={{ scale: animatePoints ? 1.2 : 1 }}
+                className="flex justify-center items-center mt-4"
+              >
+                <Typography onClick={() => setUserpoint(parseInt((1500 * Math.random()).toFixed(0), 10))} className="text-4xl font-extrabold text-gray-900">
+                  {userpoint}
+                </Typography>
+                <Typography className="ml-2 text-lg text-gray-600">Points</Typography>
+              </motion.div>
+              
+            </motion.div>
+          </Box>
+          
+
+          {selectedTab === 'use' ? 
+          <Box className="p-2">
+            <h2 className="text-2xl font-bold mb-4 text-center">Unlock Delicious Rewards!</h2>
+            <AnimatePresence>
+              {rewards.map((reward) => (
+                <motion.div 
+                  key={reward.id}
+                  initial={{ opacity: 0, y: 20 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={{ opacity: 0, y: -20 }}
+                  whileHover={{ scale: 1.05 }}
+                  className={`
+                    flex items-center justify-between p-4 rounded-xl mb-4
+                    ${userpoint >= reward.points 
+                      ? 'bg-purple-100' 
+                      : 'bg-gray-100 opacity-60'}
+                    transition-all duration-300
+                  `}
+                >
+                  <Box className="flex items-center space-x-4">
+                    <img className="w-16 h-16 rounded-2xl" src={reward.id == "0" ? garlicBread.imageURL : pizza.imageURL}/>
+                    <Box>
+                      <h3 className="font-semibold">{reward.id == "0" ? garlicBread.name : pizza.name}</h3>
+                      <Typography className="text-sm text-gray-600">{reward.description}</Typography>
+                      <Typography className="text-sm text-purple-600">{reward.points} Points</Typography>
+                    </Box>
+                  </Box>
+                  <Button 
+                    onClick={() => claimReward(reward.id)}
+                    disabled={userpoint < reward.points}
+                    className={`
+                      px-2 py-1 rounded-lg 
+                      ${userpoint >= reward.points 
+                        ? 'bg-purple-500 text-white' 
+                        : 'bg-gray-300 text-gray-500 cursor-not-allowed'}
+                      transition-all duration-300
+                    `}
+                  >
+                    Claim
+                  </Button>
+                </motion.div>
+              ))}
+            </AnimatePresence>
+          </Box>
+              :
+          <Box className="p-2">
+            <h2 className="text-2xl font-bold mb-4 text-center">Earn Points Easily!</h2>
+            <AnimatePresence>
+              {earnings.map((earning) => (
+                <motion.div 
+                  key={earning.id}
+                  initial={{ opacity: 0, y: 20 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={{ opacity: 0, y: -20 }}
+                  whileHover={{ scale: 1.05 }}
+                  className={`
+                    flex items-center justify-between p-4 rounded-xl mb-4
+                    ${!earning.isUsed
+                      ? 'bg-purple-100' 
+                      : 'bg-gray-100 opacity-60'}
+                    transition-all duration-300
+                  `}
+                >
+                  <Box className="flex items-center space-x-4">
+                    <Box className="text-4xl">{!earning.isUsed ? "💰" : "✅"}</Box>
+                    <Box>
+                      <h3 className="font-semibold">{earning.Title}</h3>
+                      <Typography className="text-sm text-gray-600">{earning.description}</Typography>
+                      <Typography className="text-sm text-purple-600">Expires {earning.validUntil.toLocaleDateString()}</Typography>
+                    </Box>
+                  </Box>
+                </motion.div>
+              ))}
+            </AnimatePresence>
+          </Box>}
+        </motion.div>
+      </Box>
+      <Dialog
+      open={dialog}
+      onClose={() => setDialog(false)}
+      aria-labelledby="loyalty-program-dialog-title"
+      className="p-4"
+      PaperProps={{
+        className: 'rounded-xl shadow-lg',
+      }}
+    >
+      <DialogTitle
+        id="loyalty-program-dialog-title"
+        className="text-2xl font-bold text-center pb-2"
+      >
+        Loyalty Program Tiers
+      </DialogTitle>
+      <DialogContent className="space-y-6 px-6 py-4">
+        {tiers.map((tier) => (
+          <Box
+            key={tier.id}
+            className={`rounded-lg p-4 ${tier.color} ${tier.textColor} shadow-sm space-y-2 hover:shadow-md transition-shadow`}
+          >
+            <Box className="flex items-center space-x-3">
+              <Typography className="text-4xl">{tier.emoji}</Typography>
+              <Box>
+                <h3 className="text-xl font-semibold">{tier.name}</h3>
+                <Typography className="text-sm opacity-75">{tier.description}</Typography>
+              </Box>
+            </Box>
+            <Box className="mt-2">
+              <Typography className="text-sm font-medium">Min Points: {tier.minPoints}</Typography>
+              <Typography className="text-sm italic">{tier.perk}</Typography>
+            </Box>
+          </Box>
+        ))}
+      </DialogContent>
+      <DialogActions className="px-6 pb-4">
+        <Button
+          onClick={() => setDialog(false)}
+          className="bg-gray-200 text-gray-700 px-4 py-2 rounded-lg shadow transition-colors font-semibold"
+        >
+          Close
+        </Button>
+      </DialogActions>
+    </Dialog>
+    </Box>
+  );
+}

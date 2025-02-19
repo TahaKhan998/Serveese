@@ -57,7 +57,7 @@ export default function LayoutMain({
 
   const handleFavorites = () => {
     const userID = 123;
-    router.push(`/favorites/${userID}`)
+    router.push(`/loyalty`)
   };
 
   const drawerList = () => (
@@ -150,7 +150,7 @@ export default function LayoutMain({
 
         <Button variant="text" sx={{ width: '100%', color: 'black' }} onClick={handleFavorites}>
           <ListItem
-            key="Favorites"
+            key="Loyalty"
             sx={{
               width: "100%",
               borderRadius: 1,
@@ -163,7 +163,7 @@ export default function LayoutMain({
             <ListItemIcon>
               <FavoriteIcon sx={{ color: "#462B9C" }} />
             </ListItemIcon>
-            <ListItemText primary="My Favorites" />
+            <ListItemText primary="Loyalty" />
           </ListItem>
         </Button>
 
