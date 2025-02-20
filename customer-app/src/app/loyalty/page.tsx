@@ -141,6 +141,20 @@ const rewards = [
         Title: "Earn 75 Points",
         isUsed: true,
     },
+    { 
+      id: '2',
+      validUntil: new Date(),
+      description: 'Refer a Friend',
+      Title: "Earn 200 Points",
+      isUsed: true,
+  },
+  { 
+      id: '3',
+      validUntil: new Date(),
+      description: 'Place an Order Above 150TL',
+      Title: "Earn 75 Points",
+      isUsed: false,
+  },
   ];
 
 export default function MultiRestaurantLoyaltyPage() {
@@ -186,7 +200,42 @@ export default function MultiRestaurantLoyaltyPage() {
   return (
     <Box className="min-h-screen p-6">
       <Box className="max-w-xl mx-auto">
-
+          <Box className="flex justify-center mb-6 space-x-4 ">
+            <motion.button
+              key="use"
+              onClick={() => setSelectedTab('use')}
+              whileHover={{ scale: 1.05 }}
+              className={`
+                flex items-center space-x-2 p-3 rounded-xl  
+                ${selectedTab === 'earn'
+                    ? 'bg-purple-200/50 shadow-lg' 
+                    : 'bg-[#5E2DBF] shadow-xl'}
+                transition-all duration-300
+              `}
+            >
+              <Typography className={`font-semibold text-2xl  ${selectedTab === 'earn'
+                  ? '' 
+                  : 'text-white'}`}>Use </Typography>
+              <Typography className="font-semibold text-4xl">🤑</Typography>
+            </motion.button>
+            <motion.button
+              key="earn"
+              onClick={() => setSelectedTab('earn')}
+              whileHover={{ scale: 1.05 }}
+              className={`
+                flex items-center space-x-2 p-3 rounded-xl 
+                ${selectedTab === 'use'
+                    ? 'bg-purple-200/50 shadow-lg' 
+                  : 'bg-[#5E2DBF] shadow-xl'}
+                transition-all duration-300
+              `}
+            >
+              <Typography className={`font-semibold text-2xl  ${selectedTab === 'use'
+                  ? '' 
+                  : 'text-white'}`}>Earn </Typography>
+              <Typography className="font-semibold text-4xl">💸</Typography>
+            </motion.button>
+          </Box>
         <motion.div 
           key={restaurantId}
           initial={{ opacity: 0, scale: 0.9 }}
