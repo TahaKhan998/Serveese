@@ -446,7 +446,12 @@ function Dashboard() {
   return (
   <Box className="p-1">
     <DashboardContainer elevation={4}>
-      
+      <AppBar position="static" color="transparent" elevation={0} className="rounded-t-md">
+        <Tabs value={tabValue} onChange={handleTabChange} indicatorColor="primary" textColor="primary" variant="scrollable" scrollButtons="auto">
+          <Tab label="Overview" {...a11yProps(0)} />
+          <Tab label="Employee Performance" {...a11yProps(1)} />
+          <Tab label="Order Timestamps" {...a11yProps(2)} /> </Tabs>
+      </AppBar>
       <TabPanel value={tabValue} index={0}>
         <Box className="p-1">
           <Box className="mx-auto">
@@ -498,17 +503,140 @@ function Dashboard() {
               </Box>
               <MonthlyRevenueChart /> 
               </Box>
-            <Box className="bg-white rounded-2xl shadow-md p-6 mt-8">
-              <h2 className="text-2xl font-bold text-gray-800 mb-6">Order Processing Averages</h2>
-              <Box className="grid grid-cols-4 gap-4"> {orderProcessingData.map(stage => (
-                <Box key={stage.stage} className="text-center p-4 rounded-lg" style={{ backgroundColor: `${stage.color}20` }}>
-                  <Typography className="text-lg font-semibold" style={{ color: stage.color }}> {stage.stage} </Typography>
-                  <Typography className="text-2xl font-bold" style={{ color: stage.color }}> {stage.avgTime} min </Typography>
-                </Box> ))} </Box>
-            </Box>
           </Box>
         </Box>
       </TabPanel>
+      <TabPanel value={tabValue} index={1}>
+        <Box className="p-1">
+          <Box className="mx-auto">
+            <Box className="flex items-center justify-between mb-12 bg-white shadow-lg rounded-2xl p-6">
+              <Box className="flex items-center space-x-4">
+                <ChartBarIcon className="h-12 w-12 text-blue-600" />
+                <h1 className="text-3xl font-bold text-gray-800">
+                              Employee Performance Details
+                              </h1> </Box>
+              <Box className="flex items-center space-x-2 text-gray-600">
+                <ClockIcon className="h-6 w-6" />
+                <Typography>{new Date().toLocaleDateString()}</Typography>
+              </Box>
+            </Box> 
+            <Box className="bg-white rounded-2xl shadow-md p-6 mb-8">
+              <Box className="flex justify-between items-center mb-6">
+                <h2 className="text-2xl font-bold text-gray-800">Employee Performance</h2>
+                <Box className="flex space-x-4"> {(['ordersServed', 'averageOrderTime', 'totalTips'] as const).map((key) => (
+                  <Button key={key} onClick={()=> handleSort(key)} className="flex items-center space-x-1 text-gray-600 hover:text-blue-600" >
+                    <Typography className="capitalize">{key.replace(/([A-Z])/g, ' $1')}</Typography> {sortConfig.key === key && ( sortConfig.direction === 'ascending' ?
+                    <ArrowUpIcon className="h-4 w-4" /> :
+                    <ArrowDownIcon className="h-4 w-4" /> )} </Button> ))} </Box>
+              </Box>
+              <Box className="grid md:grid-cols-3 gap-6"> {sortedEmployees.slice(0, visibleEmployees).map((employee, index) => (
+                <Box key={employee.id} className="bg-gray-50 rounded-2xl shadow-md p-6 flex items-center space-x-6 hover:shadow-xl transition-all"> <img src={employee.avatar} alt={employee.name} className="w-20 h-20 rounded-full border-4 border-blue-100" />
+                  <Box className="flex-grow">
+                    <h3 className="text-xl font-semibold text-gray-800">{employee.name}</h3>
+                    <Box className="flex justify-between mt-2">
+                      <Box>
+                        <Typography className="text-sm text-gray-500">Orders</Typography>
+                        <Typography className="font-bold text-blue-600">{employee.ordersServed}</Typography>
+                      </Box>
+                      <Box>
+                        <Typography className="text-sm text-gray-500">Avg Time</Typography>
+                        <Typography className="font-bold text-green-600">{employee.averageOrderTime} min</Typography>
+                      </Box>
+                      <Box>
+                        <Typography className="text-sm text-gray-500">Tips</Typography>
+                        <Typography className="font-bold text-purple-600">${employee.totalTips}</Typography>
+                      </Box>
+                    </Box>
+                  </Box>
+                </Box> ))} 
+              </Box> 
+              {visibleEmployees < employees.length && (
+                <Box className="flex justify-center mt-8">
+                  <Button onClick={loadMoreEmployees} className="bg-blue-600 text-white px-6 py-3 rounded-full shadow-md hover:bg-blue-700 transition-all"> Load More Employees </Button>
+                </Box> )} </Box>
+        </Box>
+      </Box>
+    </TabPanel>
+    <TabPanel value={tabValue} index={2}>
+      <Box className="p-1">
+        <Box className="flex items-center justify-between mb-12 bg-white shadow-lg rounded-2xl p-6">
+          <Box className="flex items-center space-x-4">
+            <ChartBarIcon className="h-12 w-12 text-blue-600" />
+            <h1 className="text-3xl font-bold text-gray-800">
+                    Order Timestamps Analytics
+                  </h1> </Box>
+          <Box className="flex items-center space-x-2 text-gray-600">
+            <ClockIcon className="h-6 w-6" />
+            <Typography>{new Date().toLocaleDateString()}</Typography>
+          </Box>
+        </Box>
+        <Box className="mx-auto">
+          <Box className="grid md:grid-cols-3 gap-6 mb-8"> {[ { icon: UserGroupIcon, title: 'Total Duration', value: '30 Minutes' }, { icon: CurrencyDollarIcon, title: 'Bottleneck Step', value: 'Serving' }, { icon: ChartBarIcon, title: 'Unusual Lengths', value: '7' } ].map((stat, index) => (
+            <Box key={stat.title} className="bg-white rounded-2xl shadow-md p-6 hover:shadow-xl transition-all">
+              <Box className="flex items-center space-x-4">
+                <stat.icon className="h-12 w-12 text-blue-600" />
+                <Box>
+                  <Typography className="text-gray-500 text-sm">{stat.title}</Typography>
+                  <Typography className="text-2xl font-bold text-gray-800">{stat.value}</Typography>
+                </Box>
+              </Box>
+            </Box> ))} </Box>
+          <Box className="grid md:grid-cols-2 gap-8">
+            <Paper elevation={3} sx={{ p: 2, borderRadius: 2, mb: 8 }}>
+              <Typography variant="h6" sx={{fontWeight: 'bolder', marginBottom: 6}} gutterBottom> Average Time Spent per Step </Typography>
+              <ResponsiveContainer width="100%" height={300}>
+                <BarChart data={barData}>
+                  <CartesianGrid strokeDasharray="3 3" />
+                  <XAxis dataKey="name" />
+                  <YAxis />
+                  <Tooltip />
+                  <Legend />
+                  <Bar dataKey="time" fill="#0088FE" /> </BarChart>
+              </ResponsiveContainer>
+            </Paper>
+            <Paper elevation={3} sx={{ p: 2, borderRadius: 2, mb: 8 }}>
+              <Typography variant="h6" sx={{fontWeight: 'bolder', marginBottom: 6}} gutterBottom> Order Status Duration Distribution </Typography>
+              <ResponsiveContainer width="100%" height={300}>
+                <PieChart>
+                  <Pie data={pieData} cx="50%" cy="50%" innerRadius={60} outerRadius={80} fill="#8884d8" paddingAngle={5} dataKey="value"> {pieData.map((entry, index) => (
+                    <Cell key={`cell-${index}`} fill={pieCOLORS[index % pieCOLORS.length]} /> ))} </Pie>
+                  <Tooltip />
+                  <Legend /> </PieChart>
+              </ResponsiveContainer>
+            </Paper>
+          </Box>
+          <Box className="bg-white rounded-2xl shadow-md p-6 mt-8">
+            <h2 className="text-2xl font-bold text-gray-800 mb-6">Order Processing Averages</h2>
+            <Box className="grid grid-cols-4 gap-4"> {orderProcessingData.map(stage => (
+              <Box key={stage.stage} className="text-center p-4 rounded-lg" style={{ backgroundColor: `${stage.color}20` }}>
+                <Typography className="text-lg font-semibold" style={{ color: stage.color }}> {stage.stage} </Typography>
+                <Typography className="text-2xl font-bold" style={{ color: stage.color }}> {stage.avgTime} min </Typography>
+              </Box> ))} 
+            </Box>
+          </Box> {/*
+          <Paper elevation={3} sx={{ p: 2, borderRadius: 2 }}>
+            <Typography variant="h6" color="textSecondary" gutterBottom> Archived Orders </Typography>
+            <Grid container spacing={4}> {activeOrders.map((order) => (
+              <Grid item xs={12} md={6} lg={4} key={order.id}>
+                <Paper elevation={3} sx={{ p: 2, borderRadius: 2, display: "flex", flexDirection: "column", alignItems: "flex-start", position: "relative", "&:hover": { borderColor: "primary.main", }, }}>
+                  <Box sx={{ display: "flex", justifyContent: "space-between", mb: 1 }}>
+                    <Typography variant="body2" fontWeight="medium"> {order.id} </Typography>
+                    <Chip label={order.currentStep} color="primary" size="small" /> </Box>
+                  <Typography variant="body2" color="textSecondary" mb={1}> {order.customerName} </Typography>
+                  <Typography variant="body1" color="primary" fontWeight="bold"> ${order.total.toFixed(2)} </Typography>
+                  <Box className="order-details-tooltip" sx={{ position: "absolute", top: "-100%", left: "50%", transform: "translateX(-50%)", bgcolor: "grey.800", color: "white", p: 2, borderRadius: 1, boxShadow: 2, opacity: 0, transition: "opacity 0.2s", "&:hover": { opacity: 1, }, }}>
+                    <Typography variant="body2" fontWeight="medium" mb={1}> Order Details </Typography>
+                    <Typography variant="body2" mb={1}> <strong>Customer:</strong> {order.customerName} </Typography>
+                    <Typography variant="body2" mb={1}> <strong>Started:</strong> {order.startTime} </Typography>
+                    <Typography variant="body2" mb={1}> <strong>Items:</strong> {order.items.join(", ")} </Typography>
+                    <Typography variant="body2"> <strong>Total:</strong> ${order.total.toFixed(2)} </Typography>
+                  </Box>
+                </Paper>
+              </Grid> ))} </Grid>
+          </Paper>*/} 
+        </Box>
+      </Box>
+    </TabPanel>
     </DashboardContainer>
     </Box>
   );
