@@ -21,7 +21,7 @@ const useMenuItems = () => {
               : data.dateAdded,
         };
       });
-      console.log("menu items:", fetchedMenuItems)
+
       return fetchedMenuItems;
     } catch (err) {
       console.error(err);

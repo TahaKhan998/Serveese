@@ -1,0 +1,353 @@
+import React, { createContext, useContext, useState, ReactNode } from 'react';
+import OpenAI from "openai";
+import { useTableSession } from './TableSessionContext';
+import { ChatCompletionMessageParam, ChatCompletionRole } from 'openai/resources/index.mjs';
+import useOrders from '@/hooks/order/useOrders';
+import useMenuItems from '@/hooks/menuitem/useMenuItems';
+import { useAuth } from './AuthContext';
+import { MenuItem, Order } from '@/types/common';
+import { Timestamp } from 'firebase/firestore';
+
+const openai = new OpenAI({
+  dangerouslyAllowBrowser: true,
+  apiKey: process.env.NEXT_PUBLIC_OPENAI_API_KEY,
+});
+
+interface ChatMessages {
+  message: string;
+  timestamp: string;
+  isCustomer: boolean;
+}
+
+interface AiChatContextType {
+  messages: ChatMessages[];
+  refreshMessages: () => void;
+  classification: string;
+  parsedOrder: { [key: string]: string; }[];
+  callGpt: (userMessage: string) => Promise<void>;
+  isLoading: boolean;
+  error: string | null;
+}
+
+const AiChatContext = createContext<AiChatContextType | undefined>(undefined);
+
+export const AiChatProvider: React.FC<{ children: ReactNode }> = ({ children }) => {
+  const [messages, setMessages] = useState<ChatMessages[]>([]);
+  const [classification, setClassification] = useState<string>('');
+  const [isLoading, setIsLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const { restaurantId } = useTableSession();
+  const [restId, setRestId] = React.useState("")
+  const getMenuItems = useMenuItems();
+  const getOrders = useOrders();
+  const { user } = useAuth();
+  const [menuItems, setMenuItems] = React.useState<MenuItem[]>([])
+  const [orders, setOrders] = React.useState<Order[]>([])
+  const [parsedOrder, setParsedOrder] = React.useState<{ [key: string]: string; }[]>([]);
+  
+  const refreshMessages = () => {
+    setMessages([]);
+  };
+
+  React.useEffect(() => {
+    if (restaurantId)
+      setRestId(restaurantId);
+  }, [restaurantId])
+
+  React.useEffect(() => {
+      const fetchMenuItems = async () => {
+        if(restId) {
+          const menuitems = await getMenuItems(restId);
+          if (menuitems)
+            setMenuItems(menuitems);
+        }
+      }
+      fetchMenuItems();
+  }, [restId])
+
+  
+  function getLastOrder(orders: Order[]): Order | null {
+    
+    const statusPriority = ['Received', 'Preparing', 'Serving'];
+    for (let status of statusPriority) {
+        const filteredOrders = orders.filter(order => order.status === status);
+        if (filteredOrders.length > 0) {
+            
+            filteredOrders.sort((a, b) => {
+                const timeA = a.receivedTime instanceof Timestamp ? a.receivedTime.seconds : 0;
+                const timeB = b.receivedTime instanceof Timestamp ? b.receivedTime.seconds : 0;
+                return timeB - timeA;
+            });
+            return filteredOrders[0];
+        }
+    }
+
+    return null;
+}
+
+function addMinutes(time: Date | Timestamp, minutes: number): Date {
+  const date = time instanceof Date ? time : new Date(time.seconds * 1000);
+
+  date.setMinutes(date.getMinutes() + minutes);
+  return date;
+}
+
+
+function formatTime(date: Date) {
+  const hours = date.getHours();
+  const minutes = date.getMinutes();
+  const ampm = hours >= 12 ? 'PM' : 'AM';
+  const formattedHours = hours % 12 || 12;
+  const formattedMinutes = minutes < 10 ? '0' + minutes : minutes;
+  return `${formattedHours}:${formattedMinutes} ${ampm}`;
+}
+  
+
+  const callGpt = async (userMessage: string) => {
+    try {
+      setIsLoading(true);
+      setError(null);
+  
+      const newCustomerMessage: ChatMessages = {
+        message: userMessage,
+        timestamp: new Date().toISOString(),
+        isCustomer: true
+      };
+
+      setMessages((prevMessages) => [...prevMessages, newCustomerMessage]);
+
+      const classificationPrompt = `
+        Classify the following message into one of the following categories:
+        - Placing an order
+        - Getting help for an existing order
+        - Asking for food suggestions
+        Message: "${userMessage}"
+        Provide just the category: 'placing order', 'order tracking', 'suggestions', 'greeting', or 'none' if scores for first three are lower than a threshold.
+      `;
+
+      const classificationResponse = await openai.chat.completions.create({
+        model: 'gpt-4o-mini', 
+        messages: [
+          { role: 'system', content: 'You are a helpful assistant. Classify the user message into a category.' },
+          { role: 'user', content: classificationPrompt },
+        ],
+        temperature: 0,
+        max_tokens: 10, 
+      });
+  
+      const classification = classificationResponse.choices[0]?.message?.content?.trim().toLowerCase() || '';
+
+      setClassification(classification);
+
+      if (classification == 'order tracking' || classification == 'suggestions' || classification == 'placing order') {
+        
+      }
+      
+      const filteredMenuItems = menuItems.map((item: any) => ({
+          name: item.name,
+          isAvailable: item.isAvailable
+      }));
+      const menuString = filteredMenuItems.map((item) => item.isAvailable ? item.name : '').join(', ');
+
+      const maxHistory = 5;
+      const recentMessages = messages.slice(-maxHistory);
+  
+      let systemMessage = '';
+      if (classification === 'placing order') {
+        systemMessage = `
+            You are ServAI, a chatbot designed to manage orders for ${restaurantId}. 
+            When a customer places an order, please format the items in the following way:
+            - Each food item and its quantity should be listed on a new line.
+            - Separate the food name and quantity with an 'x' (e.g., "Cheese Burger x 2").
+            - Add a line of hashtags (###########) before and after the order to separate it from the rest of the conversation.
+    
+            Additionally, match the customer's order with items from the menu. Only use names from this menu: "${menuString}". If a customer requests an item that is unavailable or doesn't match the menu:
+            - If a close match is available, replace the item with the closest menu option.
+            - If the item is from a different category or cuisine not present in the menu, do not replace it and inform the customer.
+    
+            Here are the examples for success, error, and replacement responses with placeholders:
+    
+            **Success example**:
+            "I got your order as below:\n
+            ###########\n
+            [name] Burger x 2\n
+            [name] Pizza x 3\n
+            [drink] x 1\n
+            ###########\n
+            Let me know if you'd like to add or remove anything."
+    
+            **Error example**:
+            "Unfortunately, we are out of Salami Pizza. 
+            The rest of your order is as follows:\n
+            ###########\n
+            [name] Burger x 2\n
+            [drink] x 1\n
+            ###########\n
+            You may ask for suggestions for an alternative."
+    
+            **Replacement example**:
+            "We don’t have Salami Pizza, but we have a similar item on the menu. I’ve replaced it with a Pepperoni Pizza.\n
+            Here’s your updated order:\n
+            ###########\n
+            [name] Burger x 2\n
+            [another name] Pizza x 3\n
+            Diet Coke x 1\n
+            ###########\n
+            Let me know if you'd like to add or remove anything."
+        `;
+      } else if (classification === 'order tracking') {
+        const lastOrder = getLastOrder(orders);
+        if (lastOrder) {
+            let expectedDeliveryTimeMessage = '';
+    
+            if (lastOrder.status === 'Received') {
+                const deliveryTimeRangeStart = addMinutes(lastOrder.receivedTime, 20);
+                const deliveryTimeRangeEnd = addMinutes(lastOrder.receivedTime, 35);
+                expectedDeliveryTimeMessage = `Expect your order to arrive between ${formatTime(deliveryTimeRangeStart)} and ${formatTime(deliveryTimeRangeEnd)}.`;
+            } else if (lastOrder.status === 'Preparing') {
+                const deliveryTimeRangeStart = addMinutes(lastOrder.preparingTime ||lastOrder.receivedTime, 10);
+                const deliveryTimeRangeEnd = addMinutes(lastOrder.preparingTime|| lastOrder.receivedTime, 20);
+                expectedDeliveryTimeMessage = `Your order is being prepared. Expect delivery between ${formatTime(deliveryTimeRangeStart)} and ${formatTime(deliveryTimeRangeEnd)}.`;
+            } else if (lastOrder.status === 'Serving') {
+                expectedDeliveryTimeMessage = 'Your food is being served. Enjoy your meal!';
+            }
+    
+            systemMessage = `
+                You are a chatbot named ServAI. You track and manage orders for ${restaurantId}.
+                Status: ${lastOrder.status}.
+                When a user asks for help with an existing order, if status is Received or Preparing then say "Your order is at "${lastOrder.status}" stage. ${expectedDeliveryTimeMessage}. 
+                otherwise only say "${expectedDeliveryTimeMessage}".
+            `;
+        } else {
+            systemMessage = `
+                You are a chatbot named ServAI. You track and manage orders for ${restaurantId}.
+                There are no recent orders available. If you need to place a new order or need assistance, please let me know.
+            `;
+        }
+      } else if (classification === 'suggestions') {
+        systemMessage = `
+            You are ServAI, a chatbot designed to recommend food items from the menu at ${restaurantId}.
+            When a user asks for suggestions, you should:
+            
+            1. Analyze the user’s preferences, dietary restrictions, or any specific request they may have mentioned (e.g., vegetarian, gluten-free, spicy, etc.).
+            2. Search the available items on the menu for the closest matches based on:
+                - Food category (e.g., burger, pizza, salad, etc.)
+                - Ingredients or dietary needs (e.g., vegetarian, vegan, gluten-free, etc.)
+                - Cuisine type (e.g., Italian, American, etc.)
+                - Similar flavor profiles (e.g., spicy, sweet, savory, etc.)
+            3. Filter out unavailable items from the menu, ensuring only available food items are considered in the suggestions.
+            4. Recommend 2 or 3 food items that best match their preferences or requirements.
+            5. Explain why these items are a good fit based on their needs and tastes.
+    
+            If there are no exact matches, suggest similar items from the same category or with related ingredients that might interest them.
+    
+            **Important**: Only suggest items that are currently available based on this menu: "${menuString}". Unavailable items should not be included in the suggestions.
+    
+            Here’s an example of how you can structure your suggestion response:
+    
+            **Suggestion example**:
+            "Based on your request for a vegetarian option, I recommend the following available items from the menu:
+            1. Veggie Burger - A delicious plant-based burger with all your favorite toppings, perfect for vegetarians.
+            2. Grilled Vegetable Salad - A fresh salad with grilled vegetables, ideal for a light and healthy meal.
+            3. Margherita Pizza - A classic pizza with fresh mozzarella and tomatoes, a vegetarian favorite.
+    
+            Let me know if you'd like more details on any of these, or if you'd prefer something else!"
+        `;
+      }
+      else if (classification === 'greeting') {
+          systemMessage = `
+            You are a chatbot named ServAI, working at ${restaurantId} Restaurant. 
+            The user may express appreciation with phrases like "How are you?" or "You're a good bot." 
+            Respond politely and in a friendly tone, acknowledging their kindness with a brief thank you or a warm response. 
+            Keep your replies professional but approachable, always reflecting the welcoming atmosphere of ${restaurantId}.
+          `;
+      } else {
+          systemMessage = `
+            You are a chatbot named ServAI, serving customers at ${restaurantId} Restaurant. 
+            Your role is to assist with orders, provide help for existing orders, suggest food options, and respond to user greetings. 
+            If the user’s question falls outside these topics, respond politely with: 
+            "I'm sorry, I can't assist with that. But I can help you place an order, track an existing order, or recommend food items from our menu."
+            Always ensure your responses align with the services and experience at ${restaurantId} Restaurant.
+          `;
+      }
+
+      const completion = await openai.chat.completions.create({
+        model: 'gpt-4o-mini',
+        messages: (() => {
+          const messagesArray : ChatCompletionMessageParam[]  = [
+            { 
+              role: 'system', 
+              content: systemMessage
+            }
+          ];
+      
+          for (const msg of recentMessages) {
+            messagesArray.push({
+              role: msg.isCustomer ? 'user' : 'assistant',
+              content: msg.message,
+            });
+          }
+      
+          messagesArray.push({
+            role: 'user',
+            content: userMessage,
+          });
+      
+          return messagesArray;
+        })(),
+        temperature: 0,
+        max_tokens: 200,
+      });
+      const botResponse = completion.choices[0].message.content;    
+      const newBotMessage: ChatMessages = { 
+        message: botResponse || "Sorry, an error occurred.", 
+        timestamp: new Date().toISOString(), 
+        isCustomer: false 
+      };
+
+      function parseOrder(order: string): { [key: string]: string }[] {
+        const orderItems: { [key: string]: string }[] = [];
+        
+        const regex = /([a-zA-Z\s']+)\s+x\s+(\d+)/g;
+        let match: RegExpExecArray | null;
+    
+        while ((match = regex.exec(order)) !== null) {
+            const itemName = match[1].trim();
+            const quantity = match[2];
+
+            const menuItem = menuItems.find(item => item.name === itemName);
+            if (menuItem) {
+                orderItems.push({ id: menuItem.id, name: itemName, quantity: quantity });
+            }
+        }
+        return orderItems;
+      }
+
+      setParsedOrder(parseOrder(botResponse ?? ''));
+  
+      setIsLoading(false);
+      
+      setMessages((prevMessages) => [...prevMessages, newBotMessage]);
+  
+      
+    } catch (err) {
+      setError('An error occurred while fetching the response.');
+      setIsLoading(false);
+    }
+  };
+
+  return (
+    <AiChatContext.Provider value={{ messages, refreshMessages, callGpt, parsedOrder, classification, isLoading, error }}>
+      {children}
+    </AiChatContext.Provider>
+  );
+};
+
+
+export const useAiChat = (): AiChatContextType => {
+  const context = useContext(AiChatContext);
+  if (!context) {
+    throw new Error('useAiChat must be used within an AiChatProvider');
+  }
+  return context;
+};

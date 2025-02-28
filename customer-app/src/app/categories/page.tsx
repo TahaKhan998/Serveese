@@ -39,8 +39,6 @@ const CategoryPage = () => {
             setCategories(categoryitems);
         }
       }
-      console.log("categories: ", categories);
-      console.log("menu: ", menuItems);
       fetchMenuItems();
       fetchCategoryItems();
   }, [restId])

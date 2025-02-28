@@ -5,6 +5,7 @@ import AuthProvider from "@/contexts/AuthContext";
 import { CartProvider } from '../contexts/cartContext';
 import TableSessionProvider from '@/contexts/TableSessionContext';
 import LayoutMain from '@/components/LayoutMain';
+import { AiChatProvider } from '@/contexts/AIChatContext';
 
 export default function RootLayout({
   children,
@@ -21,9 +22,11 @@ export default function RootLayout({
         <AuthProvider>
           <TableSessionProvider>
             <CartProvider>
-              <LayoutMain>
-                {children}
-              </LayoutMain>
+              <AiChatProvider>
+                <LayoutMain>
+                  {children}
+                </LayoutMain>
+              </AiChatProvider>
             </CartProvider>
           </TableSessionProvider>
         </AuthProvider>
