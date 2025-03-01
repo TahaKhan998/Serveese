@@ -2,22 +2,15 @@
 import React, { useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import CardGiftcardIcon from '@mui/icons-material/CardGiftcard';
-import AutoAwesomeIcon from '@mui/icons-material/AutoAwesome';
+import { useRouter } from "next/navigation";
 import { useTableSession } from '@/contexts/TableSessionContext';
 import useMenuItems from '@/hooks/menuitem/useMenuItems';
-import { MenuItem } from '@/types/common';
+import { Earned, Earning, MenuItem, Restaurant } from '@/types/common';
 import { Box, Button, Dialog, DialogActions, DialogContent, DialogTitle, Typography } from '@mui/material';
-
-// Restaurant Interface
-interface Restaurant {
-  id: string;
-  name: string;
-  logo: string;
-  accentColor: string;
-  loyaltyTiers: LoyaltyTier[];
-  rewards: Reward[];
-  currentPoints: number;
-}
+import useEarning from '@/hooks/loyalty/useEarning';
+import { Timestamp } from 'firebase/firestore';
+import useRestaurant from '@/hooks/restaurant/useRestaurant';
+import useCustomerEarned from '@/hooks/loyalty/useCustomerEarned';
 
 // Loyalty Tier Interface
 interface LoyaltyTier {
@@ -126,57 +119,64 @@ const rewards = [
     isAvailable: true,
   }
 
-  const earnings = [
-    { 
-        id: '0',
-        validUntil: new Date(),
-        description: 'Refer a Friend',
-        Title: "Earn 200 Points",
-        isUsed: false,
-    },
-    { 
-        id: '1',
-        validUntil: new Date(),
-        description: 'Place an Order Above 150TL',
-        Title: "Earn 75 Points",
-        isUsed: true,
-    },
-    { 
-      id: '2',
-      validUntil: new Date(),
-      description: 'Refer a Friend',
-      Title: "Earn 200 Points",
-      isUsed: true,
-  },
-  { 
-      id: '3',
-      validUntil: new Date(),
-      description: 'Place an Order Above 150TL',
-      Title: "Earn 75 Points",
-      isUsed: false,
-  },
-  ];
-
 export default function MultiRestaurantLoyaltyPage() {
   const [unlockedRewards, setUnlockedRewards] = useState<string[]>([]);
   const [animatePoints, setAnimatePoints] = useState(false);
   const [dialog, setDialog] = useState(false);
   const [selectedTab, setSelectedTab] = useState<'use' | 'earn'>('use');
   const { restaurantId } = useTableSession();
-  const [menuItems, setMenuItems] = React.useState<MenuItem[]>([])
+  const [menuItems, setMenuItems] = React.useState<MenuItem[]>([]);
   const getMenuItems = useMenuItems();
   const [userpoint, setUserpoint] = useState(1100); 
+  const router = useRouter()
+  const [earnings, setEarnings] = React.useState<Earning[]>([]);
+  const [customerEarned, setCustomerEarned] = React.useState<Earned[]>([]);
+  const [restaurant, setRestaurant] = React.useState<Restaurant | null>(null);
+  const getEarnings = useEarning();
+  const getCustomerEarned = useCustomerEarned();
+  const getRestaurant = useRestaurant();
 
   React.useEffect(() => {
-      const fetchMenuItems = async () => {
-        if (restaurantId) {
-          const menuitems = await getMenuItems(restaurantId);
-          if (menuitems)
-            setMenuItems(menuitems);
-        }
-      };
-      fetchMenuItems();
-    }, [restaurantId]);
+    const fetchRestaurant = async () => {
+      if (restaurantId) {
+        const fetchedRestaurant = await getRestaurant(restaurantId);
+        console.log("Restaurant",fetchedRestaurant)
+        if (fetchedRestaurant)
+          setRestaurant(fetchedRestaurant);
+      }
+    };
+    fetchRestaurant();
+    const fetchEarnings = async () => {
+      if (restaurantId) {
+        const fetchedEarnings = await getEarnings(restaurantId);
+        console.log("fetchedEarnings",fetchedEarnings)
+        if (fetchedEarnings)
+          setEarnings(fetchedEarnings);
+      }
+    };
+    fetchEarnings();
+    const fetchCustomerEarnings = async () => {
+      if (restaurantId) {
+        const fetchedEarned = await getCustomerEarned("M3E7fZ8LhWZIL4uhb8msP58qq7V2",restaurantId);
+        console.log("fetchedEarned",fetchedEarned)
+        if (fetchedEarned)
+          setCustomerEarned(fetchedEarned);
+      }
+    };
+    fetchCustomerEarnings();
+    const fetchMenuItems = async () => {
+      if (restaurantId) {
+        const menuitems = await getMenuItems(restaurantId);
+        if (menuitems)
+          setMenuItems(menuitems);
+      }
+    };
+    fetchMenuItems();
+  }, [restaurantId]);
+
+  // React.useEffect(() => {
+  //   console.log("earnings",earnings)
+  // }, [earnings])
 
   const currentTier = tiers.reduce((prev, current) => 
     userpoint >= current.minPoints ? current : prev
@@ -196,6 +196,7 @@ export default function MultiRestaurantLoyaltyPage() {
       setTimeout(() => setAnimatePoints(false), 600);
     }
   };
+
 
   return (
     <Box className="min-h-screen p-6">
@@ -254,7 +255,7 @@ export default function MultiRestaurantLoyaltyPage() {
               </Box>
               
               <CardGiftcardIcon className="w-16 h-16 mx-auto mb-4 text-purple-600" />
-              <h1 className="text-3xl font-bold text-gray-800">{restaurantId} Loyalty</h1>
+              <h1 className="text-3xl font-bold text-gray-800">{restaurant?.name} Loyalty</h1>
               
               <motion.div 
                 initial={{ scale: 1 }}
@@ -374,18 +375,20 @@ export default function MultiRestaurantLoyaltyPage() {
                   whileHover={{ scale: 1.05 }}
                   className={`
                     flex items-center justify-between p-4 rounded-xl mb-4
-                    ${!earning.isUsed
+                    ${!customerEarned.some((earned) => earned.id === earning.id)
                       ? 'bg-purple-100' 
                       : 'bg-gray-100 opacity-60'}
                     transition-all duration-300
                   `}
                 >
                   <Box className="flex items-center space-x-4">
-                    <Box className="text-4xl">{!earning.isUsed ? "💰" : "✅"}</Box>
+                    <Box className="text-4xl">{!customerEarned.some((earned) => earned.earningId === earning.id) ? "💰" : "✅"}</Box>
                     <Box>
-                      <h3 className="font-semibold">{earning.Title}</h3>
+                      <h3 className="font-semibold">Earn {earning.points} points</h3>
                       <Typography className="text-sm text-gray-600">{earning.description}</Typography>
-                      <Typography className="text-sm text-purple-600">Expires {earning.validUntil.toLocaleDateString()}</Typography>
+                      <Typography className="text-sm text-purple-600">Expires {earning.validUntil instanceof Timestamp
+                                                                              ? earning.validUntil.toDate().toLocaleDateString() 
+                                                                              : earning.validUntil.toLocaleDateString()}</Typography>
                     </Box>
                   </Box>
                 </motion.div>

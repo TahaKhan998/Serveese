@@ -125,8 +125,6 @@ const FoodItemPage = () => {
       })
       setTotalCalories(totalCustomizationsCalories);
       setCaloriesColor(updateCaloriesColor(totalCustomizationsCalories));
-      console.log(totalCustomizationsCalories)
-      console.log(caloriesColor)
     }
   };
 
