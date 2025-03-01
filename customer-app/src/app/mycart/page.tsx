@@ -158,10 +158,10 @@ const CartPage: React.FC = () => {
         points += earning.points;
       }
       if (earning.type === "menu item" && earning.menuItemName) {
-        if (itemNames.some(name => name === earning.menuItemName)){
+        if (itemNames.some(name => name.includes(earning.menuItemName ?? "null"))) {
           addEarned("M3E7fZ8LhWZIL4uhb8msP58qq7V2", earning, restId);
           points += earning.points;
-        }
+        }        
 
       }
     })

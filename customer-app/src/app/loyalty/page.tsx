@@ -140,7 +140,6 @@ export default function MultiRestaurantLoyaltyPage() {
     const fetchRestaurant = async () => {
       if (restaurantId) {
         const fetchedRestaurant = await getRestaurant(restaurantId);
-        console.log("Restaurant",fetchedRestaurant)
         if (fetchedRestaurant)
           setRestaurant(fetchedRestaurant);
       }
@@ -149,7 +148,6 @@ export default function MultiRestaurantLoyaltyPage() {
     const fetchEarnings = async () => {
       if (restaurantId) {
         const fetchedEarnings = await getEarnings(restaurantId);
-        console.log("fetchedEarnings",fetchedEarnings)
         if (fetchedEarnings)
           setEarnings(fetchedEarnings);
       }
@@ -158,7 +156,6 @@ export default function MultiRestaurantLoyaltyPage() {
     const fetchCustomerEarnings = async () => {
       if (restaurantId) {
         const fetchedEarned = await getCustomerEarned("M3E7fZ8LhWZIL4uhb8msP58qq7V2",restaurantId);
-        console.log("fetchedEarned",fetchedEarned)
         if (fetchedEarned)
           setCustomerEarned(fetchedEarned);
       }
@@ -173,10 +170,6 @@ export default function MultiRestaurantLoyaltyPage() {
     };
     fetchMenuItems();
   }, [restaurantId]);
-
-  // React.useEffect(() => {
-  //   console.log("earnings",earnings)
-  // }, [earnings])
 
   const currentTier = tiers.reduce((prev, current) => 
     userpoint >= current.minPoints ? current : prev
