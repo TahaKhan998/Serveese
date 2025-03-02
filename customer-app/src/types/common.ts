@@ -136,15 +136,18 @@ export interface Earned {
 export interface Reward {
   id: string;
   menuItemName: string;
+  imageUrl: string;
   description: string;
   pointsRequired: number;
 }
 
 export interface Rewarded {
   id: string;
-  restauarntId: string;
+  restaurantId: string;
   rewardId: string;
   rewardDate: Timestamp | Date;
+  menuItemName: string;
+  used: boolean;
 }
 
 export interface Loyalty {

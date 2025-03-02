@@ -26,7 +26,7 @@ import Cart from "../../../public/lotties/cart.json";
 import { ChevronRight } from "@mui/icons-material";
 import { useRouter } from "next/navigation";
 import { Timestamp } from "firebase/firestore";
-import { Earned, Earning, Order, OrderItem, Restaurant } from "@/types/common";
+import { Earned, Earning, Order, OrderItem, Restaurant, Rewarded } from "@/types/common";
 import useAddOrderItem from "@/hooks/orderitem/useAddOrderItem";
 import useAddOrder from "@/hooks/order/useAddOrder";
 import AttachMoneyIcon from "@mui/icons-material/AttachMoney";
@@ -34,11 +34,13 @@ import CreditCardIcon from "@mui/icons-material/CreditCard";
 import { useTableSession } from "@/contexts/TableSessionContext"
 import { useAuth } from "@/contexts/AuthContext";
 import useUpdateSessionOrder from "@/hooks/session/useUpdateSessionOrder";
-import useEarning from "@/hooks/loyalty/useEarning";
-import useCustomerEarned from "@/hooks/loyalty/useCustomerEarned";
+import useEarning from "@/hooks/loyalty/earn/useEarning";
+import useCustomerEarned from "@/hooks/loyalty/earn/useCustomerEarned";
 import useOrderItemName from "@/hooks/orderitem/useOrderItemName";
-import useAddEarned from "@/hooks/loyalty/useAddEarned";
+import useAddEarned from "@/hooks/loyalty/earn/useAddEarned";
 import useAddOrUpdateLoyalty from "@/hooks/loyalty/useAddOrUpdateLoyalty";
+import useCustomerRewarded from "@/hooks/loyalty/reward/useCustomerRewarded";
+import useUpdateRewarded from "@/hooks/loyalty/reward/useUpdateRewarded";
 
 const CartOptions = {
   animationData: Cart,
@@ -65,31 +67,46 @@ const CartPage: React.FC = () => {
   const { user } = useAuth();
   const [earnings, setEarnings] = React.useState<Earning[]>([]);
   const [customerEarned, setCustomerEarned] = React.useState<Earned[]>([]);
+  const [customerRewarded, setCustomerRewarded] = React.useState<Rewarded[]>([]);
+  const [discount, setDiscount] = React.useState(0);
+  const [rewardsToUpdate, setRewardsToUpdate] = React.useState<Rewarded[]>([]);
   const updateSessionOrder = useUpdateSessionOrder();
   const getEarnings = useEarning();
   const getCustomerEarned = useCustomerEarned();
-  const getOrderItemName = useOrderItemName();
   const addEarned = useAddEarned();
   const addOrUpdateLoyalty = useAddOrUpdateLoyalty();
+  const getCustomerRewarded = useCustomerRewarded();
+  const updateRewarded = useUpdateRewarded();
 
   React.useEffect(() => {
-    const fetchEarnings = async () => {
-      if (restaurantId) {
-        const fetchedEarnings = await getEarnings(restaurantId);
+    if (customerRewarded)
+      addAvailableRewards(cart)
+  }, [customerRewarded])
+
+  React.useEffect(() => {
+    if (restId) {
+      const fetchCustomerRewarded = async () => {
+        const fetchedRewarded = await getCustomerRewarded("M3E7fZ8LhWZIL4uhb8msP58qq7V2",restId);
+        console.log(fetchedRewarded)
+        if (fetchedRewarded)
+          setCustomerRewarded(fetchedRewarded);
+      };
+      fetchCustomerRewarded();
+      const fetchEarnings = async () => {
+        const fetchedEarnings = await getEarnings(restId);
         if (fetchedEarnings)
           setEarnings(fetchedEarnings);
-      }
-    };
-    fetchEarnings();
-    const fetchCustomerEarned = async () => {
-      if (restaurantId) {
-        const fetchedEarned = await getCustomerEarned("M3E7fZ8LhWZIL4uhb8msP58qq7V2",restaurantId);
+      };
+      fetchEarnings();
+      const fetchCustomerEarned = async () => {
+        const fetchedEarned = await getCustomerEarned("M3E7fZ8LhWZIL4uhb8msP58qq7V2",restId);
         if (fetchedEarned)
           setCustomerEarned(fetchedEarned);
-      }
-    };
-    fetchCustomerEarned();
-  }, [restaurantId]);
+      };
+      fetchCustomerEarned();
+    }
+    
+  }, [restId]);
 
   React.useEffect(() => {
     if (tableSessionId)
@@ -135,19 +152,7 @@ const CartPage: React.FC = () => {
     return serviceFee;
   };
 
-  const getOrderItemNames = async (orderItemIds: string[]) => {
-    const itemNames = []
-    if (restaurantId){
-      const promises = orderItemIds.map(async (id) => {
-        const name = await getOrderItemName(restaurantId, id);
-        return name;
-      });
-      itemNames.push(...await Promise.all(promises));
-    }
-    return itemNames;
-  }
-
-  const addAvailableEarnings = (itemNames: string[], totalPrice: number) => {
+  const addAvailableEarnings = (cart: OrderItem[], totalPrice: number) => {
     let points = 0;
     const filteredEarnings = earnings.filter(
       (earning) => !customerEarned.some((earned) => earning.id === earned.earningId)
@@ -158,7 +163,7 @@ const CartPage: React.FC = () => {
         points += earning.points;
       }
       if (earning.type === "menu item" && earning.menuItemName) {
-        if (itemNames.some(name => name.includes(earning.menuItemName ?? "null"))) {
+        if (cart.some(item => item.name.includes(earning.menuItemName ?? "null"))) {
           addEarned("M3E7fZ8LhWZIL4uhb8msP58qq7V2", earning, restId);
           points += earning.points;
         }        
@@ -166,6 +171,22 @@ const CartPage: React.FC = () => {
       }
     })
     return points;
+  }
+
+  const addAvailableRewards = (cart: OrderItem[]) => {
+    let _discount = 0;
+    let remainingItems = [...cart]
+    customerRewarded.forEach((reward) => {
+      const matchIdx = remainingItems.findIndex((item) => 
+        item.name.includes(reward.menuItemName)
+      )
+      if (matchIdx !== -1) {
+        _discount += cart[matchIdx].price;
+        setRewardsToUpdate([...rewardsToUpdate, reward])
+        remainingItems.splice(matchIdx, 1);
+      }
+    })
+    setDiscount(_discount);
   }
 
   // Handle quantity change
@@ -212,7 +233,7 @@ const CartPage: React.FC = () => {
     if (selectedPaymentMethod === "Card") {
       method = "Card"
     }
-    const totalPrice = Number((calculateTotal() + calculateServiceFee()).toFixed(2));
+    const totalPrice = Number((calculateTotal() + calculateServiceFee() - discount).toFixed(2));
     const tempOrder: Partial<Order> = {
       // need to get customerId & sessionId from context
       customerId: customerId,
@@ -231,8 +252,12 @@ const CartPage: React.FC = () => {
       isRated: false,
     }
 
-    const itemNames = await getOrderItemNames(orderItemIds);
-    const points = await addAvailableEarnings(itemNames, totalPrice);
+    const points = await addAvailableEarnings(cart, totalPrice);
+    if (rewardsToUpdate) {
+      rewardsToUpdate.map((r) => {
+        updateRewarded("M3E7fZ8LhWZIL4uhb8msP58qq7V2", r.id);
+      })
+    }
     if (points)
       await addOrUpdateLoyalty("M3E7fZ8LhWZIL4uhb8msP58qq7V2", points, restId)
 
@@ -486,8 +511,12 @@ const CartPage: React.FC = () => {
           </Box>
 
           <Box sx={{ display: "flex", justifyContent: "space-between", marginBottom: 3 }}>
-            <Typography variant="h6">Total Price:</Typography>
-            <Typography variant="h6">${(calculateTotal() + calculateServiceFee()).toFixed(2)}</Typography>
+            <Typography variant="body1">Discount</Typography>
+            <Typography variant="body1">- ${discount}</Typography>
+          </Box>
+          <Box sx={{ display: "flex", justifyContent: "space-between", marginBottom: 3 }}>
+            <Typography variant="h6">Total:</Typography>
+            <Typography variant="h6">${(calculateTotal() + calculateServiceFee() - discount).toFixed(2)}</Typography>
           </Box>
 
           {/* Place Order Button */}

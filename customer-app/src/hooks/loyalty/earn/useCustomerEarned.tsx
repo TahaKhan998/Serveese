@@ -11,7 +11,7 @@ const useCustomerEarned = () => {
         const earnedSnapshot = await getDocs(earnedQuery);
           
         const fetchedCustomerEarned: Earned[] = earnedSnapshot.docs.map((doc) => {
-          const data = doc.data() as Earned;
+          const data = doc.data();
           return {
             ...data,
             id: doc.id,
@@ -19,7 +19,7 @@ const useCustomerEarned = () => {
               data.earningDate instanceof Timestamp
                 ? data.earningDate.toDate()
                 : data.earningDate,
-          };
+          }  as Earned;
         });
         return fetchedCustomerEarned;
       } catch (err) {
