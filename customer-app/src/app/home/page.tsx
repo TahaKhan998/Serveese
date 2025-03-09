@@ -61,83 +61,98 @@ interface ChatMassages {
   isCustomer: boolean;
 }
 
+const OPENAI_API_KEY = process.env.NEXT_PUBLIC_OPENAI_API_KEY;
+
+
 const useSpeechRecognition = () => {
   const [isListening, setIsListening] = React.useState(false);
   const [transcript, setTranscript] = React.useState("");
-  const [interimTranscript, setInterimTranscript] = React.useState("");
   const [volumeLevel, setVolumeLevel] = React.useState(0);
 
-  const recognitionRef = useRef<any>(null);
+  const mediaRecorderRef = useRef<MediaRecorder | null>(null);
+  const audioChunksRef = useRef<Blob[]>([]);
 
-  React.useEffect(() => {
-    const SpeechRecognition = (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition;
+  const convertToWav = (audioBlob: Blob): Blob => {
+    return new Blob([audioBlob], { type: "audio/wav" });
+  };
 
-    if (SpeechRecognition) {
-      recognitionRef.current = new SpeechRecognition();
-      const recognition = recognitionRef.current;
-      recognition.lang = "en-US";
-      recognition.continuous = true;
-      recognition.interimResults = true;
+  const startListening = async () => {
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      setIsListening(true);
 
-      recognition.onresult = (event: any) => {
-        let finalTranscript = "";
-        let interimText = "";
-        let maxVolume = 0;
+      // Setup MediaRecorder for capturing audio
+      const mediaRecorder = new MediaRecorder(stream, { mimeType: 'audio/webm' }); // Using webm or ogg format
+      mediaRecorderRef.current = mediaRecorder;
+      mediaRecorder.start();
 
-        for (let i = event.resultIndex; i < event.results.length; i++) {
-          const result = event.results[i];
-          if (result.isFinal) {
-            finalTranscript += result[0].transcript;
-          } else {
-            interimText += result[0].transcript;
-          }
-
-          maxVolume = Math.random() * 100;
-        }
-
-        setInterimTranscript(interimText);
-        setVolumeLevel(maxVolume);
+      mediaRecorder.ondataavailable = (event) => {
+        audioChunksRef.current.push(event.data);
       };
 
-      recognition.onstart = () => setIsListening(true);
-      recognition.onend = () => setIsListening(false);
+      // Handle volume level visualization (optional)
+      const audioContext = new AudioContext();
+      const analyser = audioContext.createAnalyser();
+      const source = audioContext.createMediaStreamSource(stream);
+      source.connect(analyser);
 
-    } else {
-      console.error("SpeechRecognition is not supported in this browser.");
-    }
+      const bufferLength = analyser.frequencyBinCount;
+      const dataArray = new Uint8Array(bufferLength);
 
-    return () => {
-      if (recognitionRef.current) {
-        recognitionRef.current.stop();
-      }
-    };
-  }, []);
+      const processAudioData = () => {
+        analyser.getByteFrequencyData(dataArray);
+        const maxVolume = Math.max(...dataArray) / 255;
+        setVolumeLevel(maxVolume * 100);
+        requestAnimationFrame(processAudioData);
+      };
 
-  React.useEffect(() => {
-    if(!isListening) {
-    const interval = setInterval(() => {
-      const maxVolume = Math.random() * 200;
-      setVolumeLevel(maxVolume);
-    }, 50);
-
-    return () => clearInterval(interval);
-  }}, [volumeLevel]);
-
-  const startListening = () => {
-    if (recognitionRef.current) {
-      recognitionRef.current.start();
+      processAudioData();
+    } catch (error) {
+      console.error("Error accessing microphone:", error);
     }
   };
 
-  const stopListening = () => {
-    if (recognitionRef.current) {
-      recognitionRef.current.stop();
+  const stopListening = async () => {
+    setIsListening(false);
+    if (mediaRecorderRef.current) {
+      mediaRecorderRef.current.stop();
     }
-    setTranscript(interimTranscript);
+
+    // Process recorded audio
+    const audioBlob = new Blob(audioChunksRef.current, { type: 'audio/webm' }); // Ensure it's webm or ogg
+    audioChunksRef.current = []; // Clear buffer after recording
+
+
+    const wavBlob = convertToWav(audioBlob);
+
+    // Send audio to OpenAI Whisper API
+    const formData = new FormData();
+    formData.append("file", audioBlob, "audio.webm"); // Use the correct file extension
+    formData.append("model", "whisper-1");
+
+    try {
+      const response = await fetch("https://api.openai.com/v1/audio/transcriptions", {
+        method: "POST",
+        headers: {
+          Authorization: `Bearer ${OPENAI_API_KEY}`,
+        },
+        body: formData,
+      });
+
+      if (!response.ok) {
+        throw new Error("Error with transcription request");
+      }
+
+      const data = await response.json();
+      setTranscript(data.text);
+    } catch (error) {
+      console.error("Error transcribing audio:", error);
+    }
   };
 
   return { isListening, transcript, startListening, stopListening, volumeLevel };
 };
+
 
 
 const AudioWaveformWithSpeech: React.FC = () => {
@@ -158,10 +173,8 @@ const AudioWaveformWithSpeech: React.FC = () => {
   }, []);
 
   React.useEffect(() => {
-    if (volumeLevel)
-      setMicVolume(volumeLevel);
-  }, [volumeLevel])
-
+    if (volumeLevel) setMicVolume(volumeLevel);
+  }, [volumeLevel]);
 
   const totalBars = 7;
   const bars = [];
@@ -192,6 +205,8 @@ const AudioWaveformWithSpeech: React.FC = () => {
     </Box>
   );
 };
+
+export { AudioWaveformWithSpeech };
 
 
 const Home = () => {

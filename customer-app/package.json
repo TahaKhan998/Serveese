@@ -21,12 +21,14 @@
     "framer-motion": "^11.15.0",
     "lottie-react": "^2.4.0",
     "next": "15.0.2",
+    "openai": "^4.86.1",
     "prop-types": "^15.8.1",
     "qrcode.react": "^4.2.0",
     "react": "^18.2.0",
     "react-dom": "^18.2.0",
     "react-lottie": "^1.2.10",
-    "stripe": "^17.4.0"
+    "stripe": "^17.4.0",
+    "whisper.cpp": "^1.0.3"
   },
   "devDependencies": {
     "@types/node": "^20",
