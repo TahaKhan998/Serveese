@@ -22,7 +22,6 @@ const SingleCategoryPage = () => {
   const router = useRouter();
   const pathname = usePathname();
   const categoryId = decodeURIComponent(pathname.split("/")[2]);
-  console.log(categoryId)
 
   const imgCDN: string = "https://res.cloudinary.com/your-cloud-name/image/fetch/q_auto,w_600/";
 

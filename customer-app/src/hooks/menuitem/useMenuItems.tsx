@@ -1,5 +1,4 @@
 
-import { useState, useEffect } from 'react';
 import { collection, getDocs, Timestamp } from 'firebase/firestore';
 import { db } from "@/app/firebase/config"
 import { MenuItem } from "@/types/common";
@@ -21,7 +20,6 @@ const useMenuItems = () => {
               : data.dateAdded,
         };
       });
-      console.log("menu items:", fetchedMenuItems)
       return fetchedMenuItems;
     } catch (err) {
       console.error(err);
