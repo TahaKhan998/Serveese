@@ -13,6 +13,7 @@ import LoadingAnimation from "@/components/loading";
 import { useTableSession } from "@/contexts/TableSessionContext";
 import { useAuth } from "@/contexts/AuthContext";
 import useCategories from "@/hooks/category/useCategories";
+import useSettings from "@/hooks/settings/useSettings";
 
 const imgCDN: string = "https://res.cloudinary.com/your-cloud-name/image/fetch/q_auto,w_600/";
 
@@ -45,6 +46,20 @@ const Home = () => {
   const [orders, setOrders] = React.useState<Order[]>([])
   const [restId, setRestId] = React.useState("")
   const { restaurantId } = useTableSession();
+
+  const fetchSettings = useSettings();
+  const [orderUpdates, setOrderUpdates] = React.useState(false);
+
+  React.useEffect(() => {
+    const loadSettings = async () => {
+      const settings = await fetchSettings("M3E7fZ8LhWZIL4uhb8msP58qq7V2");
+      if (settings) {
+        setOrderUpdates(settings.orderUpdates);
+      }
+    };
+
+    loadSettings();
+  }, []);
   
 
   React.useEffect(() => {
@@ -94,10 +109,22 @@ const Home = () => {
             <MicIcon />
           </IconButton>
         </Box>
-        {orders.length > 0 && (() => {
+        {/* Order Updates */}
+        {orderUpdates && orders.length > 0 && (() => {
           const lastPendingOrder = orders[0].status !== "Done" ? orders[0] : null
           return lastPendingOrder ? (
-            <Button onClick={() => router.push(`/myorders/${lastPendingOrder.id}`)} variant="outlined" sx={{ borderWidth: '2px', borderColor: '#0066c4', display: 'flex', color: '#fff', flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', margin: 2, background: "linear-gradient(-30deg, #8ce0ff 40%, #8cc8ff 60%)", padding: 2.5, borderRadius: 2 }}>
+            <Button onClick={() => router.push(`/myorders/${lastPendingOrder.id}`)}
+            variant="outlined"
+            sx={{ borderWidth: '2px',
+             borderColor: '#0066c4', 
+             display: 'flex', 
+             color: '#fff', 
+             flexDirection: 'row', 
+             alignItems: 'center', 
+             justifyContent: 'space-between', 
+             margin: 2, 
+             background: "linear-gradient(-30deg, #8ce0ff 40%, #8cc8ff 60%)", 
+             padding: 2.5, borderRadius: 2 }}>
               <Typography
                 sx={{
                   fontWeight: '',
