@@ -38,7 +38,7 @@ import TableBarIcon from '@mui/icons-material/TableBar';
 import BadgeIcon from '@mui/icons-material/Badge';
 import CheckCircleOutlineIcon from '@mui/icons-material/CheckCircleOutline';
 import { Notification } from '@/types/common';
-
+import LoyaltyIcon from '@mui/icons-material/Loyalty';
 
 
 const drawerWidth = 270;
@@ -51,6 +51,7 @@ const icons = [
   <AddToPhotosIcon />,
   <CategoryIcon />,
   <TableBarIcon />,
+  <LoyaltyIcon />,
 ];
 
 const icons2 = [
@@ -195,6 +196,7 @@ export const MainLayout = ({ children }: { children: React.ReactNode }) => {
     "/orders": "Orders",
     "/customizations": "Add-ons",
     "/tables": "Tables Management",
+    "/loyalty": "Loyalty Program",
     "/employees": "Employee Management",
     "/categories": "Categories",
     "/analytics": "Analytics",
@@ -462,7 +464,7 @@ export const MainLayout = ({ children }: { children: React.ReactNode }) => {
         <Divider />
         <Box sx={{ display: 'flex', flexDirection: 'column', height: '80%', justifyContent: 'space-between' }}>
           <List>
-            {(authEmployee?.employeeRole.isEmployee ? ['Home', 'Orders', 'Menu', 'Customizations', 'Categories']: ['Home', 'Orders', 'Menu', 'Customizations', 'Categories', 'Tables']).map((text, index) => (
+            {(authEmployee?.employeeRole.isEmployee ? ['Home', 'Orders', 'Menu', 'Customizations', 'Categories']: ['Home', 'Orders', 'Menu', 'Customizations', 'Categories', 'Tables', 'Loyalty']).map((text, index) => (
               <ListItem key={text} disablePadding sx={{ display: 'block' }}>
                 <ListItemButton
                   onClick={text !== "Home" ? () => router.push("/" + text.toLowerCase()) : () => router.push("/")}
