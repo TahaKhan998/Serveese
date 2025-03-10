@@ -8,7 +8,6 @@ const SplitBillPage = ({ params }: { params: Promise<{ tableSessionId: string }>
 
     return (
       <div>
-        <h1>Split Bill for Session {tableSessionId}</h1>
         <TableSessionView tableSessionId={tableSessionId}/>
       </div>
     );
