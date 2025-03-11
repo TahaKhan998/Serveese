@@ -9,24 +9,13 @@ import {
 import { doc, updateDoc } from "firebase/firestore";
 import { auth, db } from "@/app/firebase/config";
 
-/**
- * A custom hook that provides methods for updating user account details:
- * - Username
- * - Avatar (via a URL)
- * - Password
- * - Phone Number
- *
- * You can add or remove methods as needed.
- */
 const useAccountSettings = () => {
   const changeUsername = async (newName: string) => {
     const user = auth.currentUser;
     if (!user) return;
 
     try {
-      // 1) Update Auth displayName
       await updateProfile(user, { displayName: newName });
-      // 2) Update Firestore doc
       await updateDoc(doc(db, "users", user.uid), {
         name: newName,
       });
@@ -36,10 +25,6 @@ const useAccountSettings = () => {
     }
   };
 
-  /**
-   * changeAvatar
-   * Accepts a string (URL), updates Auth photoURL + Firestore avatarUrl field.
-   */
   const changeAvatar = async (avatarUrl: string) => {
     const user = auth.currentUser;
     if (!user) return;

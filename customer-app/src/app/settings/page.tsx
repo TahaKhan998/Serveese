@@ -39,7 +39,6 @@ const buttonStyle = {
 };
 
 const SettingsPage = () => {
-  // Firestore toggles
   const [darkMode, setDarkMode] = useState(false);
   const [loyaltyOffers, setLoyaltyOffers] = useState(false);
   const [orderUpdates, setOrderUpdates] = useState(false);
@@ -63,7 +62,6 @@ const SettingsPage = () => {
     loadSettings();
   }, [fetchSettings, customerId]);
 
-  // Snackbar
   const [snackbarOpen, setSnackbarOpen] = useState(false);
   const [snackbarMessage, setSnackbarMessage] = useState("");
   const [snackbarSeverity, setSnackbarSeverity] = useState<"success" | "error">(
@@ -81,7 +79,6 @@ const SettingsPage = () => {
     setSnackbarOpen(true);
   };
 
-  // Toggles
   const handleThemeChange = (checked: boolean) => {
     setDarkMode(checked);
     document.body.style.backgroundColor = checked ? "#000" : "#fff";
@@ -105,7 +102,6 @@ const SettingsPage = () => {
     showSuccessToast("Calories display preference updated!");
   };
 
-  // Auth-based
   const { changeUsername, changeAvatar, changePassword, changePhoneNumber } =
     useAccountSettings();
 
@@ -121,7 +117,6 @@ const SettingsPage = () => {
   const [editingUsername, setEditingUsername] = useState(false);
   const [editingPhone, setEditingPhone] = useState(false);
 
-  // For a URL-based avatar
   const [originalAvatarUrl, setOriginalAvatarUrl] = useState("");
   const [avatarUrl, setAvatarUrl] = useState("");
 
@@ -132,7 +127,6 @@ const SettingsPage = () => {
         setUsername(name);
         setOriginalUsername(name);
 
-        // phone + avatar from Firestore
         const docRef = doc(db, "users", user.uid);
         const snap = await getDoc(docRef);
         if (snap.exists()) {
@@ -154,7 +148,6 @@ const SettingsPage = () => {
   const toggleEditUsername = () => setEditingUsername((prev) => !prev);
   const toggleEditPhone = () => setEditingPhone((prev) => !prev);
 
-  // Update logic
   const handleUsernameUpdate = async () => {
     if (username.trim() === originalUsername) {
       showErrorToast("No changes made to username!");
@@ -184,7 +177,7 @@ const SettingsPage = () => {
       return;
     }
     try {
-      await changeAvatar(avatarUrl); // pass the string to your hook
+      await changeAvatar(avatarUrl);
       showSuccessToast("Avatar updated successfully via URL!");
       setOriginalAvatarUrl(avatarUrl);
     } catch (err: any) {
@@ -226,7 +219,6 @@ const SettingsPage = () => {
     }
   };
 
-  // Dark mode card style
   const cardStyle = {
     mb: 4,
     boxShadow: 3,
@@ -240,7 +232,6 @@ const SettingsPage = () => {
     },
   };
 
-  // For the text fields in dark mode
   const textFieldDarkMode = {
     "& .MuiOutlinedInput-root": {
       backgroundColor: darkMode ? "#444" : "#fff",
@@ -257,7 +248,6 @@ const SettingsPage = () => {
     "& .MuiOutlinedInput-input": {
       color: darkMode ? "#ddd" : "#000",
     },
-    // Remove label, rely on placeholders
     "& .MuiInputLabel-root": {
       display: "none",
     },
@@ -265,7 +255,6 @@ const SettingsPage = () => {
 
   return (
     <Container maxWidth="md" sx={{ mt: 4, mb: 8 }}>
-      {/* ---------- USER PREFERENCES ---------- */}
       <Card sx={cardStyle}>
         <CardHeader
           title="User Preferences"
@@ -321,7 +310,6 @@ const SettingsPage = () => {
         </CardContent>
       </Card>
 
-      {/* ---------- ACCOUNT SETTINGS ---------- */}
       <Card sx={cardStyle}>
         <CardHeader
           title="Account Settings"
@@ -329,7 +317,6 @@ const SettingsPage = () => {
           sx={headerStyle}
         />
         <CardContent>
-          {/* Spacing between input and button => 'spacing={2}' */}
           <Typography variant="h6" sx={{ mb: 1 }}>
             Username
           </Typography>
@@ -448,7 +435,6 @@ const SettingsPage = () => {
         </CardContent>
       </Card>
 
-      {/* Snackbar */}
       <Snackbar
         open={snackbarOpen}
         autoHideDuration={3000}
