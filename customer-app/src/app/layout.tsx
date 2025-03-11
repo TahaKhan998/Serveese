@@ -1,16 +1,21 @@
 "use client";
-import React from 'react';
+import React, { useEffect } from 'react';
 import "./globals.css";
 import AuthProvider from "@/contexts/AuthContext";
 import { CartProvider } from '../contexts/cartContext';
 import TableSessionProvider from '@/contexts/TableSessionContext';
 import LayoutMain from '@/components/LayoutMain';
+import { generateToken } from './firebase/config';
 
 export default function RootLayout({
   children,
 }: Readonly<{
   children: React.ReactNode;
 }>) {
+
+  useEffect(() => {
+    generateToken();
+  }, []);
 
   return (
     <html lang="en">
