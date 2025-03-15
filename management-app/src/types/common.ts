@@ -141,3 +141,21 @@ export interface Notification {
   timestamp: string;
   read: boolean;
 }
+
+export interface Earning {
+  id: string;
+  type: "menu item" | "min order";
+  points: number;
+  menuItemName: string | null;
+  minOrderAmount: number | null;
+  validUntil: Timestamp | Date;
+  description: string;
+}
+
+export interface Reward {
+  id: string;
+  menuItemName: string;
+  imageUrl: string;
+  description: string;
+  pointsRequired: number;
+}
