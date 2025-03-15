@@ -28,7 +28,6 @@ const useMenuItems = (restId: string | undefined) => {
                 : data.dateAdded,
           };
         });
-        console.log("menu items:", fetchedMenuItems)
         setMenuItems(fetchedMenuItems);
       } catch (err) {
         console.error(err);

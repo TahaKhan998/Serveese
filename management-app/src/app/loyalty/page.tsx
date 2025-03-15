@@ -21,7 +21,12 @@ import DeleteIcon from '@mui/icons-material/Delete';
 import { Earning, MenuItem, Reward } from '@/types/common';
 import useMenuItems from '@/hooks/menuitem/useMenuItems';
 import { useUserAuth } from '@/contexts/UserAuthContext';
-import { Timestamp } from 'firebase/firestore';
+import useEarning from '@/hooks/loyalty/earn/useEarning';
+import useAddEarning from '@/hooks/loyalty/earn/useAddEarning';
+import useReward from '@/hooks/loyalty/reward/useReward';
+import useAddReward from '@/hooks/loyalty/reward/useAddReward';
+import useDeleteEarning from '@/hooks/loyalty/earn/useDeleteEarning';
+import useDeleteReward from '@/hooks/loyalty/reward/useDeleteReward';
 
 export default function LoyaltyProgramManager() {
   const [earnDescription, setEarnDescription] = useState('');
@@ -30,19 +35,20 @@ export default function LoyaltyProgramManager() {
   const [earnItem, setEarnItem] = useState<MenuItem | null>(null);
   const [redeemItem, setRedeemItem] = useState<MenuItem | null>(null);
   const [redeemPoints, setRedeemPoints] = useState('');
-  const [earnPrograms, setEarnPrograms] = useState<Earning[]>([
-    { id: '1', description: "Order Chef's Special", points: 20, menuItemName: "Pizza", minOrderAmount: null, type: "menu item", validUntil: Timestamp.now() },
-    { id: '2', description: 'Make a purchase over $50', points: 50, menuItemName: null, minOrderAmount: 50, type: "menu item", validUntil: Timestamp.now() },
-  ]);
-  const [redeemRewards, setRedeemRewards] = useState<Reward[]>([
-    { id: '1', menuItemName: 'Garlic Bread', pointsRequired: 100, imageUrl: "", description: "" },
-    { id: '2', menuItemName: 'Tomato Soup', pointsRequired: 50, imageUrl: "", description: "" },
-  ]);
+  const [earnPrograms, setEarnPrograms] = useState<Earning[]>([]);
+  const [redeemRewards, setRedeemRewards] = useState<Reward[]>([]);
 
   const [earningType, setEarningType] = useState<'menu item' | 'min order'>('menu item');
   const [minOrderAmount, setMinOrderAmount] = useState(0);
   const [validUntil, setValidUntil] = useState<Date|null>(new Date());
   const [rewardDescription, setRewardDescription] = useState('');
+
+  const getEarnings = useEarning();
+  const addEarning = useAddEarning();
+  const deleteEarning = useDeleteEarning();
+  const getRewards = useReward();
+  const addReward = useAddReward();
+  const deleteReward = useDeleteReward();
 
 
   const { authEmployee } = useUserAuth();
@@ -55,10 +61,30 @@ export default function LoyaltyProgramManager() {
     }
   }, [restaurantId, fetchedMenuItems]);
 
-  const handleAddEarnProgram = () => {
-    if (earnDescription && earnPoints) {
-      const newProgram: Earning = {
-        id: Date.now().toString(),
+  useEffect(() => {
+    const fetchEarnings = async () => {
+      if (restaurantId) {
+        const fetchedEarnings = await getEarnings(restaurantId);
+        if (fetchedEarnings)
+          setEarnPrograms(fetchedEarnings);
+      }
+    };
+    fetchEarnings();
+
+    const fetchRewards = async () => {
+      if (restaurantId) {
+        const fetchedRewards = await getRewards(restaurantId);
+        if (fetchedRewards)
+          setRedeemRewards(fetchedRewards);
+      }
+    };
+    fetchRewards();
+
+  }, [restaurantId]);
+
+  const handleAddEarnProgram = async () => {
+    if (earnDescription && earnPoints && restaurantId) {
+      const newProgram = {
         type: earningType,
         points: parseInt(earnPoints, 10),
         menuItemName: earningType == 'menu item' && earnItem ? earnItem.name : null,
@@ -66,33 +92,50 @@ export default function LoyaltyProgramManager() {
         validUntil: validUntil? validUntil: new Date(),
         description: earnDescription,
       };
-      setEarnPrograms([...earnPrograms, newProgram]);
-      setEarnDescription('');
-      setEarnPoints('');
+      let addedEarning;
+      addedEarning = await addEarning(restaurantId, newProgram);
+      if (addedEarning){
+        setEarnPrograms([...earnPrograms, addedEarning]);
+        setEarnDescription('');
+        setEarnPoints('');
+        setValidUntil(new Date());
+        setEarnItem(null);
+        setMinOrderAmount(0);
+      }
     }
   };
 
   const handleRemoveEarnProgram = (id: string) => {
-    setEarnPrograms(earnPrograms.filter((program) => program.id !== id));
+    if (restaurantId) {
+      deleteEarning(restaurantId, id)
+      setEarnPrograms(earnPrograms.filter((program) => program.id !== id));
+    }
   };
 
-  const handleAddRedeemReward = () => {
-    if (redeemItem && redeemPoints) {
-      const newReward: Reward = {
-        id: Date.now().toString(),
+  const handleAddRedeemReward = async() => {
+    if (redeemItem && redeemPoints && restaurantId) {
+      const newReward = {
         menuItemName: redeemItem.name,
         imageUrl: redeemItem.imageURL,
         description: rewardDescription ?? "",
         pointsRequired: parseInt(redeemPoints, 10),
       };
-      setRedeemRewards([...redeemRewards, newReward]);
-      setRedeemItem(null);
-      setRedeemPoints('');
+      const addedReward = await addReward(restaurantId, newReward)
+      if (addedReward){
+        setRedeemRewards([...redeemRewards, addedReward]);
+        setRedeemItem(null);
+        setRedeemPoints('');
+        setRewardDescription('');
+      }
     }
   };
 
   const handleRemoveRedeemReward = (id: string) => {
-    setRedeemRewards(redeemRewards.filter((reward) => reward.id !== id));
+    if (restaurantId){
+      deleteReward(restaurantId, id);
+      setRedeemRewards(redeemRewards.filter((reward) => reward.id !== id));
+    }
+    
   };
 
   return (

@@ -75,7 +75,6 @@ const MenuPage: React.FC = () => {
   }, [restaurantId])
 
   React.useEffect(() => {
-    console.log("menu items:", menuItems)
 
     const fetchMenuItemCustomizations = async () => {
       try {
