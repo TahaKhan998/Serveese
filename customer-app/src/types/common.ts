@@ -115,3 +115,43 @@ export interface Customer {
   userId: string;
   name: string;
 }
+
+export interface Earning {
+  id: string;
+  type: "menu item" | "min order";
+  points: number;
+  menuItemName: string | null;
+  minOrderAmount: number | null;
+  validUntil: Timestamp | Date;
+  description: string;
+}
+
+export interface Earned {
+  id: string;
+  restauarntId: string;
+  earningId: string;
+  earningDate: Timestamp | Date;
+}
+
+export interface Reward {
+  id: string;
+  menuItemName: string;
+  imageUrl: string;
+  description: string;
+  pointsRequired: number;
+}
+
+export interface Rewarded {
+  id: string;
+  restaurantId: string;
+  rewardId: string;
+  rewardDate: Timestamp | Date;
+  menuItemName: string;
+  used: boolean;
+}
+
+export interface Loyalty {
+  id: string;
+  totalPoints: number;
+  restaurantId: string;
+}

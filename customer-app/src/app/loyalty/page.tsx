@@ -2,22 +2,19 @@
 import React, { useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import CardGiftcardIcon from '@mui/icons-material/CardGiftcard';
-import AutoAwesomeIcon from '@mui/icons-material/AutoAwesome';
+import { useRouter } from "next/navigation";
 import { useTableSession } from '@/contexts/TableSessionContext';
 import useMenuItems from '@/hooks/menuitem/useMenuItems';
-import { MenuItem } from '@/types/common';
+import { Earned, Earning, Loyalty, MenuItem, Restaurant, Reward, Rewarded } from '@/types/common';
 import { Box, Button, Dialog, DialogActions, DialogContent, DialogTitle, Typography } from '@mui/material';
-
-// Restaurant Interface
-interface Restaurant {
-  id: string;
-  name: string;
-  logo: string;
-  accentColor: string;
-  loyaltyTiers: LoyaltyTier[];
-  rewards: Reward[];
-  currentPoints: number;
-}
+import useEarning from '@/hooks/loyalty/earn/useEarning';
+import { Timestamp } from 'firebase/firestore';
+import useRestaurant from '@/hooks/restaurant/useRestaurant';
+import useCustomerEarned from '@/hooks/loyalty/earn/useCustomerEarned';
+import useReward from '@/hooks/loyalty/reward/useReward';
+import useAddOrUpdateLoyalty from '@/hooks/loyalty/useAddOrUpdateLoyalty';
+import useLoyalty from '@/hooks/loyalty/useLoyalty';
+import useAddRewarded from '@/hooks/loyalty/reward/useAddRewarded';
 
 // Loyalty Tier Interface
 interface LoyaltyTier {
@@ -27,15 +24,6 @@ interface LoyaltyTier {
   textColor: string;
   emoji: string;
   description: string;
-}
-
-// Reward Interface
-interface Reward {
-  id: string;
-  name: string;
-  points: number;
-  description: string;
-  emoji: string;
 }
 
 
@@ -72,33 +60,6 @@ const tiers =  [
     }
   ];
 
-const rewards = [
-    { 
-      id: '0',
-      points: 100, 
-      description: 'Crispy starter!',
-      menuItemID: "2DRM3irIBNqkSr3MYvDn"
-    },
-    { 
-      id: '1',
-      points: 150, 
-      description: 'Timeless Napoletano!',
-      menuItemID: "iH6tNKXRnpLQnetlHMBK"
-    },
-    { 
-      id: '2',
-      points: 200, 
-      description: 'Crispy starter!',
-      menuItemID: "2DRM3irIBNqkSr3MYvDn"
-    },
-    { 
-      id: '3',
-      points: 250, 
-      description: 'Timeless Napoletano!',
-      menuItemID: "iH6tNKXRnpLQnetlHMBK"
-    },
-  ];
-
   const garlicBread : MenuItem = {
     id: "2DRM3irIBNqkSr3MYvDn",
     name: "Garlic Bread",
@@ -126,57 +87,86 @@ const rewards = [
     isAvailable: true,
   }
 
-  const earnings = [
-    { 
-        id: '0',
-        validUntil: new Date(),
-        description: 'Refer a Friend',
-        Title: "Earn 200 Points",
-        isUsed: false,
-    },
-    { 
-        id: '1',
-        validUntil: new Date(),
-        description: 'Place an Order Above 150TL',
-        Title: "Earn 75 Points",
-        isUsed: true,
-    },
-    { 
-      id: '2',
-      validUntil: new Date(),
-      description: 'Refer a Friend',
-      Title: "Earn 200 Points",
-      isUsed: true,
-  },
-  { 
-      id: '3',
-      validUntil: new Date(),
-      description: 'Place an Order Above 150TL',
-      Title: "Earn 75 Points",
-      isUsed: false,
-  },
-  ];
-
 export default function MultiRestaurantLoyaltyPage() {
   const [unlockedRewards, setUnlockedRewards] = useState<string[]>([]);
   const [animatePoints, setAnimatePoints] = useState(false);
   const [dialog, setDialog] = useState(false);
   const [selectedTab, setSelectedTab] = useState<'use' | 'earn'>('use');
   const { restaurantId } = useTableSession();
-  const [menuItems, setMenuItems] = React.useState<MenuItem[]>([])
+  const [menuItems, setMenuItems] = React.useState<MenuItem[]>([]);
   const getMenuItems = useMenuItems();
-  const [userpoint, setUserpoint] = useState(1100); 
+  const [userpoint, setUserpoint] = useState(0); 
+  const router = useRouter()
+  const [earnings, setEarnings] = React.useState<Earning[]>([]);
+  const [customerEarned, setCustomerEarned] = React.useState<Earned[]>([]);
+  const [rewards, setRewards] = React.useState<Reward[]>([]);
+  const [loyalty, setLoyalty] = React.useState<Loyalty|null>(null)
+  const [customerRewarded, setCustomerRewarded] = React.useState<Rewarded[]>([]);
+  const [restaurant, setRestaurant] = React.useState<Restaurant | null>(null);
+  const getEarnings = useEarning();
+  const getCustomerEarned = useCustomerEarned();
+  const getRestaurant = useRestaurant();
+  const getRewards = useReward();
+  const getLoyalty = useLoyalty();
+  const addOrUpdateLoyalty = useAddOrUpdateLoyalty();
+  const addRewarded = useAddRewarded();
 
   React.useEffect(() => {
-      const fetchMenuItems = async () => {
-        if (restaurantId) {
-          const menuitems = await getMenuItems(restaurantId);
-          if (menuitems)
-            setMenuItems(menuitems);
-        }
-      };
-      fetchMenuItems();
-    }, [restaurantId]);
+    if (loyalty && loyalty.totalPoints !== userpoint)
+      setUserpoint(loyalty.totalPoints) 
+  }, [loyalty])
+
+  React.useEffect(() => {
+    const fetchRestaurant = async () => {
+      if (restaurantId) {
+        const fetchedRestaurant = await getRestaurant(restaurantId);
+        if (fetchedRestaurant)
+          setRestaurant(fetchedRestaurant);
+      }
+    };
+    fetchRestaurant();
+    const fetchLoyalty = async () => {
+      if (restaurantId) {
+        const fetchedLoyalty = await getLoyalty("M3E7fZ8LhWZIL4uhb8msP58qq7V2",restaurantId);
+        if (fetchedLoyalty)
+          setLoyalty(fetchedLoyalty);
+          
+      }
+    };
+    fetchLoyalty();
+    const fetchRewards = async () => {
+      if (restaurantId) {
+        const fetchedRewards = await getRewards(restaurantId);
+        if (fetchedRewards)
+          setRewards(fetchedRewards);
+      }
+    };
+    fetchRewards();
+    const fetchEarnings = async () => {
+      if (restaurantId) {
+        const fetchedEarnings = await getEarnings(restaurantId);
+        if (fetchedEarnings)
+          setEarnings(fetchedEarnings);
+      }
+    };
+    fetchEarnings();
+    const fetchCustomerEarnings = async () => {
+      if (restaurantId) {
+        const fetchedEarned = await getCustomerEarned("M3E7fZ8LhWZIL4uhb8msP58qq7V2",restaurantId);
+        if (fetchedEarned)
+          setCustomerEarned(fetchedEarned);
+      }
+    };
+    fetchCustomerEarnings();
+    const fetchMenuItems = async () => {
+      if (restaurantId) {
+        const menuitems = await getMenuItems(restaurantId);
+        if (menuitems)
+          setMenuItems(menuitems);
+      }
+    };
+    fetchMenuItems();
+  }, [restaurantId]);
 
   const currentTier = tiers.reduce((prev, current) => 
     userpoint >= current.minPoints ? current : prev
@@ -187,15 +177,22 @@ export default function MultiRestaurantLoyaltyPage() {
     ? ((userpoint - currentTier.minPoints) / (nextTier.minPoints - currentTier.minPoints)) * 100 
     : 100;
 
-  const claimReward = (rewardId: string) => {
+  const claimReward = async (rewardId: string) => {
     const reward = rewards.find(r => r.id === rewardId);
-    if (reward && userpoint >= reward.points) {
-      setUserpoint(userpoint - reward.points);
+    if (reward && userpoint >= reward.pointsRequired && restaurantId) {
+      const updatedLoyalty = await addOrUpdateLoyalty("M3E7fZ8LhWZIL4uhb8msP58qq7V2", -1*reward.pointsRequired, restaurantId);
+      await addRewarded("M3E7fZ8LhWZIL4uhb8msP58qq7V2", reward, restaurantId);
+      setUserpoint(userpoint - reward.pointsRequired);
+      if (updatedLoyalty)
+        setLoyalty(updatedLoyalty);
+      
       setUnlockedRewards([...unlockedRewards, rewardId]);
       setAnimatePoints(true);
+
       setTimeout(() => setAnimatePoints(false), 600);
     }
   };
+
 
   return (
     <Box className="min-h-screen p-6">
@@ -254,7 +251,7 @@ export default function MultiRestaurantLoyaltyPage() {
               </Box>
               
               <CardGiftcardIcon className="w-16 h-16 mx-auto mb-4 text-purple-600" />
-              <h1 className="text-3xl font-bold text-gray-800">{restaurantId} Loyalty</h1>
+              <h1 className="text-3xl font-bold text-gray-800">{restaurant?.name} Loyalty</h1>
               
               <motion.div 
                 initial={{ scale: 1 }}
@@ -330,26 +327,26 @@ export default function MultiRestaurantLoyaltyPage() {
                   whileHover={{ scale: 1.01 }}
                   className={`
                     flex items-center justify-between p-4 rounded-xl mb-4
-                    ${userpoint >= reward.points 
+                    ${userpoint >= reward.pointsRequired 
                       ? 'bg-purple-100' 
                       : 'bg-gray-100 opacity-60'}
                     transition-all duration-300
                   `}
                 >
                   <Box className="flex items-center space-x-4">
-                    <img className="w-16 h-16 rounded-2xl" src={(reward.id == "0" || reward.id == "2") ? garlicBread.imageURL : pizza.imageURL}/>
+                    <img className="w-16 h-16 rounded-2xl" src={reward.imageUrl}/>
                     <Box>
-                      <h3 className="font-semibold">{(reward.id == "0" || reward.id == "2") ? garlicBread.name : pizza.name}</h3>
+                      <h3 className="font-semibold">{reward.menuItemName}</h3>
                       <Typography className="text-sm text-gray-600">{reward.description}</Typography>
-                      <Typography className="text-sm text-purple-600">{reward.points} Points</Typography>
+                      <Typography className="text-sm text-purple-600">{reward.pointsRequired} Points</Typography>
                     </Box>
                   </Box>
                   <Button 
                     onClick={() => claimReward(reward.id)}
-                    disabled={userpoint < reward.points}
+                    disabled={userpoint < reward.pointsRequired}
                     className={`
                       px-2 py-1 rounded-lg 
-                      ${userpoint >= reward.points 
+                      ${userpoint >= reward.pointsRequired 
                         ? 'bg-purple-500 text-white' 
                         : 'bg-gray-300 text-gray-500 cursor-not-allowed'}
                       transition-all duration-300
@@ -374,18 +371,20 @@ export default function MultiRestaurantLoyaltyPage() {
                   whileHover={{ scale: 1.05 }}
                   className={`
                     flex items-center justify-between p-4 rounded-xl mb-4
-                    ${!earning.isUsed
+                    ${!customerEarned.some((earned) => earned.id === earning.id)
                       ? 'bg-purple-100' 
                       : 'bg-gray-100 opacity-60'}
                     transition-all duration-300
                   `}
                 >
                   <Box className="flex items-center space-x-4">
-                    <Box className="text-4xl">{!earning.isUsed ? "💰" : "✅"}</Box>
+                    <Box className="text-4xl">{!customerEarned.some((earned) => earned.earningId === earning.id) ? "💰" : "✅"}</Box>
                     <Box>
-                      <h3 className="font-semibold">{earning.Title}</h3>
+                      <h3 className="font-semibold">Earn {earning.points} points</h3>
                       <Typography className="text-sm text-gray-600">{earning.description}</Typography>
-                      <Typography className="text-sm text-purple-600">Expires {earning.validUntil.toLocaleDateString()}</Typography>
+                      <Typography className="text-sm text-purple-600">Expires {earning.validUntil instanceof Timestamp
+                                                                              ? earning.validUntil.toDate().toLocaleDateString() 
+                                                                              : earning.validUntil.toLocaleDateString()}</Typography>
                     </Box>
                   </Box>
                 </motion.div>
