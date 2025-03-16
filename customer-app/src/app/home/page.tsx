@@ -14,7 +14,7 @@ import "./home.css";
 import { useRouter } from "next/navigation";
 import useMenuItems from "@/hooks/menuitem/useMenuItems";
 import useOrders from "@/hooks/order/useOrders";
-import { Category, MenuItem, Order } from "@/types/common";
+import { Category, CustomizationSelection, MenuItem, Order } from "@/types/common";
 import LoadingAnimation from "@/components/loading";
 import { useTableSession } from "@/contexts/TableSessionContext";
 import { useAuth } from "@/contexts/AuthContext";
@@ -30,13 +30,14 @@ import { useCart } from "@/contexts/cartContext";
 import useSingleMenuItems from "@/hooks/menuitem/useSingleMenuItem";
 import MicIcon from '@mui/icons-material/Mic';
 import StopIcon from '@mui/icons-material/Stop';
+import useSpeechRecognition from "@/hooks/speechrecog/useSpeechRecognition";
+import useOneMenuItemCustomizations from "@/hooks/customization/useOneMenuItemCustomizations";
 
 const ai_loading_options = {
   animationData: ai_loading,
   loop: true,
   autoplay: true,
 };
-
 
 const getStatusChipColor = (status: string) => {
   switch (status) {
@@ -60,100 +61,6 @@ interface ChatMassages {
   timestamp: string;
   isCustomer: boolean;
 }
-
-const OPENAI_API_KEY = process.env.NEXT_PUBLIC_OPENAI_API_KEY;
-
-
-const useSpeechRecognition = () => {
-  const [isListening, setIsListening] = React.useState(false);
-  const [transcript, setTranscript] = React.useState("");
-  const [volumeLevel, setVolumeLevel] = React.useState(0);
-
-  const mediaRecorderRef = useRef<MediaRecorder | null>(null);
-  const audioChunksRef = useRef<Blob[]>([]);
-
-  const convertToWav = (audioBlob: Blob): Blob => {
-    return new Blob([audioBlob], { type: "audio/wav" });
-  };
-
-  const startListening = async () => {
-    try {
-      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-      setIsListening(true);
-
-      // Setup MediaRecorder for capturing audio
-      const mediaRecorder = new MediaRecorder(stream, { mimeType: 'audio/webm' }); // Using webm or ogg format
-      mediaRecorderRef.current = mediaRecorder;
-      mediaRecorder.start();
-
-      mediaRecorder.ondataavailable = (event) => {
-        audioChunksRef.current.push(event.data);
-      };
-
-      // Handle volume level visualization (optional)
-      const audioContext = new AudioContext();
-      const analyser = audioContext.createAnalyser();
-      const source = audioContext.createMediaStreamSource(stream);
-      source.connect(analyser);
-
-      const bufferLength = analyser.frequencyBinCount;
-      const dataArray = new Uint8Array(bufferLength);
-
-      const processAudioData = () => {
-        analyser.getByteFrequencyData(dataArray);
-        const maxVolume = Math.max(...dataArray) / 255;
-        setVolumeLevel(maxVolume * 100);
-        requestAnimationFrame(processAudioData);
-      };
-
-      processAudioData();
-    } catch (error) {
-      console.error("Error accessing microphone:", error);
-    }
-  };
-
-  const stopListening = async () => {
-    setIsListening(false);
-    if (mediaRecorderRef.current) {
-      mediaRecorderRef.current.stop();
-    }
-
-    // Process recorded audio
-    const audioBlob = new Blob(audioChunksRef.current, { type: 'audio/webm' }); // Ensure it's webm or ogg
-    audioChunksRef.current = []; // Clear buffer after recording
-
-
-    const wavBlob = convertToWav(audioBlob);
-
-    // Send audio to OpenAI Whisper API
-    const formData = new FormData();
-    formData.append("file", audioBlob, "audio.webm"); // Use the correct file extension
-    formData.append("model", "whisper-1");
-
-    try {
-      const response = await fetch("https://api.openai.com/v1/audio/transcriptions", {
-        method: "POST",
-        headers: {
-          Authorization: `Bearer ${OPENAI_API_KEY}`,
-        },
-        body: formData,
-      });
-
-      if (!response.ok) {
-        throw new Error("Error with transcription request");
-      }
-
-      const data = await response.json();
-      setTranscript(data.text);
-    } catch (error) {
-      console.error("Error transcribing audio:", error);
-    }
-  };
-
-  return { isListening, transcript, startListening, stopListening, volumeLevel };
-};
-
-
 
 const AudioWaveformWithSpeech: React.FC = () => {
   const { volumeLevel } = useSpeechRecognition();
@@ -212,11 +119,11 @@ export { AudioWaveformWithSpeech };
 const Home = () => {
   const router = useRouter()
   const { user } = useAuth();
-  const { callGpt, messages, refreshMessages, classification, isLoading, parsedOrder } = useAiChat();
+  const { callGpt, messages, refreshMessages, classification, isLoading, orderItems } = useAiChat();
   const [isAILoading, setIsAILoading] = React.useState(false);
   const [AIClassification, setAIClassification] = React.useState("");
   const [micVolume, setMicVolume] = React.useState(0);
-  const [AIParsedOrder, setAIParsedOrder] = React.useState<{ [key: string]: string; }[]>([]);
+  const [AIParsedOrder, setAIParsedOrder] = React.useState<any[]>([]);
   const [menuItems, setMenuItems] = React.useState<MenuItem[]>([])
   const getOrders = useOrders();
   const getMenuItems = useMenuItems();
@@ -232,6 +139,7 @@ const Home = () => {
   const chatContainerRef = useRef<HTMLDivElement>(null);
   const {addToCart, clearCart} = useCart();
   const { startListening, stopListening, isListening, transcript, volumeLevel } = useSpeechRecognition();
+  const getOneMenuItemCustomizations = useOneMenuItemCustomizations()
 
 
 
@@ -257,9 +165,9 @@ const Home = () => {
   }, [volumeLevel])
 
   React.useEffect(() => {
-    if (parsedOrder)
-      setAIParsedOrder(parsedOrder);
-  }, [parsedOrder])
+    if (orderItems)
+      setAIParsedOrder(orderItems);
+  }, [orderItems])
   
   React.useEffect(() => {
     if (restaurantId)
@@ -301,6 +209,8 @@ const Home = () => {
     fetchMenuItems();
     fetchOrders();
 
+    console.log(menuItems)
+
   }, [restId, user])
 
   const handleSendMessage = () => {
@@ -311,25 +221,86 @@ const Home = () => {
   };
 
   const handleAddToCart = () => {
-      clearCart();
-      parsedOrder.map(async (item) => {
-        const menuItem = await getSingleMenuItem(restId, item.id);
+    if (!orderItems || orderItems.length === 0) {
+      console.error("orderItems is not initialized or empty");
+      return;
+    }
+    clearCart();
+    console.log("orderItems", orderItems);
+  
+    orderItems.map(async (item) => {
+      console.log("Processing order item: ", item);
+  
+      const menuItem = menuItems.find(food => food.name.toLowerCase() === item.name.toLowerCase());
+      console.log("Found menu item: ", menuItem);
+  
+      if (menuItem) {
+        console.log("Fetching customizations for menu item: ", menuItem.name);
+        const customization = await getOneMenuItemCustomizations(restId, { name: menuItem.name, customizationIds: menuItem.customizationIds });
+        console.log("Fetched customizations: ", customization);
+  
         if (menuItem) {
+          console.log("Mapping menuItem customizations...");
+          const mappedCustomizations = menuItem.customizationIds.map((customizationId) => {
+            const matchedCustomization = customization?.find(custom => custom.id === customizationId);
+            console.log("Matching customization for ID ", customizationId, ": ", matchedCustomization);
+          
+            if (matchedCustomization) {
+              const orderCustomization = item.customizations.find((cust: any) => cust.name.toLowerCase() === matchedCustomization.name.toLowerCase());
+          
+              if (orderCustomization) {
+                const normalizedOrderOptions = orderCustomization.options.map((option: any) => option.toLowerCase());
+          
+                const filteredOptions = matchedCustomization.options.filter(option =>
+                  normalizedOrderOptions.includes(option.name.toLowerCase())
+                );
+          
+                return {
+                  name: matchedCustomization.name,
+                  options: filteredOptions.map(option => ({
+                    name: option.name,
+                    price: option.price,
+                    extraCalories: option.extraCalories,
+                  }))
+                };
+              }
+            }
+          
+            return null; 
+          });
+  
+          console.log("Mapped customizations before filtering nulls: ", mappedCustomizations);
+  
           const cartItem = {
             id: menuItem.id,
             name: menuItem.name,
             price: menuItem.price,
             calories: menuItem.calories,
-            selectedCustomizations: [],
+            selectedCustomizations: mappedCustomizations
+              .filter((customization) => customization !== null)
+              .map(customization => ({
+                customizationName: customization!.name,
+                customizationOptions: customization!.options
+              })) as CustomizationSelection[],
             quantity: Number(item.quantity),
-            note: '',
+            note: item.note ?? '',
           };
+          cartItem.price = cartItem.price + cartItem.selectedCustomizations.reduce((acc, curr) => { return acc + curr.customizationOptions.reduce((acc, curr) => { return acc + curr.price }, 0) }, 0);
+  
+          console.log("Constructed cart item: ", cartItem);
+  
           addToCart(cartItem);
+          console.log("Added to cart: ", cartItem);
         }
-      });
-      setAIClassification("");
-      router.push("/mycart");
-    }
+      }
+    });
+  
+    setAIClassification("");
+    console.log("AI Classification reset");
+  };
+  
+  
+    
 
   if (!isAssistant && (!user || orders && menuItems && menuItems[0]) ) {
     return (
