@@ -94,7 +94,10 @@ const FoodItemPage = () => {
         quantity: itemCount,
         note: note,
       };
-      cart.addToCart(cartItem);
+      if(cartItem){
+        console.log("cartItem", cartItem)
+        cart.addToCart(cartItem);
+      }
     }
   };
 

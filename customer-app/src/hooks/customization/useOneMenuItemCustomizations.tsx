@@ -5,11 +5,11 @@ import { MenuItem, Customization, CustomizationOption } from "@/types/common";
 
 const useOneMenuItemCustomizations = () => {
 
-  const fetchMenuItemCustomizations = async (restId: string | undefined, menuItem: MenuItem | undefined) => {
+  const fetchMenuItemCustomizations = async (restId: string | undefined, menuItem: MenuItem | { name: any; customizationIds: any; } |undefined) => {
     if (!restId || !menuItem || !menuItem.customizationIds || menuItem.customizationIds.length === 0)
       return;
     try {
-      const customizationPromises = menuItem.customizationIds.map(async (custId) => {
+      const customizationPromises = menuItem.customizationIds.map(async (custId : any) => {
         const customizationRef = doc(db, `restaurant/${restId}/customizations/${custId}`);
         const customizationSnapshot = await getDoc(customizationRef);
 

@@ -1,20 +1,43 @@
 "use client";
-import React from "react";
-import { Box, Typography, IconButton, Grid, Container, Button, Chip } from "@mui/material";
-import MicIcon from '@mui/icons-material/Mic';
+import React, { useRef } from "react";
+declare global {
+  interface Window {
+    SpeechRecognition: any;
+    webkitSpeechRecognition: any;
+  }
+}
+import { Box, Typography, IconButton, Grid, Container, Button, Chip, TextField } from "@mui/material";
+import AutoAwesomeIcon from '@mui/icons-material/AutoAwesome';
 import AddShoppingCartIcon from '@mui/icons-material/AddShoppingCart';
 import ChevronRightIcon from '@mui/icons-material/ChevronRight';
-import "./promotion.css";
+import "./home.css";
 import { useRouter } from "next/navigation";
 import useMenuItems from "@/hooks/menuitem/useMenuItems";
 import useOrders from "@/hooks/order/useOrders";
-import { Category, MenuItem, Order } from "@/types/common";
+import { Category, CustomizationSelection, MenuItem, Order } from "@/types/common";
 import LoadingAnimation from "@/components/loading";
 import { useTableSession } from "@/contexts/TableSessionContext";
 import { useAuth } from "@/contexts/AuthContext";
 import useCategories from "@/hooks/category/useCategories";
+import CloseIcon from '@mui/icons-material/Close';
+import SendIcon from '@mui/icons-material/Send';
+import { useAiChat } from "@/contexts/AIChatContext";
+import AutorenewIcon from '@mui/icons-material/Autorenew';
+import dynamic from "next/dynamic";
+const Lottie = dynamic(() => import("lottie-react"), { ssr: false });
+import ai_loading from "../../../public/lotties/ai_loading.json";
+import { useCart } from "@/contexts/cartContext";
+import useSingleMenuItems from "@/hooks/menuitem/useSingleMenuItem";
+import MicIcon from '@mui/icons-material/Mic';
+import StopIcon from '@mui/icons-material/Stop';
+import useSpeechRecognition from "@/hooks/speechrecog/useSpeechRecognition";
+import useOneMenuItemCustomizations from "@/hooks/customization/useOneMenuItemCustomizations";
 
-const imgCDN: string = "https://res.cloudinary.com/your-cloud-name/image/fetch/q_auto,w_600/";
+const ai_loading_options = {
+  animationData: ai_loading,
+  loop: true,
+  autoplay: true,
+};
 
 const getStatusChipColor = (status: string) => {
   switch (status) {
@@ -33,24 +56,131 @@ const getStatusChipColor = (status: string) => {
   }
 };
 
+interface ChatMassages {
+  message: string;
+  timestamp: string;
+  isCustomer: boolean;
+}
+
+const AudioWaveformWithSpeech: React.FC = () => {
+  const { volumeLevel } = useSpeechRecognition();
+  const [phase, setPhase] = React.useState<number>(0);
+  const [micVolume, setMicVolume] = React.useState<number>(0);
+
+  React.useEffect(() => {
+    let animationFrameId: number;
+
+    const animate = () => {
+      setPhase((prevPhase) => prevPhase + 0.1);
+      animationFrameId = requestAnimationFrame(animate);
+    };
+
+    animationFrameId = requestAnimationFrame(animate);
+    return () => cancelAnimationFrame(animationFrameId);
+  }, []);
+
+  React.useEffect(() => {
+    if (volumeLevel) setMicVolume(volumeLevel);
+  }, [volumeLevel]);
+
+  const totalBars = 7;
+  const bars = [];
+
+  for (let i = 0; i < totalBars; i++) {
+    const offset = (i / totalBars) * Math.PI * 2;
+    const sineValue = Math.sin(phase + offset);
+    const normalized = (sineValue + 1) / 2;
+    const heightPercent = normalized * micVolume;
+
+    bars.push(
+      <div
+        key={i}
+        style={{
+          width: "10%",
+          height: `${heightPercent}%`,
+          backgroundColor: "#4A90E2",
+          borderRadius: "4px",
+          transition: "height 0.1s ease",
+        }}
+      />
+    );
+  }
+
+  return (
+    <Box sx={{ display: "flex", justifyContent: "space-between", width: "80%", alignItems: "flex-end", height: "100%", bg: "#f0f0f0", borderRadius: 2, p: 1 }}>
+      {bars}
+    </Box>
+  );
+};
+
+export { AudioWaveformWithSpeech };
+
 
 const Home = () => {
   const router = useRouter()
   const { user } = useAuth();
+  const { callGpt, messages, refreshMessages, classification, isLoading, orderItems } = useAiChat();
+  const [isAILoading, setIsAILoading] = React.useState(false);
+  const [AIClassification, setAIClassification] = React.useState("");
+  const [micVolume, setMicVolume] = React.useState(0);
+  const [AIParsedOrder, setAIParsedOrder] = React.useState<any[]>([]);
   const [menuItems, setMenuItems] = React.useState<MenuItem[]>([])
   const getOrders = useOrders();
   const getMenuItems = useMenuItems();
+  const getSingleMenuItem = useSingleMenuItems();
   const getAllCategories = useCategories()
   const [categories, setCategories] = React.useState<Category[]>([])
   const [orders, setOrders] = React.useState<Order[]>([])
   const [restId, setRestId] = React.useState("")
+  const [isAssistant, setIsAssistant] = React.useState(false)
+  const [chatMessages, setChatMessages] = React.useState<ChatMassages[]>(messages);
+  const [inputFieldMessage, setInputFieldMessage] = React.useState<string>('');
   const { restaurantId } = useTableSession();
-  
+  const chatContainerRef = useRef<HTMLDivElement>(null);
+  const {addToCart, clearCart} = useCart();
+  const { startListening, stopListening, isListening, transcript, volumeLevel } = useSpeechRecognition();
+  const getOneMenuItemCustomizations = useOneMenuItemCustomizations()
 
+
+
+  React.useEffect(() => {
+    if (chatContainerRef.current) {
+      chatContainerRef.current.scrollTop = chatContainerRef.current.scrollHeight;
+    }
+  }, [chatMessages]);
+  
+  React.useEffect(() => {
+    if (transcript) {
+      callGpt(transcript);
+    }
+  }, [transcript]);
+
+  React.useEffect(() => {
+    if (classification)
+      setAIClassification(classification);
+  }, [classification])
+  React.useEffect(() => {
+    if (volumeLevel)
+      setMicVolume(volumeLevel);
+  }, [volumeLevel])
+
+  React.useEffect(() => {
+    if (orderItems)
+      setAIParsedOrder(orderItems);
+  }, [orderItems])
+  
   React.useEffect(() => {
     if (restaurantId)
       setRestId(restaurantId);
   }, [restaurantId])
+
+  React.useEffect(() => {
+    setChatMessages(messages);
+  }, [messages])
+
+  React.useEffect(() => {
+    setIsAILoading(isLoading);
+  }, [isLoading])
 
   React.useEffect(() => {
     const fetchMenuItems = async () => {
@@ -79,19 +209,113 @@ const Home = () => {
     fetchMenuItems();
     fetchOrders();
 
+    console.log(menuItems)
+
   }, [restId, user])
 
-  if (!user || orders && menuItems && menuItems[0] ) {
+  const handleSendMessage = () => {
+    if (inputFieldMessage.trim()) {
+      callGpt(inputFieldMessage);
+      setInputFieldMessage('');
+    }
+  };
+
+  const handleAddToCart = () => {
+    if (!orderItems || orderItems.length === 0) {
+      console.error("orderItems is not initialized or empty");
+      return;
+    }
+    clearCart();
+    console.log("orderItems", orderItems);
+  
+    orderItems.map(async (item) => {
+      console.log("Processing order item: ", item);
+  
+      const menuItem = menuItems.find(food => food.name.toLowerCase() === item.name.toLowerCase());
+      console.log("Found menu item: ", menuItem);
+  
+      if (menuItem) {
+        console.log("Fetching customizations for menu item: ", menuItem.name);
+        const customization = await getOneMenuItemCustomizations(restId, { name: menuItem.name, customizationIds: menuItem.customizationIds });
+        console.log("Fetched customizations: ", customization);
+  
+        if (menuItem) {
+          console.log("Mapping menuItem customizations...");
+          const mappedCustomizations = menuItem.customizationIds.map((customizationId) => {
+            const matchedCustomization = customization?.find(custom => custom.id === customizationId);
+            console.log("Matching customization for ID ", customizationId, ": ", matchedCustomization);
+          
+            if (matchedCustomization) {
+              const orderCustomization = item.customizations.find((cust: any) => cust.name.toLowerCase() === matchedCustomization.name.toLowerCase());
+          
+              if (orderCustomization) {
+                const normalizedOrderOptions = orderCustomization.options.map((option: any) => option.toLowerCase());
+          
+                const filteredOptions = matchedCustomization.options.filter(option =>
+                  normalizedOrderOptions.includes(option.name.toLowerCase())
+                );
+          
+                return {
+                  name: matchedCustomization.name,
+                  options: filteredOptions.map(option => ({
+                    name: option.name,
+                    price: option.price,
+                    extraCalories: option.extraCalories,
+                  }))
+                };
+              }
+            }
+          
+            return null; 
+          });
+  
+          console.log("Mapped customizations before filtering nulls: ", mappedCustomizations);
+  
+          const cartItem = {
+            id: menuItem.id,
+            name: menuItem.name,
+            price: menuItem.price,
+            calories: menuItem.calories,
+            selectedCustomizations: mappedCustomizations
+              .filter((customization) => customization !== null)
+              .map(customization => ({
+                customizationName: customization!.name,
+                customizationOptions: customization!.options
+              })) as CustomizationSelection[],
+            quantity: Number(item.quantity),
+            note: item.note ?? '',
+          };
+          cartItem.price = cartItem.price + cartItem.selectedCustomizations.reduce((acc, curr) => { return acc + curr.customizationOptions.reduce((acc, curr) => { return acc + curr.price }, 0) }, 0);
+  
+          console.log("Constructed cart item: ", cartItem);
+  
+          addToCart(cartItem);
+          console.log("Added to cart: ", cartItem);
+        }
+      }
+    });
+  
+    setAIClassification("");
+    console.log("AI Classification reset");
+  };
+  
+  
+    
+
+  if (!isAssistant && (!user || orders && menuItems && menuItems[0]) ) {
     return (
       <Box sx={{ display: "flex", flexDirection: "column", width: "100%" }}>
-
         {/* Menu Section */}
-        <Box sx={{ display: "flex", justifyContent: "space-between", alignItems: "center", height: "7%", marginTop: 2, marginLeft: 2, marginRight: 3, borderBottomWidth: 1, borderBottomColor: '#d0d0d0', }}>
+        <Box sx={{ display: "flex", justifyContent: "space-between", alignItems: "center", height: "7%", marginTop: 2, paddingBottom: 1, marginLeft: 2, marginRight: 3, borderBottomWidth: 1, borderBottomColor: '#d0d0d0', }}>
           <Typography sx={{ color: "black" }} variant="h5">
             Restaurant ({restId})
           </Typography>
-          <IconButton size="large" sx={{ color: "black" }}>
-            <MicIcon />
+          <IconButton
+            size="large"
+            className="sparkling-button"
+            onClick={() => setIsAssistant(true)}
+          >
+            <AutoAwesomeIcon />
           </IconButton>
         </Box>
         {orders.length > 0 && (() => {
@@ -272,6 +496,170 @@ const Home = () => {
         </div>
       </Box>
     )
+  }else if(isAssistant) {
+    return (
+      <Box sx={{ display: "flex", flexDirection: "column", width: "100%", height: "84vh" }}>
+        <Box sx={{ display: "flex", justifyContent: "space-between", alignItems: "center", height: "7%", marginTop: 2, paddingBottom: 1, marginLeft: 2, marginRight: 3, borderBottomWidth: 1, borderBottomColor: '#d0d0d0' }}>
+          <Typography sx={{ color: "black", fontWeight: 'bolder' }} variant="h5">
+            ServAI Assistant
+          </Typography>
+          <Box sx={{ display: "flex", flexDirection: "row", alignItems: "center", gap: 2 }}>
+          <IconButton
+            size="large"
+            sx={{ borderRadius: '50%', borderColor: '#d0d0d0', borderWidth: 1, borderStyle: 'solid' }}
+            onClick={refreshMessages}
+          >
+            <AutorenewIcon />
+          </IconButton>
+          <IconButton
+            size="large"
+            sx={{ borderRadius: '50%', borderColor: '#d0d0d0', borderWidth: 1, borderStyle: 'solid' }}
+            onClick={() => setIsAssistant(false)}
+          >
+            <CloseIcon />
+          </IconButton>
+          </Box>
+        </Box>
+
+        <Box sx={{ flexGrow: 1, overflowY: "auto", padding: 2 }}  ref={chatContainerRef}>
+          {chatMessages.map((item, index) => (
+            <Box
+              key={index}
+              sx={{
+                display: "flex",
+                justifyContent: item.isCustomer ? "flex-end" : "flex-start",
+                marginBottom: 2,
+              }}
+            >
+              <Box
+                sx={{
+                  backgroundColor: item.isCustomer ? "#f0f0f0" : "#f4e6ff",
+                  borderRadius: "10px",
+                  padding: 2,
+                  maxWidth: "80%",
+                }}
+              >
+                <Typography sx={{ color: "black", whiteSpace: "pre-line" }}>
+                  {item.message}
+                </Typography>
+                <Typography
+                  sx={{
+                    color: "#888",
+                    fontSize: "0.65rem",
+                    marginTop: "4px",
+                  }}
+                >
+                  {new Date(item.timestamp).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}
+                </Typography>
+                {!item.isCustomer && index === chatMessages.length - 1 && AIClassification !== "" && (
+                  <>
+                    {AIClassification === "placing order" && (
+                      <Box sx={{ display: "flex", flexDirection: "row", gap: 2, marginTop: 2 }}>
+                        <Button onClick={handleAddToCart} sx={{ backgroundColor: "#462B9C", color: "white", width: "100%" }}>
+                          Go to Cart 🛒
+                        </Button>
+                      </Box>
+                    )}
+                    {AIClassification === "order tracking" && (
+                      <Button sx={{ backgroundColor: "#462B9C", color: "white", width: "100%" }} onClick={() => {setChatMessages([...chatMessages, 
+                                                                                                                            {message: "Waiter Has been notified, please allow few minutes for them to arrive at your table." ,
+                                                                                                                             timestamp: new Date().toISOString(), 
+                                                                                                                             isCustomer: false}]); setAIClassification("")}}>Call Waiter 💁</Button>
+                    )}
+                    {AIClassification === "suggestions" && (
+                      <Button
+                        onClick={() => {
+                          router.push("/categories");
+                          setIsAssistant(false);
+                        }}
+                        sx={{ backgroundColor: "#462B9C", color: "white", width: "100%" }}
+                      >
+                        See All ↗️
+                      </Button>
+                    )}
+                  </>
+                )}
+              </Box>
+            </Box>
+          ))}
+
+          {isAILoading && chatMessages.length > 0 && chatMessages[chatMessages.length - 1].isCustomer && (
+            <Box
+              sx={{
+                display: "flex",
+                justifyContent: "flex-start",
+                marginBottom: 2,
+              }}
+            >
+              <Box
+                sx={{
+                  backgroundColor: "#f4e6ff",
+                  borderRadius: "10px",
+                  padding: 2,
+                  maxWidth: "80%",
+                }}
+              >
+                <Lottie
+                  animationData={ai_loading_options.animationData}
+                  loop={ai_loading_options.loop}
+                  autoplay={ai_loading_options.autoplay}
+                  style={{ width: 150, height: 'auto' }}
+                />
+              </Box>
+            </Box>
+          )}
+        </Box>
+        <Box sx={{ display: "flex", alignItems: "center", padding: 2, borderTop: "1px solid #d0d0d0" }}>
+          {!isListening ?
+          <TextField
+            variant="outlined"
+            fullWidth
+            placeholder="Type your message..."
+            sx={{ marginRight: 2 }}
+            value={inputFieldMessage}
+            onChange={(e) => setInputFieldMessage(e.target.value)}
+          />
+          :
+          <AudioWaveformWithSpeech/>
+          }
+          {!isListening  && 
+          (<IconButton
+            size="large"
+            sx={{
+              borderRadius: '50%',
+              backgroundColor: '#462B9C',
+              color: 'white',
+              '&:hover': {
+                backgroundColor: '#5E3BBF',
+              },
+              '&:active': {
+                backgroundColor: '#462B9C',
+                color: 'white',
+              },
+              '&:focus': {
+                outline: 'none',
+              }
+            }}
+            onClick={handleSendMessage}
+          >
+            <SendIcon />
+          </IconButton>)}
+          <IconButton
+            size="large"
+            sx={{
+              marginLeft: 1,
+              borderRadius: '50%',
+              backgroundColor: isListening ? '#5E3BBF' : '#462B9C',
+              color: 'white',
+              '&:hover': { backgroundColor: isListening ? '#4b37a3' : '#5E3BBF' }
+            }}
+            onClick={isListening ? stopListening : startListening}
+          >
+            {isListening ? <StopIcon /> : <MicIcon />}
+          </IconButton>
+        </Box>
+      </Box>
+      )
   } else {
     return (
       <LoadingAnimation />

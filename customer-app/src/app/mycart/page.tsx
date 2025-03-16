@@ -276,7 +276,7 @@ const CartPage: React.FC = () => {
     return (
       <Box>
         <Typography sx={{ textAlign: 'center', color: "black", backgroundColor: '#eee', borderBottomLeftRadius: 20, borderBottomRightRadius: 20, borderBottomWidth: '6px', borderBottomColor: '#462B9C', width: '100%', padding: 2, paddingLeft: 2, fontWeight: 'bold' }} variant="h5">
-          Aspava (Beytepe)
+          {restId}
         </Typography>
         <Box sx={{ paddingLeft: 3, paddingRight: 3, paddingBottom: 2 }}>
           <List sx={{ marginBottom: 2 }}>

@@ -26,9 +26,11 @@ export default function RootLayout({
         <AuthProvider>
           <TableSessionProvider>
             <CartProvider>
-              <LayoutMain>
-                {children}
-              </LayoutMain>
+              <AiChatProvider>
+                <LayoutMain>
+                  {children}
+                </LayoutMain>
+              </AiChatProvider>
             </CartProvider>
           </TableSessionProvider>
         </AuthProvider>
