@@ -24,20 +24,27 @@ import {
 import { styled } from "@mui/material/styles";
 import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer, PieChart, Pie, Cell, BarChart, Bar } from 'recharts';
 import EmojiEventsIcon from '@mui/icons-material/EmojiEvents';
+import useEmployees from "@/hooks/employee/useEmployee";
+import { useUserAuth } from "@/contexts/UserAuthContext";
+import { Employee } from "@/types/common";
+import useOrderAverages from "@/hooks/order/useOrderAverages";
+import useOrderRevenue from "@/hooks/order/useOrderRevenue";
+
+type EmployeeData = {
+  id: number;
+  name: string;
+  avatar: string;
+  ordersServed: number;
+  averageOrderTime: number;
+  totalTips: number;
+};
 
 
+const generateEmployeeData = (employees: Employee[]) => {
 
-const generateEmployeeData = () => {
-  const names = [
-    'John Doe', 'Jane Smith', 'Mike Johnson', 'Sarah Williams', 
-    'David Brown', 'Emily Davis', 'Chris Wilson', 'Amanda Martinez', 
-    'Ryan Taylor', 'Jessica Anderson', 'Tom Harris', 'Lisa Rodriguez',
-    'Alex Lee', 'Emma Thompson', 'Daniel Clark', 'Olivia White'
-  ];
-
-  return names.map((name, index) => ({
+  return employees.map((emp, index) => ({
     id: index + 1,
-    name,
+    name: emp.employeeName,
     avatar: `https://i.pravatar.cc/150?img=${index + 1}`,
     ordersServed: Math.floor(Math.random() * 150) + 50,
     averageOrderTime: Math.floor(Math.random() * 20) + 5,
@@ -82,75 +89,8 @@ const orders = [
   }
 ];
 
-const barData = [
-  { name: 'Received', time: 4 },
-  { name: 'Preparing', time: 14 },
-  { name: 'Serving', time: 27 },
-  { name: 'Payment', time: 9 },
-];
-
-const pieData = [
-  { name: 'Received', value: 1 },
-  { name: 'Preparing', value: 5 },
-  { name: 'Serving', value: 3 },
-  { name: 'Payment', value: 1 },
-];
-
 const pieCOLORS = ['#0088FE', '#00C49F', '#FFBB28', '#FF8042'];
 
-const employees = [
-  {
-    employeeEmail: "john@example.com",
-    employeePhoneNo: "1234567890",
-    employeeID: "emp1",
-    employeeName: "John Doe",
-    employeeRole: { isEmployee: true, isManager: false },
-    restaurantId: "r1",
-    employeeStatus: "Active",
-    tableNumbers: ["T1", "T2"]
-  },
-  {
-    employeeEmail: "jane@example.com",
-    employeePhoneNo: "0987654321",
-    employeeID: "emp2",
-    employeeName: "Jane Smith",
-    employeeRole: { isEmployee: true, isManager: true },
-    restaurantId: "r1",
-    employeeStatus: "Active",
-    tableNumbers: ["T3"]
-  }
-];
-
-const tableSessions = [
-  {
-    id: "s1",
-    restaurantId: "r1",
-    restaurantName: "Delicious Dine",
-    tableId: "t1",
-    tableName: "Table 1",
-    tableNumber: 1,
-    isActive: true,
-    inactivityCheck: false,
-    startedAt: { seconds: 1670000000 },
-    completedAt: undefined,
-    customers: [],
-    orders: []
-  },
-  {
-    id: "s2",
-    restaurantId: "r1",
-    restaurantName: "Delicious Dine",
-    tableId: "t2",
-    tableName: "Table 2",
-    tableNumber: 2,
-    isActive: false,
-    inactivityCheck: false,
-    startedAt: { seconds: 1660000000 },
-    completedAt: { seconds: 1660003600 },
-    customers: [],
-    orders: []
-  }
-];
 
 const employeePerformanceData = [
     { name: 'John Doe', ordersServed: 120, averageOrderTime: 15, totalTips: 2400, avatar: 'https://i.pravatar.cc/150?img=1' },
@@ -158,90 +98,6 @@ const employeePerformanceData = [
     { name: 'Mike Johnson', ordersServed: 110, averageOrderTime: 18, totalTips: 2200, avatar: 'https://i.pravatar.cc/150?img=3' }
   ];
   
-  const dailyRevenueData = [
-    { date: "2025-01-01", revenue: 100, month: "Jan" },
-    { date: "2025-01-02", revenue: 120, month: "Jan" },
-    { date: "2025-01-03", revenue: 130, month: "Jan" },
-    { date: "2025-01-04", revenue: 110, month: "Jan" },
-    { date: "2025-01-05", revenue: 140, month: "Jan" },
-    { date: "2025-01-06", revenue: 160, month: "Jan" },
-    { date: "2025-01-07", revenue: 150, month: "Jan" },
-    { date: "2025-01-08", revenue: 155, month: "Jan" },
-    { date: "2025-01-09", revenue: 165, month: "Jan" },
-    { date: "2025-01-10", revenue: 175, month: "Jan" },
-    { date: "2025-01-11", revenue: 180, month: "Jan" },
-    { date: "2025-01-12", revenue: 190, month: "Jan" },
-    { date: "2025-01-13", revenue: 200, month: "Jan" },
-    { date: "2025-01-14", revenue: 210, month: "Jan" },
-    { date: "2025-01-15", revenue: 220, month: "Jan" },
-    { date: "2025-01-16", revenue: 230, month: "Jan" },
-    { date: "2025-01-17", revenue: 240, month: "Jan" },
-    { date: "2025-01-18", revenue: 250, month: "Jan" },
-    { date: "2025-01-19", revenue: 260, month: "Jan" },
-    { date: "2025-01-20", revenue: 270, month: "Jan" },
-    { date: "2025-01-21", revenue: 280, month: "Jan" },
-    { date: "2025-01-22", revenue: 290, month: "Jan" },
-    { date: "2025-01-23", revenue: 300, month: "Jan" },
-    { date: "2025-01-24", revenue: 310, month: "Jan" },
-    { date: "2025-01-25", revenue: 320, month: "Jan" },
-    { date: "2025-01-26", revenue: 330, month: "Jan" },
-    { date: "2025-01-27", revenue: 340, month: "Jan" },
-    { date: "2025-01-28", revenue: 350, month: "Jan" },
-    { date: "2025-01-29", revenue: 360, month: "Jan" },
-    { date: "2025-01-30", revenue: 370, month: "Jan" },
-    { date: "2025-01-31", revenue: 380, month: "Jan" },
-
-    { date: "2025-02-01", revenue: 150, month: "Feb" },
-    { date: "2025-02-02", revenue: 170, month: "Feb" },
-    { date: "2025-02-03", revenue: 160, month: "Feb" },
-    { date: "2025-02-04", revenue: 180, month: "Feb" },
-    { date: "2025-02-05", revenue: 200, month: "Feb" },
-    { date: "2025-02-06", revenue: 210, month: "Feb" },
-    { date: "2025-02-07", revenue: 220, month: "Feb" },
-    { date: "2025-02-08", revenue: 230, month: "Feb" },
-    { date: "2025-02-09", revenue: 240, month: "Feb" },
-    { date: "2025-02-10", revenue: 250, month: "Feb" },
-    { date: "2025-02-11", revenue: 260, month: "Feb" },
-    { date: "2025-02-12", revenue: 270, month: "Feb" },
-    { date: "2025-02-13", revenue: 280, month: "Feb" },
-    { date: "2025-02-14", revenue: 290, month: "Feb" },
-    { date: "2025-02-15", revenue: 300, month: "Feb" },
-    { date: "2025-02-16", revenue: 310, month: "Feb" },
-    { date: "2025-02-17", revenue: 320, month: "Feb" },
-    { date: "2025-02-18", revenue: 330, month: "Feb" },
-    { date: "2025-02-19", revenue: 340, month: "Feb" },
-    { date: "2025-02-20", revenue: 350, month: "Feb" },
-    { date: "2025-02-21", revenue: 360, month: "Feb" },
-    { date: "2025-02-22", revenue: 370, month: "Feb" },
-    { date: "2025-02-23", revenue: 380, month: "Feb" },
-    { date: "2025-02-24", revenue: 390, month: "Feb" },
-    { date: "2025-02-25", revenue: 400, month: "Feb" },
-    { date: "2025-02-26", revenue: 410, month: "Feb" },
-    { date: "2025-02-27", revenue: 420, month: "Feb" },
-    { date: "2025-02-28", revenue: 430, month: "Feb" }
-];
-  
-  const monthlyRevenueData = [
-    { date: "Jan", revenue: 4000, color: "#3B82F6" },
-    { date: "Feb", revenue: 3000, color: "#10B981" },
-    { date: "Mar", revenue: 5000, color: "#6366F1" },
-    { date: "Apr", revenue: 4500, color: "#F43F5E" },
-    { date: "May", revenue: 6000, color: "#8B5CF6" },
-    { date: "Jun", revenue: 7000, color: "#EAB308" },
-    { date: "Jul", revenue: 6500, color: "#9333EA" },
-    { date: "Aug", revenue: 8000, color: "#0EA5E9" },
-    { date: "Sep", revenue: 4500, color: "#F97316" },
-    { date: "Oct", revenue: 5200, color: "#F43F5E" },
-    { date: "Nov", revenue: 6000, color: "#8B5CF6" },
-    { date: "Dec", revenue: 7100, color: "#3B82F6" },
-  ];
-  
-  const orderProcessingData = [
-    { stage: 'Received', avgTime: 2, color: '#10B981' },
-    { stage: 'Preparing', avgTime: 12, color: '#F43F5E' },
-    { stage: 'Served', avgTime: 5, color: '#3B82F6' },
-    { stage: 'Payment', avgTime: 3, color: '#8B5CF6' }
-  ];
   
 
 interface TabPanelProps {
@@ -279,31 +135,6 @@ interface OrderData {
   duration: number;
 }
 
-interface ActiveOrder {
-  id: string;
-  customerName: string;
-  items: string[];
-  total: number;
-  currentStep: string;
-  startTime: string;
-}
-
-
-const monthlyOrderData: OrderData[] = [
-  { step: "2023-01-01", timestamp: "15:53", duration: 15 },
-  { step: "2023-02-01", timestamp: "13:39", duration: 18 },
-  { step: "2023-03-01", timestamp: "22:30", duration: 19 },
-  { step: "2023-04-01", timestamp: "11:12", duration: 9 },
-  { step: "2023-05-01", timestamp: "13:03", duration: 13 },
-  { step: "2023-06-01", timestamp: "16:20", duration: 7 },
-  { step: "2023-07-01", timestamp: "18:05", duration: 2 },
-  { step: "2023-08-01", timestamp: "12:45", duration: 5 },
-  { step: "2023-09-01", timestamp: "20:10", duration: 3 },
-  { step: "2023-10-01", timestamp: "09:50", duration: 6 },
-  { step: "2023-11-01", timestamp: "14:25", duration: 4 },
-  { step: "2023-12-01", timestamp: "17:10", duration: 8 },
-];
-
 
 const DashboardContainer = styled(Paper)(({ theme }) => ({
   margin: theme.spacing(3),
@@ -316,7 +147,8 @@ function Dashboard() {
   const [tabValue, setTabValue] = useState(0);
   const [selectedPeriod, setSelectedPeriod] = useState("This Month");
   const [selectedMonth, setSelectedMonth] = useState("Feb");
-  const [employees, setEmployees] = useState(generateEmployeeData());
+  const [employeeData, setEmployeeData] = useState<Employee[]>([]);
+  const [employees, setEmployees] = useState<EmployeeData[]>([]);
   const [visibleEmployees, setVisibleEmployees] = useState(12);
   const [sortConfig, setSortConfig] = useState<{
     key: keyof typeof employees[0] | null, 
@@ -330,32 +162,121 @@ function Dashboard() {
     { step: "Complete", timestamp: "2023-07-20 10:30", duration: 5 },
   ]);
 
-  const [activeOrders, setActiveOrders] = useState<ActiveOrder[]>([
-    {
-      id: "ORD001",
-      customerName: "John Doe",
-      items: ["Burger", "Fries", "Coke"],
-      total: 15.99,
-      currentStep: "Preparing",
-      startTime: "2023-07-20 11:30",
-    },
-    {
-      id: "ORD002",
-      customerName: "Jane Smith",
-      items: ["Pizza", "Salad"],
-      total: 22.50,
-      currentStep: "Served",
-      startTime: "2023-07-20 11:35",
-    },
-    {
-      id: "ORD003",
-      customerName: "Mike Johnson",
-      items: ["Pasta", "Wine"],
-      total: 28.75,
-      currentStep: "Payment",
-      startTime: "2023-07-20 11:40",
-    },
-  ]);
+    const getEmployees = useEmployees()
+    const { authEmployee } = useUserAuth();
+    const restaurantId = authEmployee?.restaurantId;
+
+    const getOrderAverages = useOrderAverages();
+    const getOrderRevenue = useOrderRevenue();
+    const [totalTime, setTotalTime] = useState(0);
+    const [bottleneckStep, setBottleneckStep] = useState("");
+    const [monthlyRevenue, setMonthlyRevenue] = useState(0);
+
+    const [orderProcessingData, setOrderProcessingData] = useState([
+      { stage: 'Received', avgTime: 0, color: '#10B981' },
+      { stage: 'Preparing', avgTime: 0, color: '#F43F5E' },
+      { stage: 'Served', avgTime: 0, color: '#3B82F6' },
+      { stage: 'Payment', avgTime: 0, color: '#8B5CF6' }
+    ]);
+
+    const [barData, setBarData] = useState([
+      { name: "Received", time: 0 },
+      { name: "Preparing", time: 0 },
+      { name: "Serving", time: 0 },
+      { name: "Payment", time: 0 },
+    ]);
+    
+    const [pieData, setPieData] = useState([
+      { name: "Received", value: 0 },
+      { name: "Preparing", value: 0 },
+      { name: "Serving", value: 0 },
+      { name: "Payment", value: 0 },
+    ]);
+
+    const [dailyRevenueData, setDailyRevenueData] = useState<{ date: string; revenue: number; month: string }[]>([]);
+    
+    const [monthlyRevenueData, setMonthlyRevenueData] = useState<{ date: string; revenue: number; color: string }[]>([]);
+
+    React.useEffect(() => {
+      const fetchRevenue = async () => {
+        const { dailyOrderRevenue, monthlyOrderRevenue } = await getOrderRevenue(restaurantId);
+        setDailyRevenueData(dailyOrderRevenue);
+        setMonthlyRevenueData(monthlyOrderRevenue);
+        if (monthlyOrderRevenue.length > 0) {
+          setMonthlyRevenue(monthlyOrderRevenue[monthlyOrderRevenue.length - 1].revenue);
+        }
+        console.log(dailyOrderRevenue,monthlyOrderRevenue )
+      }
+      fetchRevenue()
+      const fetchEmployees = async () => {
+        const data = await getEmployees(restaurantId);
+        if (data)
+          setEmployeeData(data);
+      };
+  
+      fetchEmployees();
+
+      const fetchAverages = async () => {
+        const data = await getOrderAverages(restaurantId);
+        console.log(data)
+        if (data) {
+          const received = Math.round(data.receivedAverage);
+          const preparing = Math.round(data.preparingAverage);
+          const serving = Math.round(data.servingAverage);
+          const payment = Math.round(data.paymentAverage);
+          const total = received + preparing + serving + payment;
+          setTotalTime(total);
+      
+          setBarData([
+            { name: "Received", time: received },
+            { name: "Preparing", time: preparing },
+            { name: "Serving", time: serving },
+            { name: "Payment", time: payment },
+          ]);
+          setPieData([
+            { name: "Received", value: total ? received / total : 0 },
+            { name: "Preparing", value: total ? preparing / total : 0 },
+            { name: "Serving", value: total ? serving / total : 0 },
+            { name: "Payment", value: total ? payment / total : 0 },
+          ]);
+          
+          setOrderProcessingData(prev => prev.map(item => ({
+            ...item,
+            avgTime: item.stage === "Received" ? received :
+                     item.stage === "Preparing" ? preparing :
+                     item.stage === "Served" ? serving :
+                     item.stage === "Payment" ? payment : item.avgTime
+          })));
+
+      
+      
+          let bottleneck = "Received";
+          let maxTime = received;
+
+          if (preparing > maxTime) {
+            bottleneck = "Preparing";
+            maxTime = preparing;
+          }
+          if (serving > maxTime) {
+            bottleneck = "Serving";
+            maxTime = serving;
+          }
+          if (payment > maxTime) {
+            bottleneck = "Payment";
+            maxTime = payment;
+          }
+          setBottleneckStep(bottleneck);
+        }
+      }
+      fetchAverages()
+
+    },[])
+
+    React.useEffect(() => {
+      setEmployees(generateEmployeeData(employeeData))
+    },[employeeData])
+
+
 
 
   const handleTabChange = (event: React.SyntheticEvent, newValue: number) => {
@@ -466,7 +387,7 @@ function Dashboard() {
                 <Typography>{new Date().toLocaleDateString()}</Typography>
               </Box>
             </Box>
-            <Box className="grid md:grid-cols-3 gap-6 mb-8"> {[ { icon: UserGroupIcon, title: 'Total Employees', value: '16' }, { icon: CurrencyDollarIcon, title: 'Monthly Revenue', value: '$15,400' }, { icon: ChartBarIcon, title: 'Avg Order Time', value: '10 mins' } ].map((stat, index) => (
+            <Box className="grid md:grid-cols-3 gap-6 mb-8"> {[ { icon: UserGroupIcon, title: 'Total Employees', value: employeeData.length }, { icon: CurrencyDollarIcon, title: 'Monthly Revenue', value: `$${monthlyRevenue}` }, { icon: ChartBarIcon, title: 'Avg Order Time', value: `${totalTime} mins` } ].map((stat, index) => (
               <Box key={stat.title} className="bg-white rounded-2xl shadow-md p-6 hover:shadow-xl transition-all">
                 <Box className="flex items-center space-x-4">
                   <stat.icon className="h-12 w-12 text-blue-600" />
@@ -571,7 +492,7 @@ function Dashboard() {
           </Box>
         </Box>
         <Box className="mx-auto">
-          <Box className="grid md:grid-cols-3 gap-6 mb-8"> {[ { icon: UserGroupIcon, title: 'Total Duration', value: '30 Minutes' }, { icon: CurrencyDollarIcon, title: 'Bottleneck Step', value: 'Serving' }, { icon: ChartBarIcon, title: 'Unusual Lengths', value: '7' } ].map((stat, index) => (
+          <Box className="grid md:grid-cols-3 gap-6 mb-8"> {[ { icon: UserGroupIcon, title: 'Total Duration', value: totalTime }, { icon: CurrencyDollarIcon, title: 'Bottleneck Step', value: bottleneckStep }, { icon: ChartBarIcon, title: 'Unusual Lengths', value: '7' } ].map((stat, index) => (
             <Box key={stat.title} className="bg-white rounded-2xl shadow-md p-6 hover:shadow-xl transition-all">
               <Box className="flex items-center space-x-4">
                 <stat.icon className="h-12 w-12 text-blue-600" />
