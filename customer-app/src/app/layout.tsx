@@ -6,6 +6,7 @@ import { CartProvider } from '../contexts/cartContext';
 import TableSessionProvider from '@/contexts/TableSessionContext';
 import LayoutMain from '@/components/LayoutMain';
 import { generateToken } from './firebase/config';
+import { AiChatProvider } from '@/contexts/AIChatContext';
 
 export default function RootLayout({
   children,
