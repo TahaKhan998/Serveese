@@ -10,7 +10,7 @@ import { Box, Typography, IconButton, Grid, Container, Button, Chip, TextField }
 import AutoAwesomeIcon from '@mui/icons-material/AutoAwesome';
 import AddShoppingCartIcon from '@mui/icons-material/AddShoppingCart';
 import ChevronRightIcon from '@mui/icons-material/ChevronRight';
-import "./home.css";
+import "../home/home.css"
 import { useRouter } from "next/navigation";
 import useMenuItems from "@/hooks/menuitem/useMenuItems";
 import useOrders from "@/hooks/order/useOrders";
@@ -26,6 +26,7 @@ import AutorenewIcon from '@mui/icons-material/Autorenew';
 import dynamic from "next/dynamic";
 const Lottie = dynamic(() => import("lottie-react"), { ssr: false });
 import ai_loading from "../../../public/lotties/ai_loading.json";
+import speechwaves from "../../../public/lotties/speechwaves.json";
 import { useCart } from "@/contexts/cartContext";
 import useSingleMenuItems from "@/hooks/menuitem/useSingleMenuItem";
 import MicIcon from '@mui/icons-material/Mic';
@@ -38,6 +39,13 @@ const ai_loading_options = {
   loop: true,
   autoplay: true,
 };
+
+const speechwaves_options = {
+  animationData: speechwaves,
+  loop: true,
+  autoplay: true,
+};
+
 
 const getStatusChipColor = (status: string) => {
   switch (status) {
@@ -60,60 +68,8 @@ interface ChatMassages {
   message: string;
   timestamp: string;
   isCustomer: boolean;
+  isAud: boolean;
 }
-
-const AudioWaveformWithSpeech: React.FC = () => {
-  const { volumeLevel } = useSpeechRecognition();
-  const [phase, setPhase] = React.useState<number>(0);
-  const [micVolume, setMicVolume] = React.useState<number>(0);
-
-  React.useEffect(() => {
-    let animationFrameId: number;
-
-    const animate = () => {
-      setPhase((prevPhase) => prevPhase + 0.1);
-      animationFrameId = requestAnimationFrame(animate);
-    };
-
-    animationFrameId = requestAnimationFrame(animate);
-    return () => cancelAnimationFrame(animationFrameId);
-  }, []);
-
-  React.useEffect(() => {
-    if (volumeLevel) setMicVolume(volumeLevel);
-  }, [volumeLevel]);
-
-  const totalBars = 7;
-  const bars = [];
-
-  for (let i = 0; i < totalBars; i++) {
-    const offset = (i / totalBars) * Math.PI * 2;
-    const sineValue = Math.sin(phase + offset);
-    const normalized = (sineValue + 1) / 2;
-    const heightPercent = normalized * micVolume;
-
-    bars.push(
-      <div
-        key={i}
-        style={{
-          width: "10%",
-          height: `${heightPercent}%`,
-          backgroundColor: "#4A90E2",
-          borderRadius: "4px",
-          transition: "height 0.1s ease",
-        }}
-      />
-    );
-  }
-
-  return (
-    <Box sx={{ display: "flex", justifyContent: "space-between", width: "80%", alignItems: "flex-end", height: "100%", bg: "#f0f0f0", borderRadius: 2, p: 1 }}>
-      {bars}
-    </Box>
-  );
-};
-
-export { AudioWaveformWithSpeech };
 
 
 const Home = () => {
@@ -151,7 +107,7 @@ const Home = () => {
   
   React.useEffect(() => {
     if (transcript) {
-      callGpt(transcript);
+      callGpt(transcript, true);
     }
   }, [transcript]);
 
@@ -215,7 +171,7 @@ const Home = () => {
 
   const handleSendMessage = () => {
     if (inputFieldMessage.trim()) {
-      callGpt(inputFieldMessage);
+      callGpt(inputFieldMessage, false);
       setInputFieldMessage('');
     }
   };
@@ -539,9 +495,14 @@ const Home = () => {
                   maxWidth: "80%",
                 }}
               >
-                <Typography sx={{ color: "black", whiteSpace: "pre-line" }}>
-                  {item.message}
-                </Typography>
+                {item.isAud ? 
+                  <Typography sx={{ color: "gray", fontWeight: 'bolder', whiteSpace: "pre-line" }}>
+                    🎤{item.message}🎤
+                  </Typography> :
+                  <Typography sx={{ color: "black", whiteSpace: "pre-line" }}>
+                    {item.message}
+                  </Typography>
+                }
                 <Typography
                   sx={{
                     color: "#888",
@@ -564,7 +525,7 @@ const Home = () => {
                       <Button sx={{ backgroundColor: "#462B9C", color: "white", width: "100%" }} onClick={() => {setChatMessages([...chatMessages, 
                                                                                                                             {message: "Waiter Has been notified, please allow few minutes for them to arrive at your table." ,
                                                                                                                              timestamp: new Date().toISOString(), 
-                                                                                                                             isCustomer: false}]); setAIClassification("")}}>Call Waiter 💁</Button>
+                                                                                                                             isCustomer: false, isAud: false}]); setAIClassification("")}}>Call Waiter 💁</Button>
                     )}
                     {AIClassification === "suggestions" && (
                       <Button
@@ -609,7 +570,7 @@ const Home = () => {
             </Box>
           )}
         </Box>
-        <Box sx={{ display: "flex", alignItems: "center", padding: 2, borderTop: "1px solid #d0d0d0" }}>
+        <Box sx={{ display: "flex", alignItems: "center", justifyContent: "space-between", padding: 2, borderTop: "1px solid #d0d0d0" }}>
           {!isListening ?
           <TextField
             variant="outlined"
@@ -620,7 +581,14 @@ const Home = () => {
             onChange={(e) => setInputFieldMessage(e.target.value)}
           />
           :
-          <AudioWaveformWithSpeech/>
+          <Box sx={{marginLeft: 6}}>
+            <Lottie
+              animationData={speechwaves_options.animationData}
+              loop={speechwaves_options.loop}
+              autoplay={speechwaves_options.autoplay}
+              style={{ width: 120, height: 'auto' }}
+            />
+          </Box>
           }
           {!isListening  && 
           (<IconButton

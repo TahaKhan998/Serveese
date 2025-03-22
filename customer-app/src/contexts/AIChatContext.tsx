@@ -1,12 +1,12 @@
 import React, { createContext, useContext, useState, ReactNode } from 'react';
 import OpenAI from "openai";
 import { useTableSession } from './TableSessionContext';
-import { ChatCompletionMessageParam, ChatCompletionRole } from 'openai/resources/index.mjs';
+import { ChatCompletionMessageParam } from 'openai/resources/index.mjs';
 import useOrders from '@/hooks/order/useOrders';
 import useMenuItems from '@/hooks/menuitem/useMenuItems';
 import { useAuth } from './AuthContext';
-import { MenuItem, Order, OrderItem } from '@/types/common';
-import { or, Timestamp } from 'firebase/firestore';
+import { MenuItem, Order } from '@/types/common';
+import { Timestamp } from 'firebase/firestore';
 import useOneMenuItemCustomizations from '@/hooks/customization/useOneMenuItemCustomizations';
 
 const openai = new OpenAI({
@@ -18,6 +18,7 @@ interface ChatMessages {
   message: string;
   timestamp: string;
   isCustomer: boolean;
+  isAud: boolean;
 }
 
 interface AiChatContextType {
@@ -25,7 +26,7 @@ interface AiChatContextType {
   refreshMessages: () => void;
   classification: string;
   orderItems: any[];
-  callGpt: (userMessage: string) => Promise<void>;
+  callGpt: (userMessage: string, isAudio: boolean) => Promise<void>;
   isLoading: boolean;
   error: string | null;
 }
@@ -105,17 +106,17 @@ function formatTime(date: Date) {
 }
   
 
-  const callGpt = async (userMessage: string) => {
+  const callGpt = async (userMessage: string, isAudio: boolean) => {
     try {
       setIsLoading(true);
       setError(null);
+      setOrderItems([])
 
-      setOrderItems([]);
-  
       const newCustomerMessage: ChatMessages = {
         message: userMessage,
         timestamp: new Date().toISOString(),
-        isCustomer: true
+        isCustomer: true,
+        isAud: isAudio
       };
 
       setMessages((prevMessages) => [...prevMessages, newCustomerMessage]);
@@ -164,47 +165,7 @@ function formatTime(date: Date) {
   
       let systemMessage = '';
       if (classification === 'placing order') {
-        /* systemMessage = `
-            You are ServAI, a chatbot designed to manage orders for ${restaurantId}. 
-            When a customer places an order, please format the items in the following way:
-            - Each food item and its quantity should be listed on a new line.
-            - Separate the food name and quantity with an 'x' (e.g., "Cheese Burger x 2").
-            - Add a line of hashtags (###########) before and after the order to separate it from the rest of the conversation.
-    
-            Additionally, match the customer's order with items from the menu. Only use names from this menu: "${menuString}". If a customer requests an item that is unavailable or doesn't match the menu:
-            - If a close match is available, replace the item with the closest menu option.
-            - If the item is from a different category or cuisine not present in the menu, do not replace it and inform the customer.
-    
-            Here are the examples for success, error, and replacement responses with placeholders:
-    
-            **Success example**:
-            "I got your order as below:\n
-            ###########\n
-            [name] Burger x 2\n
-            [name] Pizza x 3\n
-            [drink] x 1\n
-            ###########\n
-            Let me know if you'd like to add or remove anything."
-    
-            **Error example**:
-            "Unfortunately, we are out of Salami Pizza. 
-            The rest of your order is as follows:\n
-            ###########\n
-            [name] Burger x 2\n
-            [drink] x 1\n
-            ###########\n
-            You may ask for suggestions for an alternative."
-    
-            **Replacement example**:
-            "We don't have Salami Pizza, but we have a similar item on the menu. I've replaced it with a Pepperoni Pizza.\n
-            Here's your updated order:\n
-            ###########\n
-            [name] Burger x 2\n
-            [another name] Pizza x 3\n
-            Diet Coke x 1\n
-            ###########\n
-            Let me know if you'd like to add or remove anything."
-        `; */
+        
         systemMessage = `
           You are a chatbot named ServAI, and you assist with processing orders at a restaurant.
           When a customer places an order, you should respond with a JSON array of objects Only use names from this menu: "${menuString}". 
@@ -342,49 +303,19 @@ function formatTime(date: Date) {
           obj.map(async (orderItem: any) => {
             const menuItem = filteredMenuItemsWithCustomizations.find(item => item.name.toLowerCase() === orderItem.name.toLowerCase());
             console.log("menuItem: ", menuItem);
-      
-            // Fetch menuItem customizations asynchronously
+        
             const menuItemCust = await getOneMenuItemCustomizations(restId, menuItem);
             console.log("menuItemCust result: ", menuItemCust);
-      
-            // Map customizations if available
+        
             const filteredCustomizations = menuItemCust ? menuItemCust.map(item => ({
               name: item.name,
               options: item.options?.map(option => option.name)
             })) : [];
             console.log("filteredCustomizations: ", filteredCustomizations);
-      
-            // Log orderItem and customizations
-            while(true){
-              if(orderItem && orderItem.customizations) break
-            }
+        
             console.log("orderItem: ", orderItem || 'No customizations');
-      
-            // Proceed if customizations exist
+        
             if (orderItem.customizations && orderItem.customizations.length > 0) {
-              /* const customizationPrompt = `
-                You need to map ${JSON.stringify(orderItem.customizations)} for ${orderItem.name} that user has requested, to actual
-                customizations which are "${JSON.stringify(filteredCustomizations)}" for ${orderItem.name}. they should strictly match actual customization options.
-                if any was not in the actual customizations then add that to note like extra bacon in example below. (keep in mind that extra mayo can be translated to mayo so do not add such options to note but map to actual customizations)
-                (set customizations to empty if actual customizations are not available) (only give the final json no other word at all under no circumstances)
-                Example)
-                {
-                  "name": "Bacon Burger",
-                  "quantity": 1,
-                  "customizations": ["extra mayo", "barbeque sauce", "cheddar cheese", "extra bacon"],
-                }
-                should map to
-                {
-                  "name": "Bacon Burger",
-                  "quantity": 1,
-                  "customizations": [
-                          {name: "Condiment", "options": ["Mayo", "BBQ"]}, 
-                          {name: "Cheese", "options": ["Cheddar"]}
-                        ],
-                  "note": "extra bacon",
-                }
-              `; */
-
               const customizationPrompt = `
               Map the requested customizations from ${JSON.stringify(orderItem.customizations)} for the item ${orderItem.name} to the actual available customizations in ${JSON.stringify(filteredCustomizations)}. If any requested customization is not available, add it to the note (e.g., "extra bacon"). Ensure that minor variations (like "extra mayo") are mapped to the correct options (e.g., "Mayo"), and do not add such variations to the note. If no valid customizations are found, set the customizations field to an empty array. Provide only the final JSON without any additional explanation.
               Example: Input:
@@ -403,10 +334,8 @@ function formatTime(date: Date) {
                 ],
                 "note": "extra bacon"
               }
-              `
-
-              
-      
+              `;
+        
               const customizationChat = await openai.chat.completions.create({
                 model: 'gpt-4o-mini',
                 messages: [
@@ -416,27 +345,48 @@ function formatTime(date: Date) {
                 temperature: 0,
                 max_tokens: 256,
               });
-              const customizationResponse =customizationChat.choices[0]?.message?.content?.trim().toLowerCase() || ''
+        
+              const customizationResponse = customizationChat.choices[0]?.message?.content?.trim();
               console.log("customizationResponse before parsing:", customizationResponse);
-
+        
               try {
-                const parsedItem = JSON.parse(customizationResponse);
+                const parsedItem = JSON.parse(customizationResponse || '');
                 console.log("Parsed item: ", parsedItem);
-
-                setOrderItems(prevOrderItems => [...prevOrderItems, parsedItem])
+                return parsedItem;
               } catch (error) {
                 console.error("Failed to parse customizationResponse:", error);
+                return null;
               }
             }
-      
-            // Return or do something with menuItemCust if needed
-            return '';
+        
+            return null;
           })
         );
+        
+        const validOrderItems = matchedOrder.filter(item => item !== null);
+        setOrderItems(validOrderItems);
         const orderPrompt = `
                 You just got an order from the user, please format it in a nice and user friendly (human readable) form.
                 also tell the user to please proceed with checkout. when we have more than one options in customizations put and between them.
-                Order: ${JSON.stringify(orderItems)}
+                Order: ${JSON.stringify(matchedOrder)}
+
+                Example 1)
+                To summarize your order:
+
+                - 2 x Cheese Burgers with bbq sauce and extra mushrooms
+                - 3 x Default size Pepperoni Pizzas with Regular Crust
+                - 1 x Fries with no salt
+                - 1 x Coke
+
+                Example 2)
+                To summarize your order:
+
+                - 1 x Cheese Burger with no pickles
+                - 1 x Cheese Burger
+                - 3 x Large size Pepperoni Pizzas with Default Crust
+                - 1 x Bruschetta with "spicy" as note
+                - 1 x Mojito with "extra mint" as note
+
               `;
           console.log("orderprompt: ", orderPrompt);
           const orderChat = await openai.chat.completions.create({
@@ -449,12 +399,13 @@ function formatTime(date: Date) {
           max_tokens: 512,
         });
         const orderResponse = orderChat.choices[0]?.message?.content?.trim().toLowerCase() || ''
-        console.log("orderItems: ", orderItems)
+        console.log("matchedOrder: ", matchedOrder)
       
         const newBotMessage: ChatMessages = {
           message: orderResponse || "Sorry, an error occurred.",
           timestamp: new Date().toISOString(),
-          isCustomer: false
+          isCustomer: false,
+          isAud: false
         };
       
         setMessages((prevMessages) => [...prevMessages, newBotMessage]);
@@ -462,31 +413,13 @@ function formatTime(date: Date) {
         const newBotMessage: ChatMessages = { 
           message: botResponse || "Sorry, an error occurred.", 
           timestamp: new Date().toISOString(), 
-          isCustomer: false 
+          isCustomer: false,
+          isAud: false
         };
         setMessages((prevMessages) => [...prevMessages, newBotMessage]);
       }
       console.log("orderItems: ", orderItems)
-      /* function parseOrder(order: string): { [key: string]: string }[] {
-        const orderItems: { [key: string]: string }[] = [];
-        
-        const regex = /([a-zA-Z\s']+)\s+x\s+(\d+)/g;
-        let match: RegExpExecArray | null;
-    
-        while ((match = regex.exec(order)) !== null) {
-            const itemName = match[1].trim();
-            const quantity = match[2];
 
-            const menuItem = menuItems.find(item => item.name === itemName);
-            if (menuItem) {
-                orderItems.push({ id: menuItem.id, name: itemName, quantity: quantity });
-            }
-        }
-        return orderItems;
-      } */
-
-/*       setParsedOrder(parseOrder(botResponse ?? ''));
- */  
       setIsLoading(false);
   
       

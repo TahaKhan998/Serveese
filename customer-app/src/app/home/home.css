@@ -1,7 +1,7 @@
 .promotions-box {
   background: linear-gradient(45deg, #0577F2, #f085F7);
-  background-size: 400% 400%; /* Larger size for more noticeable movement */
-  animation: gradientMove 2s ease infinite; /* Slower animation speed for a smooth effect */
+  background-size: 400% 400%;
+  animation: gradientMove 2s ease infinite;
   color: white;
   padding: 16px;
   margin-top: 16px;
@@ -9,7 +9,7 @@
   flex-direction: row;
   justify-content: space-between;
   border-radius: 12px;
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1); /* Added subtle shadow for depth */
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
   margin-left: 0 !important;
 }
 
@@ -49,27 +49,27 @@
 }
 
 .sparkling-button {
-  color: white;
-  border-radius: 50%;
-  padding: 1rem;
-  background-color: #462B9C;
-  position: relative;
-  transition: background-color 0.3s ease;
+  color: white !important;
+  border-radius: 50% !important;
+  padding: 1rem !important;
+  background-color: #462B9C !important;
+  position: relative !important;
+  transition: background-color 0.3s ease !important;
 }
 
 .sparkling-button:hover {
-  background-color: #3A1D74;
+  background-color: #3A1D74 !important;
 }
 
 .sparkling-button::before {
-  content: "";
-  position: absolute;
-  top: 50%;
-  left: 50%;
-  width: 110%;
-  height: 110%;
-  background: radial-gradient(circle, rgba(255, 255, 255, 0.445) 20%, transparent 60%);
-  transform: translate(-50%, -50%);
-  animation: sparkle 1.5s infinite linear;
-  pointer-events: none;
+  content: "" !important;
+  position: absolute !important;
+  top: 50% !important;
+  left: 50% !important;
+  width: 110% !important;
+  height: 110% !important;
+  background: radial-gradient(circle, rgba(255, 255, 255, 0.445) 20%, transparent 60%) !important;
+  transform: translate(-50%, -50%) !important;
+  animation: sparkle 1.5s infinite linear !important;
+  pointer-events: none !important;
 }
