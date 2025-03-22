@@ -28,9 +28,7 @@ const Lottie = dynamic(() => import("lottie-react"), { ssr: false });
 import ai_loading from "../../../public/lotties/ai_loading.json";
 import { useCart } from "@/contexts/cartContext";
 import useSingleMenuItems from "@/hooks/menuitem/useSingleMenuItem";
-import MicIcon from '@mui/icons-material/Mic';
-import StopIcon from '@mui/icons-material/Stop';
-import useSpeechRecognition from "@/hooks/speechrecog/useSpeechRecognition";
+
 import useOneMenuItemCustomizations from "@/hooks/customization/useOneMenuItemCustomizations";
 
 const ai_loading_options = {
@@ -62,59 +60,6 @@ interface ChatMassages {
   isCustomer: boolean;
 }
 
-const AudioWaveformWithSpeech: React.FC = () => {
-  const { volumeLevel } = useSpeechRecognition();
-  const [phase, setPhase] = React.useState<number>(0);
-  const [micVolume, setMicVolume] = React.useState<number>(0);
-
-  React.useEffect(() => {
-    let animationFrameId: number;
-
-    const animate = () => {
-      setPhase((prevPhase) => prevPhase + 0.1);
-      animationFrameId = requestAnimationFrame(animate);
-    };
-
-    animationFrameId = requestAnimationFrame(animate);
-    return () => cancelAnimationFrame(animationFrameId);
-  }, []);
-
-  React.useEffect(() => {
-    if (volumeLevel) setMicVolume(volumeLevel);
-  }, [volumeLevel]);
-
-  const totalBars = 7;
-  const bars = [];
-
-  for (let i = 0; i < totalBars; i++) {
-    const offset = (i / totalBars) * Math.PI * 2;
-    const sineValue = Math.sin(phase + offset);
-    const normalized = (sineValue + 1) / 2;
-    const heightPercent = normalized * micVolume;
-
-    bars.push(
-      <div
-        key={i}
-        style={{
-          width: "10%",
-          height: `${heightPercent}%`,
-          backgroundColor: "#4A90E2",
-          borderRadius: "4px",
-          transition: "height 0.1s ease",
-        }}
-      />
-    );
-  }
-
-  return (
-    <Box sx={{ display: "flex", justifyContent: "space-between", width: "80%", alignItems: "flex-end", height: "100%", bg: "#f0f0f0", borderRadius: 2, p: 1 }}>
-      {bars}
-    </Box>
-  );
-};
-
-export { AudioWaveformWithSpeech };
-
 
 const Home = () => {
   const router = useRouter()
@@ -138,7 +83,6 @@ const Home = () => {
   const { restaurantId } = useTableSession();
   const chatContainerRef = useRef<HTMLDivElement>(null);
   const {addToCart, clearCart} = useCart();
-  const { startListening, stopListening, isListening, transcript, volumeLevel } = useSpeechRecognition();
   const getOneMenuItemCustomizations = useOneMenuItemCustomizations()
 
 
@@ -148,21 +92,6 @@ const Home = () => {
       chatContainerRef.current.scrollTop = chatContainerRef.current.scrollHeight;
     }
   }, [chatMessages]);
-  
-  React.useEffect(() => {
-    if (transcript) {
-      callGpt(transcript);
-    }
-  }, [transcript]);
-
-  React.useEffect(() => {
-    if (classification)
-      setAIClassification(classification);
-  }, [classification])
-  React.useEffect(() => {
-    if (volumeLevel)
-      setMicVolume(volumeLevel);
-  }, [volumeLevel])
 
   React.useEffect(() => {
     if (orderItems)
@@ -551,22 +480,22 @@ const Home = () => {
                 >
                   {new Date(item.timestamp).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}
                 </Typography>
-                {!item.isCustomer && index === chatMessages.length - 1 && AIClassification !== "" && (
+                {!item.isCustomer && index === chatMessages.length - 1 && classification !== "" && (
                   <>
-                    {AIClassification === "placing order" && (
+                    {classification === "placing order" && (
                       <Box sx={{ display: "flex", flexDirection: "row", gap: 2, marginTop: 2 }}>
                         <Button onClick={handleAddToCart} sx={{ backgroundColor: "#462B9C", color: "white", width: "100%" }}>
                           Go to Cart 🛒
                         </Button>
                       </Box>
                     )}
-                    {AIClassification === "order tracking" && (
+                    {classification === "order tracking" && (
                       <Button sx={{ backgroundColor: "#462B9C", color: "white", width: "100%" }} onClick={() => {setChatMessages([...chatMessages, 
                                                                                                                             {message: "Waiter Has been notified, please allow few minutes for them to arrive at your table." ,
                                                                                                                              timestamp: new Date().toISOString(), 
                                                                                                                              isCustomer: false}]); setAIClassification("")}}>Call Waiter 💁</Button>
                     )}
-                    {AIClassification === "suggestions" && (
+                    {classification === "suggestions" && (
                       <Button
                         onClick={() => {
                           router.push("/categories");
@@ -610,7 +539,6 @@ const Home = () => {
           )}
         </Box>
         <Box sx={{ display: "flex", alignItems: "center", padding: 2, borderTop: "1px solid #d0d0d0" }}>
-          {!isListening ?
           <TextField
             variant="outlined"
             fullWidth
@@ -619,11 +547,7 @@ const Home = () => {
             value={inputFieldMessage}
             onChange={(e) => setInputFieldMessage(e.target.value)}
           />
-          :
-          <AudioWaveformWithSpeech/>
-          }
-          {!isListening  && 
-          (<IconButton
+          <IconButton
             size="large"
             sx={{
               borderRadius: '50%',
@@ -643,19 +567,6 @@ const Home = () => {
             onClick={handleSendMessage}
           >
             <SendIcon />
-          </IconButton>)}
-          <IconButton
-            size="large"
-            sx={{
-              marginLeft: 1,
-              borderRadius: '50%',
-              backgroundColor: isListening ? '#5E3BBF' : '#462B9C',
-              color: 'white',
-              '&:hover': { backgroundColor: isListening ? '#4b37a3' : '#5E3BBF' }
-            }}
-            onClick={isListening ? stopListening : startListening}
-          >
-            {isListening ? <StopIcon /> : <MicIcon />}
           </IconButton>
         </Box>
       </Box>
