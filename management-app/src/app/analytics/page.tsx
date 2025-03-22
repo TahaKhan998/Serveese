@@ -24,20 +24,25 @@ import {
 import { styled } from "@mui/material/styles";
 import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer, PieChart, Pie, Cell, BarChart, Bar } from 'recharts';
 import EmojiEventsIcon from '@mui/icons-material/EmojiEvents';
+import useEmployees from "@/hooks/employee/useEmployee";
+import { useUserAuth } from "@/contexts/UserAuthContext";
+import { Employee } from "@/types/common";
+
+type EmployeeData = {
+  id: number;
+  name: string;
+  avatar: string;
+  ordersServed: number;
+  averageOrderTime: number;
+  totalTips: number;
+};
 
 
+const generateEmployeeData = (employees: Employee[]) => {
 
-const generateEmployeeData = () => {
-  const names = [
-    'John Doe', 'Jane Smith', 'Mike Johnson', 'Sarah Williams', 
-    'David Brown', 'Emily Davis', 'Chris Wilson', 'Amanda Martinez', 
-    'Ryan Taylor', 'Jessica Anderson', 'Tom Harris', 'Lisa Rodriguez',
-    'Alex Lee', 'Emma Thompson', 'Daniel Clark', 'Olivia White'
-  ];
-
-  return names.map((name, index) => ({
+  return employees.map((emp, index) => ({
     id: index + 1,
-    name,
+    name: emp.employeeName,
     avatar: `https://i.pravatar.cc/150?img=${index + 1}`,
     ordersServed: Math.floor(Math.random() * 150) + 50,
     averageOrderTime: Math.floor(Math.random() * 20) + 5,
@@ -98,59 +103,6 @@ const pieData = [
 
 const pieCOLORS = ['#0088FE', '#00C49F', '#FFBB28', '#FF8042'];
 
-const employees = [
-  {
-    employeeEmail: "john@example.com",
-    employeePhoneNo: "1234567890",
-    employeeID: "emp1",
-    employeeName: "John Doe",
-    employeeRole: { isEmployee: true, isManager: false },
-    restaurantId: "r1",
-    employeeStatus: "Active",
-    tableNumbers: ["T1", "T2"]
-  },
-  {
-    employeeEmail: "jane@example.com",
-    employeePhoneNo: "0987654321",
-    employeeID: "emp2",
-    employeeName: "Jane Smith",
-    employeeRole: { isEmployee: true, isManager: true },
-    restaurantId: "r1",
-    employeeStatus: "Active",
-    tableNumbers: ["T3"]
-  }
-];
-
-const tableSessions = [
-  {
-    id: "s1",
-    restaurantId: "r1",
-    restaurantName: "Delicious Dine",
-    tableId: "t1",
-    tableName: "Table 1",
-    tableNumber: 1,
-    isActive: true,
-    inactivityCheck: false,
-    startedAt: { seconds: 1670000000 },
-    completedAt: undefined,
-    customers: [],
-    orders: []
-  },
-  {
-    id: "s2",
-    restaurantId: "r1",
-    restaurantName: "Delicious Dine",
-    tableId: "t2",
-    tableName: "Table 2",
-    tableNumber: 2,
-    isActive: false,
-    inactivityCheck: false,
-    startedAt: { seconds: 1660000000 },
-    completedAt: { seconds: 1660003600 },
-    customers: [],
-    orders: []
-  }
-];
 
 const employeePerformanceData = [
     { name: 'John Doe', ordersServed: 120, averageOrderTime: 15, totalTips: 2400, avatar: 'https://i.pravatar.cc/150?img=1' },
@@ -279,31 +231,6 @@ interface OrderData {
   duration: number;
 }
 
-interface ActiveOrder {
-  id: string;
-  customerName: string;
-  items: string[];
-  total: number;
-  currentStep: string;
-  startTime: string;
-}
-
-
-const monthlyOrderData: OrderData[] = [
-  { step: "2023-01-01", timestamp: "15:53", duration: 15 },
-  { step: "2023-02-01", timestamp: "13:39", duration: 18 },
-  { step: "2023-03-01", timestamp: "22:30", duration: 19 },
-  { step: "2023-04-01", timestamp: "11:12", duration: 9 },
-  { step: "2023-05-01", timestamp: "13:03", duration: 13 },
-  { step: "2023-06-01", timestamp: "16:20", duration: 7 },
-  { step: "2023-07-01", timestamp: "18:05", duration: 2 },
-  { step: "2023-08-01", timestamp: "12:45", duration: 5 },
-  { step: "2023-09-01", timestamp: "20:10", duration: 3 },
-  { step: "2023-10-01", timestamp: "09:50", duration: 6 },
-  { step: "2023-11-01", timestamp: "14:25", duration: 4 },
-  { step: "2023-12-01", timestamp: "17:10", duration: 8 },
-];
-
 
 const DashboardContainer = styled(Paper)(({ theme }) => ({
   margin: theme.spacing(3),
@@ -316,7 +243,8 @@ function Dashboard() {
   const [tabValue, setTabValue] = useState(0);
   const [selectedPeriod, setSelectedPeriod] = useState("This Month");
   const [selectedMonth, setSelectedMonth] = useState("Feb");
-  const [employees, setEmployees] = useState(generateEmployeeData());
+  const [employeeData, setEmployeeData] = useState<Employee[]>([]);
+  const [employees, setEmployees] = useState<EmployeeData[]>([]);
   const [visibleEmployees, setVisibleEmployees] = useState(12);
   const [sortConfig, setSortConfig] = useState<{
     key: keyof typeof employees[0] | null, 
@@ -330,32 +258,26 @@ function Dashboard() {
     { step: "Complete", timestamp: "2023-07-20 10:30", duration: 5 },
   ]);
 
-  const [activeOrders, setActiveOrders] = useState<ActiveOrder[]>([
-    {
-      id: "ORD001",
-      customerName: "John Doe",
-      items: ["Burger", "Fries", "Coke"],
-      total: 15.99,
-      currentStep: "Preparing",
-      startTime: "2023-07-20 11:30",
-    },
-    {
-      id: "ORD002",
-      customerName: "Jane Smith",
-      items: ["Pizza", "Salad"],
-      total: 22.50,
-      currentStep: "Served",
-      startTime: "2023-07-20 11:35",
-    },
-    {
-      id: "ORD003",
-      customerName: "Mike Johnson",
-      items: ["Pasta", "Wine"],
-      total: 28.75,
-      currentStep: "Payment",
-      startTime: "2023-07-20 11:40",
-    },
-  ]);
+    const getEmployees = useEmployees()
+    const { authEmployee } = useUserAuth();
+    const restaurantId = authEmployee?.restaurantId;
+
+    React.useEffect(() => {
+      const fetchEmployees = async () => {
+        const data = await getEmployees(restaurantId);
+        if (data)
+          setEmployeeData(data);
+      };
+  
+      fetchEmployees();
+
+    },[])
+
+    React.useEffect(() => {
+      setEmployees(generateEmployeeData(employeeData))
+    },[employeeData])
+
+
 
 
   const handleTabChange = (event: React.SyntheticEvent, newValue: number) => {
