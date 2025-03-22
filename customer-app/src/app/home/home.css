@@ -49,16 +49,16 @@
 }
 
 .sparkling-button {
-  color: white;
+  color: white !important;
   border-radius: 50%;
   padding: 1rem;
-  background-color: #462B9C;
+  background-color: #462B9C !important;
   position: relative;
   transition: background-color 0.3s ease;
 }
 
 .sparkling-button:hover {
-  background-color: #3A1D74;
+  background-color: #3A1D74 !important;
 }
 
 .sparkling-button::before {
