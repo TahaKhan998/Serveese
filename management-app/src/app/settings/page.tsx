@@ -20,12 +20,17 @@ import { useUserAuth } from "@/contexts/UserAuthContext";
 
 export default function SettingsPage() {
   // Retrieve current user from your useUserAuth() hook
-  const { user, isLoaded } = useUserAuth();
+  const {
+    authEmployee,
+    isLoaded,
+    updateEmployeeNameAndPhone,
+    updateUserPassword,
+  } = useUserAuth();
+  
 
   // Local state for text fields
   const [displayName, setDisplayName] = useState("");
-  const [email, setEmail] = useState("");
-  const [photoURL, setPhotoURL] = useState("");
+  const [phoneNo, setPhoneNo] = useState("");
 
   const [currentPassword, setCurrentPassword] = useState("");
   const [newPassword, setNewPassword] = useState("");
@@ -39,12 +44,11 @@ export default function SettingsPage() {
 
   // Load user data into local state once it's available
   useEffect(() => {
-    if (isLoaded && user) {
-      setDisplayName(user.displayName || "");
-      setEmail(user.email || "");
-      setPhotoURL(user.photoURL || "");
+    if (isLoaded && authEmployee) {
+      setDisplayName(authEmployee.employeeName || "");
+      setPhoneNo(authEmployee.employeePhoneNo || "");
     }
-  }, [user, isLoaded]);
+  }, [authEmployee, isLoaded]);
 
   // If user data still isn't loaded, show a loading state (optional)
   if (!isLoaded) {
@@ -54,7 +58,7 @@ export default function SettingsPage() {
   }
 
   // If loaded but no user is logged in
-  if (!user) {
+  if (!authEmployee) {
     return (
       <Typography sx={{ mt: 8, textAlign: "center" }}>
         No user is currently logged in.
@@ -66,6 +70,7 @@ export default function SettingsPage() {
   const handleUpdateProfile = async () => {
     try {
       // e.g. call your logic: changeProfile(displayName, email, photoURL)
+      await updateEmployeeNameAndPhone(displayName, phoneNo);
       setSnackbarMessage("Profile updated!");
       setSnackbarSeverity("success");
       setSnackbarOpen(true);
@@ -82,7 +87,7 @@ export default function SettingsPage() {
       if (!currentPassword || !newPassword) {
         throw new Error("Please fill out both password fields");
       }
-      // e.g. call: changePassword(currentPassword, newPassword)
+      updateUserPassword(currentPassword, newPassword);
       setSnackbarMessage("Password updated!");
       setSnackbarSeverity("success");
       setSnackbarOpen(true);
@@ -92,6 +97,7 @@ export default function SettingsPage() {
       setSnackbarOpen(true);
     }
   };
+
 
   return (
     <Box sx={{ p: 4, pt: 10 }}>
@@ -121,7 +127,7 @@ export default function SettingsPage() {
             </Typography>
             <Stack direction="column" spacing={2} sx={{ mb: 3 }}>
               <TextField
-                placeholder="Your username"
+                placeholder="Your name"
                 variant="outlined"
                 size="small"
                 value={displayName}
@@ -129,41 +135,20 @@ export default function SettingsPage() {
                 fullWidth
               />
             </Stack>
-
             <Typography
               variant="subtitle1"
               fontWeight="bold"
               sx={{ mb: 1, color: "text.primary" }}
             >
-              Email
+              Phone Number
             </Typography>
             <Stack direction="column" spacing={2} sx={{ mb: 3 }}>
               <TextField
-                placeholder="Your email"
+                placeholder="Your phone number"
                 variant="outlined"
                 size="small"
-                type="email"
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                fullWidth
-              />
-            </Stack>
-
-            <Typography
-              variant="subtitle1"
-              fontWeight="bold"
-              sx={{ mb: 1, color: "text.primary" }}
-            >
-              Profile Picture
-            </Typography>
-            <Stack direction="column" spacing={2} sx={{ mb: 3 }}>
-              <TextField
-                placeholder="Profile image URL"
-                variant="outlined"
-                size="small"
-                type="url"
-                value={photoURL}
-                onChange={(e) => setPhotoURL(e.target.value)}
+                value={phoneNo}
+                onChange={(e) => setPhoneNo(e.target.value)}
                 fullWidth
               />
             </Stack>
@@ -197,11 +182,11 @@ export default function SettingsPage() {
               fontWeight="bold"
               sx={{ mb: 1, color: "text.primary" }}
             >
-              Change Password
+              Old Password
             </Typography>
             <Stack direction="column" spacing={2} sx={{ mb: 3 }}>
               <TextField
-                placeholder="Current Password"
+                placeholder="Your current Password"
                 variant="outlined"
                 size="small"
                 type="password"
@@ -209,8 +194,15 @@ export default function SettingsPage() {
                 onChange={(e) => setCurrentPassword(e.target.value)}
                 fullWidth
               />
+              <Typography
+              variant="subtitle1"
+              fontWeight="bold"
+              sx={{ mb: 1, color: "text.primary" }}
+            >
+              New Password
+            </Typography>
               <TextField
-                placeholder="New Password"
+                placeholder="Your new Password"
                 variant="outlined"
                 size="small"
                 type="password"

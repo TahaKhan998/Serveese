@@ -11,6 +11,7 @@ export interface Employee {
   restaurantId: string;
   employeeStatus: EmployeeStatus;
   tableNumbers?: string[];
+  profileImageURL?: string;
 }
 
 export interface Restaurant {
