@@ -5,13 +5,16 @@ import {
   onAuthStateChanged,
   signOut,
   User,
-  setPersistence,
-  browserLocalPersistence
+  updatePassword,
+  updateEmail,
+  reauthenticateWithCredential,
+  EmailAuthProvider,
 } from "firebase/auth";
 
 import { auth, db } from "@/app/firebase/config"
-import { collection, query, where, getDocs } from "firebase/firestore";
+import { collection, query, where, getDocs, updateDoc, doc } from "firebase/firestore";
 import { Employee } from "../types/common";
+import React from "react";
 
 
 
@@ -23,6 +26,8 @@ interface UserAuthContextType {
   registerEmployee: (employeeName: string, employeeEmail: string) => Promise<any>;
   logOut: () => Promise<void>;
   fetchEmployeeList: () => Promise<Employee[] | null>;
+  updateEmployeeNameAndPhone: (newName: string, newPhone: string) => Promise<void>;
+  updateUserPassword: (currentPassword: string, newPassword: string) => Promise<void>;
 }
 
 interface UserAuthContextProviderProps {
@@ -131,6 +136,45 @@ export function UserAuthContextProvider({ children }: UserAuthContextProviderPro
     setAuthEmployee(null);
     localStorage.removeItem("authEmployee");
   };
+  
+  const updateEmployeeNameAndPhone = async (newName: string, newPhone: string) => {
+    if (!authEmployee) return;
+  
+    const employeeRef = collection(db, "employee");
+    const q = query(employeeRef, where("employeeID", "==", authEmployee.employeeID));
+    const snapshot = await getDocs(q);
+    const employeeDocRef = snapshot.docs[0].ref;
+    await updateDoc(employeeDocRef, {
+      employeeName: newName,
+      employeePhoneNo: newPhone,
+    });
+  
+    const updatedEmployee = { ...authEmployee, employeeName: newName, employeePhoneNo: newPhone };
+    setAuthEmployee(updatedEmployee);
+    localStorage.setItem("authEmployee", JSON.stringify(updatedEmployee));
+  };
+
+  const updateUserPassword = async (currentPassword: string, newPassword: string) => {
+    if (!auth.currentUser !|| !authEmployee) {
+      console.error("No authenticated user.");
+      return;
+    }
+  
+    try {
+      await reauthenticateUser(authEmployee.employeeEmail, currentPassword);
+      await updatePassword(auth.currentUser, newPassword);
+    } catch (error) {
+      console.error(error);
+      throw error;
+    }
+  };
+  const reauthenticateUser = async (email: string, password: string) => {
+    const currentUser = auth.currentUser;
+    if (!currentUser) throw new Error("No user is currently signed in.");
+  
+    const credential = EmailAuthProvider.credential(email, password);
+    await reauthenticateWithCredential(currentUser, credential);
+  };
 
   useEffect(() => {
     const unsubscribe = onAuthStateChanged(auth, (currentuser) => {
@@ -152,8 +196,19 @@ export function UserAuthContextProvider({ children }: UserAuthContextProviderPro
 
   return (
     <userAuthContext.Provider
-      value={{ user, authEmployee, isLoaded, logIn, registerEmployee, logOut, fetchEmployeeList }}
+      value={{
+        user,
+        authEmployee,
+        isLoaded,
+        logIn,
+        registerEmployee,
+        logOut,
+        fetchEmployeeList,
+        updateEmployeeNameAndPhone,
+        updateUserPassword
+      }}
     >
+
       {children}
     </userAuthContext.Provider>
   );
