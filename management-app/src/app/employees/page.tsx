@@ -16,14 +16,14 @@ import {
   DialogContent,
   DialogActions,
   FormControl,
-  Checkbox, 
+  Checkbox,
   FormControlLabel,
   InputLabel,
   Autocomplete,
   TextareaAutosize,
 } from "@mui/material";
-import { createAvatar } from '@dicebear/core';
-import { lorelei } from '@dicebear/collection';
+import { createAvatar } from "@dicebear/core";
+import { lorelei } from "@dicebear/collection";
 import {
   DndContext,
   closestCenter,
@@ -40,7 +40,8 @@ import {
 } from "@dnd-kit/sortable";
 import SortableEmployeeCard from "@/components/SortableEmployeeCard";
 import { Employee, EmployeeStatus } from "@/types/common";
-import { employeesDummy } from "../data";
+import { useUserAuth } from "@/contexts/UserAuthContext";
+import useEmployees from "@/hooks/employee/useEmployee";
 
 const SORT_OPTIONS = {
   ALPHABETICAL: "alphabetical",
@@ -54,8 +55,9 @@ export default function EmployeeManagement() {
     return avatar.toDataUri();
   };
 
-  const [allEmployees, setAllEmployees] = useState<Employee[]>(employeesDummy as Employee[]);
-  const [employees, setEmployees] = useState<Employee[]>(employeesDummy as Employee[]);
+  // Initialize state with empty arrays instead of dummy data
+  const [allEmployees, setAllEmployees] = useState<Employee[]>([]);
+  const [employees, setEmployees] = useState<Employee[]>([]);
 
   const [notification, setNotification] = useState("");
   const [selectedEmployee, setSelectedEmployee] = useState<string | null>(null);
@@ -68,8 +70,35 @@ export default function EmployeeManagement() {
     employeePhoneNo: "",
     employeeRole: { isEmployee: true, isManager: false },
   });
+  const [sortOption, setSortOption] = useState<string>(
+    SORT_OPTIONS.ALPHABETICAL
+  );
 
-  const [sortOption, setSortOption] = useState<string>(SORT_OPTIONS.ALPHABETICAL);
+  const { authEmployee, isLoaded } = useUserAuth();
+  const fetchEmployees = useEmployees();
+
+  useEffect(() => {
+    const fetchAndSetEmployees = async () => {
+      if (authEmployee?.restaurantId) {
+        const fetchedEmployees = await fetchEmployees(
+          authEmployee.restaurantId
+        );
+        const filteredEmployees = fetchedEmployees.filter(
+          (employee) =>
+            employee.restaurantId === authEmployee.restaurantId &&
+            employee.employeeRole?.isEmployee === true
+        );
+
+        const sortedEmployees = sortEmployees(filteredEmployees, sortOption);
+        setAllEmployees(sortedEmployees);
+        setEmployees(sortedEmployees);
+      }
+    };
+
+    if (isLoaded && authEmployee?.restaurantId) {
+      fetchAndSetEmployees();
+    }
+  }, [authEmployee?.restaurantId, isLoaded, sortOption]);
 
   const handleDialogClose = () => {
     setOpenDialog(false);
@@ -105,7 +134,7 @@ export default function EmployeeManagement() {
           ...newEmployee,
           employeeID: `EMP${prevEmployees.length + 1}`,
           restaurantId: "rest1",
-          employeeStatus: 'off duty',
+          employeeStatus: "off duty",
         },
       ]);
       handleDialogClose();
@@ -129,7 +158,7 @@ export default function EmployeeManagement() {
   const sensors = useSensors(
     useSensor(PointerSensor),
     useSensor(KeyboardSensor, {
-      coordinateGetter: undefined, 
+      coordinateGetter: undefined,
     })
   );
 
@@ -137,23 +166,24 @@ export default function EmployeeManagement() {
     const { active, over } = event;
 
     if (active.id !== over.id) {
-      const oldIndex = employees.findIndex(emp => emp.employeeID === active.id);
-      const newIndex = employees.findIndex(emp => emp.employeeID === over.id);
-      setEmployees((employees) => arrayMove(employees, oldIndex, newIndex));
+      const oldIndex = employees.findIndex(
+        (emp) => emp.employeeID === active.id
+      );
+      const newIndex = employees.findIndex((emp) => emp.employeeID === over.id);
+      // Create a new array copy before reordering
+      const reorderedEmployees = arrayMove([...employees], oldIndex, newIndex);
+      setEmployees(reorderedEmployees);
     }
   };
 
-  const sortEmployees = (employeesList: Employee[], option: string): Employee[] => {
-    const tempEmployee = employeesList
-    const sorted = tempEmployee.filter(employee => {
+  const sortEmployees = (
+    employeesList: Employee[],
+    option: string
+  ): Employee[] => {
+    const sorted = employeesList.filter((employee) => {
       const status = employee.employeeStatus as EmployeeStatus;
-  
-      if (!showBreak && status === 'break') {
-          return false;
-      }
-      if (!showOffDuty && status === 'off duty') {
-          return false;
-      }
+      if (!showBreak && status === "break") return false;
+      if (!showOffDuty && status === "off duty") return false;
       return true;
     });
     switch (option) {
@@ -164,22 +194,23 @@ export default function EmployeeManagement() {
             break: 2,
             serving: 3,
             "off duty": 4,
+            "on Duty": 5,
+            busy: 6,
           };
-
           if (a.employeeStatus !== b.employeeStatus) {
-            return (priority[a.employeeStatus] || 5) - (priority[b.employeeStatus] || 5);
+            return (
+              (priority[a.employeeStatus] || 5) -
+              (priority[b.employeeStatus] || 5)
+            );
           }
-
           if (a.employeeStatus === "serving") {
             const aTables = a.tableNumbers ? a.tableNumbers.length : 0;
             const bTables = b.tableNumbers ? b.tableNumbers.length : 0;
             return aTables - bTables;
           }
-
           return 0;
         });
         break;
-
       case SORT_OPTIONS.BUSIEST:
         sorted.sort((a, b) => {
           const priority = {
@@ -187,42 +218,50 @@ export default function EmployeeManagement() {
             available: 2,
             break: 3,
             "off duty": 4,
+            "on Duty": 5,
+            busy: 6,
           };
-
           if (a.employeeStatus !== b.employeeStatus) {
-            return (priority[a.employeeStatus] || 5) - (priority[b.employeeStatus] || 5);
+            return (
+              (priority[a.employeeStatus] || 5) -
+              (priority[b.employeeStatus] || 5)
+            );
           }
-
           if (a.employeeStatus === "serving") {
             const aTables = a.tableNumbers ? a.tableNumbers.length : 0;
             const bTables = b.tableNumbers ? b.tableNumbers.length : 0;
             return bTables - aTables;
           }
-
           return 0;
         });
         break;
-
       case SORT_OPTIONS.ALPHABETICAL:
-        sorted.sort((a, b) => {
-          return a.employeeName.localeCompare(b.employeeName);
-        });
+        sorted.sort((a, b) => a.employeeName.localeCompare(b.employeeName));
         break;
-
       default:
         break;
     }
     return sorted;
   };
 
-  useEffect(() => {
-    setEmployees(() => sortEmployees(allEmployees, sortOption));
-  }, [showBreak, showOffDuty ,sortOption]);
+  const applySorting = () => {
+    const sortedEmployees = sortEmployees([...employees], sortOption);
+    setEmployees(sortedEmployees);
+    setAllEmployees(sortedEmployees);
+  };
 
   return (
     <Box sx={{ minHeight: "100vh", p: 4 }}>
-      {/* Header */}
-      <Box sx={{ display: "flex", justifyContent: "space-between", alignItems: "center", mb: 4, flexWrap: 'wrap', gap: 2 }}>
+      <Box
+        sx={{
+          display: "flex",
+          justifyContent: "space-between",
+          alignItems: "center",
+          mb: 4,
+          flexWrap: "wrap",
+          gap: 2,
+        }}
+      >
         <Typography variant="h4" fontWeight="bold" color="textPrimary">
           Staff Manager
         </Typography>
@@ -236,7 +275,6 @@ export default function EmployeeManagement() {
             gap: 2,
           }}
         >
-
           {/* Checkboxes for Filtering */}
           <Box sx={{ display: "flex", alignItems: "center", gap: 2 }}>
             <FormControlLabel
@@ -269,16 +307,25 @@ export default function EmployeeManagement() {
                 id="sort-select"
                 value={sortOption}
                 label="Sort Employees"
-                onChange={(e) => setSortOption(e.target.value)}
+                onChange={(e) => {
+                  setSortOption(e.target.value);
+                  // Optionally call applySorting() if you want to re-sort manually now:
+                  applySorting();
+                }}
                 sx={{ backgroundColor: "white" }}
               >
-                <MenuItem value={SORT_OPTIONS.ALPHABETICAL}>Sort by Name (A-Z)</MenuItem>
-                <MenuItem value={SORT_OPTIONS.AVAILABILITY}>Sort by Availability</MenuItem>
-                <MenuItem value={SORT_OPTIONS.BUSIEST}>Sort by Busiest</MenuItem>
+                <MenuItem value={SORT_OPTIONS.ALPHABETICAL}>
+                  Sort by Name (A-Z)
+                </MenuItem>
+                <MenuItem value={SORT_OPTIONS.AVAILABILITY}>
+                  Sort by Availability
+                </MenuItem>
+                <MenuItem value={SORT_OPTIONS.BUSIEST}>
+                  Sort by Busiest
+                </MenuItem>
               </Select>
             </FormControl>
           </Box>
-
           {/* Add Employee Button */}
           <Button
             variant="contained"
@@ -289,23 +336,25 @@ export default function EmployeeManagement() {
           </Button>
         </Box>
       </Box>
-
-
       {/* Notification System */}
       <Card sx={{ mb: 4, boxShadow: 3 }}>
         <CardContent>
           <Typography variant="h6" gutterBottom color="textPrimary">
             Send Notification
           </Typography>
-          <Box sx={{ display: "flex", gap: 2, flexWrap: 'wrap' }}>
-            <FormControl sx={{flex: 1}}>
+          <Box sx={{ display: "flex", gap: 2, flexWrap: "wrap" }}>
+            <FormControl sx={{ flex: 1 }}>
               <Autocomplete
-                sx={{height: 50}}
-                options={employees.map(employee => employee.employeeName)}
+                sx={{ height: 50 }}
+                options={employees.map((employee) => employee.employeeName)}
                 getOptionLabel={(option) => option || ""}
                 value={selectedEmployee}
-                onChange={(event, newValue) => setSelectedEmployee(newValue || null)}
-                renderInput={(params) => <TextField {...params} label="Assigned Employee" />}
+                onChange={(event, newValue) =>
+                  setSelectedEmployee(newValue || null)
+                }
+                renderInput={(params) => (
+                  <TextField {...params} label="Assigned Employee" />
+                )}
               />
             </FormControl>
             <TextareaAutosize
@@ -316,14 +365,14 @@ export default function EmployeeManagement() {
                 width: 400,
                 height: 56,
                 minHeight: 56,
-                maxHeight: 'auto',
-                borderRadius: '8px',
-                backgroundColor: '#fff',
+                maxHeight: "auto",
+                borderRadius: "8px",
+                backgroundColor: "#fff",
                 flex: 6,
-                border: '1px solid #ccc',
-                textAlign: 'left',
+                border: "1px solid #ccc",
+                textAlign: "left",
                 paddingLeft: 10,
-                lineHeight: '56px',
+                lineHeight: "56px",
               }}
             />
             <Button
@@ -336,7 +385,6 @@ export default function EmployeeManagement() {
           </Box>
         </CardContent>
       </Card>
-
       {/* Drag and Drop Context */}
       <DndContext
         sensors={sensors}
@@ -349,7 +397,7 @@ export default function EmployeeManagement() {
         }}
       >
         <SortableContext
-          items={employees.map(emp => emp.employeeID)}
+          items={employees.map((emp) => emp.employeeID)}
           strategy={verticalListSortingStrategy}
         >
           <Grid container spacing={4}>
@@ -363,7 +411,6 @@ export default function EmployeeManagement() {
           </Grid>
         </SortableContext>
       </DndContext>
-
       {/* Add Employee Dialog */}
       <Dialog open={openDialog} onClose={handleDialogClose}>
         <DialogTitle>Add New Employee</DialogTitle>
