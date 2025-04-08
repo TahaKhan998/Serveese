@@ -74,7 +74,6 @@ export default function EmployeeManagement() {
     SORT_OPTIONS.ALPHABETICAL
   );
 
-  // Get the fetching function from the hook
   const { authEmployee, isLoaded } = useUserAuth();
   const fetchEmployees = useEmployees();
 
@@ -163,7 +162,6 @@ export default function EmployeeManagement() {
     })
   );
 
-  // DRAG-AND-DROP: Update the employees state with the new order
   const handleDragEnd = (event: any) => {
     const { active, over } = event;
 
@@ -178,12 +176,10 @@ export default function EmployeeManagement() {
     }
   };
 
-  // Sorting function (applied initially/fetch or manually if needed)
   const sortEmployees = (
     employeesList: Employee[],
     option: string
   ): Employee[] => {
-    // Create a copy of the list to avoid mutations
     const sorted = employeesList.filter((employee) => {
       const status = employee.employeeStatus as EmployeeStatus;
       if (!showBreak && status === "break") return false;
@@ -248,7 +244,6 @@ export default function EmployeeManagement() {
     return sorted;
   };
 
-  // If you want manual re-sorting via dropdown, you can add an "applySorting" function.
   const applySorting = () => {
     const sortedEmployees = sortEmployees([...employees], sortOption);
     setEmployees(sortedEmployees);
@@ -257,7 +252,6 @@ export default function EmployeeManagement() {
 
   return (
     <Box sx={{ minHeight: "100vh", p: 4 }}>
-      {/* Header */}
       <Box
         sx={{
           display: "flex",

@@ -208,7 +208,6 @@ export function UserAuthContextProvider({
       }
       const docRef = snapshot.docs[0].ref;
       await updateDoc(docRef, { employeeStatus: newStatus });
-      // Update context state and local storage with the new status.
       const updatedEmployee = { ...authEmployee, employeeStatus: newStatus };
       setAuthEmployee(updatedEmployee);
       localStorage.setItem("authEmployee", JSON.stringify(updatedEmployee));
