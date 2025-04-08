@@ -5,7 +5,7 @@ import PersonIcon from '@mui/icons-material/Person';
 import { Table, Employee } from '@/types/common';
 import TableEditDialog from '@/components/table/TableEditDialog';
 
-const TableGridView = ({ tables, employees }: { tables: Table[], employees: Employee[] }) => {
+const TableGridView = ({ tables, employees }: { tables: Table[], employees: Employee[]}) => {
     const [openEditDialog, setOpenEditDialog] = useState(false);
     const [selectedTable, setSelectedTable] = useState<Table | null>(null);
 

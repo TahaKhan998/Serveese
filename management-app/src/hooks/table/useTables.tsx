@@ -1,7 +1,7 @@
 import { db } from '@/app/firebase/config';
 import { useUserAuth } from '@/contexts/UserAuthContext';
 import { Table } from '@/types/common';
-import { collection, getDocs, query, where } from 'firebase/firestore';
+import { collection, query, where, onSnapshot } from 'firebase/firestore';
 import { useState, useEffect } from 'react';
 
 export const useTables = () => {
@@ -11,33 +11,44 @@ export const useTables = () => {
     const [error, setError] = useState<string | null>(null);
 
     useEffect(() => {
-        const fetchEmployees = async () => {
+        const unsubscribe = () => {}; // Default empty function for cleanup
+
+        const fetchTables = () => {
             try {
-                if (!authEmployee)
-                    return ;
+                if (!authEmployee) return;
 
                 const restaurantId = authEmployee.restaurantId;
                 const q = query(
                     collection(db, 'tables'),
-                    where('restaurantId', '==', restaurantId),
+                    where('restaurantId', '==', restaurantId)
                 );
 
-                const snapshot = await getDocs(q);
+                // Use onSnapshot for real-time updates
+                const unsubscribe = onSnapshot(q, (snapshot) => {
+                    const data = snapshot.docs.map((doc) => ({
+                        id: doc.id,
+                        ...doc.data(),
+                    })) as Table[];
 
-                const data = snapshot.docs.map((doc) => ({
-                    id: doc.id,
-                    ...doc.data(),
-                })) as Table[];
-                setTables(data);
+                    setTables(data); // Update tables when data changes
+                }, (err) => {
+                    setError('Failed to fetch tables');
+                    setLoading(false);
+                });
+
+                setLoading(false); // Set loading to false once setup is complete
+
             } catch (err) {
                 setError('Failed to fetch tables');
-            } finally {
                 setLoading(false);
             }
         };
 
-        if (isLoaded && authEmployee)
-            fetchEmployees();
+        if (isLoaded && authEmployee) {
+            fetchTables();
+        }
+
+        return () => unsubscribe(); // Cleanup on unmount or dependency change
     }, [authEmployee, isLoaded]);
 
     return { tables, loading, error };
