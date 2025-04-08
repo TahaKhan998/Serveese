@@ -6,7 +6,7 @@ declare global {
     webkitSpeechRecognition: any;
   }
 }
-import { Box, Typography, IconButton, Grid, Container, Button, Chip, TextField } from "@mui/material";
+import { Box, Typography, IconButton, Grid, Container, Button, Chip, TextField, Tooltip } from "@mui/material";
 import AutoAwesomeIcon from '@mui/icons-material/AutoAwesome';
 import AddShoppingCartIcon from '@mui/icons-material/AddShoppingCart';
 import ChevronRightIcon from '@mui/icons-material/ChevronRight';
@@ -26,6 +26,8 @@ import AutorenewIcon from '@mui/icons-material/Autorenew';
 import dynamic from "next/dynamic";
 const Lottie = dynamic(() => import("lottie-react"), { ssr: false });
 import ai_loading from "../../../public/lotties/ai_loading.json";
+import ai_orb from "../../../public/lotties/ai_orb.json";
+import servai from "../../../public/lotties/servai.json";
 import speechwaves from "../../../public/lotties/speechwaves.json";
 import { useCart } from "@/contexts/cartContext";
 import useSingleMenuItems from "@/hooks/menuitem/useSingleMenuItem";
@@ -36,6 +38,18 @@ import useOneMenuItemCustomizations from "@/hooks/customization/useOneMenuItemCu
 
 const ai_loading_options = {
   animationData: ai_loading,
+  loop: true,
+  autoplay: true,
+};
+
+const ai_orb_options = {
+  animationData: ai_orb,
+  loop: true,
+  autoplay: true,
+};
+
+const servai_options = {
+  animationData: servai,
   loop: true,
   autoplay: true,
 };
@@ -81,6 +95,7 @@ const Home = () => {
   const [micVolume, setMicVolume] = React.useState(0);
   const [AIParsedOrder, setAIParsedOrder] = React.useState<any[]>([]);
   const [menuItems, setMenuItems] = React.useState<MenuItem[]>([])
+  const [aiButtonTT, setAiButtonTT] = React.useState(true)
   const getOrders = useOrders();
   const getMenuItems = useMenuItems();
   const getSingleMenuItem = useSingleMenuItems();
@@ -266,13 +281,58 @@ const Home = () => {
           <Typography sx={{ color: "black" }} variant="h5">
             Restaurant ({restId})
           </Typography>
-          <IconButton
+          {/* <IconButton
             size="large"
             className="sparkling-button"
             onClick={() => setIsAssistant(true)}
           >
             <AutoAwesomeIcon />
-          </IconButton>
+          </IconButton> */}
+          
+          <Tooltip disableHoverListener title="ServAI Assistant">
+            <Box
+              sx={{
+                position: 'relative',
+                width: 75,
+                height: 75,
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+              }}
+            >
+              <Lottie
+                onClick={() => setIsAssistant(true)}
+                animationData={ai_orb_options.animationData}
+                loop={ai_orb_options.loop}
+                autoplay={ai_orb_options.autoplay}
+                style={{
+                  width: 60,
+                  height: 60,
+                  padding: 0,
+                  margin: 0,
+                  boxShadow: '0px 0px 10px rgba(0, 0, 0, 0.5)',
+                  borderRadius: '100%',
+                  backgroundColor: '#462B9C',
+                }}
+              />
+              <Typography
+                variant="h6"
+                sx={{
+                  position: 'absolute',
+                  top: '50%',
+                  left: '50%',
+                  transform: 'translate(-50%, -50%)',
+                  color: 'white',
+                  textShadow: '0px 0px 5px rgba(0, 0, 0, 1)',
+                  fontSize: 14,
+                  fontWeight: 'bold',
+                  pointerEvents: 'none',
+                }}
+              >
+                ServAI
+              </Typography>
+            </Box>
+          </Tooltip>
         </Box>
         {orders.length > 0 && (() => {
           const lastPendingOrder = orders[0].status !== "Done" ? orders[0] : null
@@ -456,9 +516,23 @@ const Home = () => {
     return (
       <Box sx={{ display: "flex", flexDirection: "column", width: "100%", height: "84vh" }}>
         <Box sx={{ display: "flex", justifyContent: "space-between", alignItems: "center", height: "7%", marginTop: 2, paddingBottom: 1, marginLeft: 2, marginRight: 3, borderBottomWidth: 1, borderBottomColor: '#d0d0d0' }}>
+          <Box sx={{ display: "flex", flexDirection: "row", alignItems: "center", gap: 0 }}>
+          <Lottie
+                animationData={servai_options.animationData}
+                loop={servai_options.loop}
+                autoplay={servai_options.autoplay}
+                style={{
+                  width: 70,
+                  height: 70,
+                  padding: 0,
+                  margin: 0,
+                  borderRadius: '100%',
+                }}
+          />
           <Typography sx={{ color: "black", fontWeight: 'bolder' }} variant="h5">
-            ServAI Assistant
+            ServAI
           </Typography>
+          </Box>
           <Box sx={{ display: "flex", flexDirection: "row", alignItems: "center", gap: 2 }}>
           <IconButton
             size="large"
