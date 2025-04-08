@@ -18,9 +18,10 @@ const defaultConfig = {
   
 // Initialize Firebase app
 firebase.initializeApp(self.firebaseConfig || defaultConfig);
-const messaging = firebase.messaging();
+const messaging = firebase.messaging.isSupported() ? firebase.messaging() : null
 
-messaging.onBackgroundMessage((payload) => {
+if (messaging) {
+  messaging.onBackgroundMessage((payload) => {
     console.log(
       '[firebase-messaging-sw.js] Received background message ',
       payload
@@ -34,3 +35,4 @@ messaging.onBackgroundMessage((payload) => {
   
     self.registration.showNotification(notificationTitle, notificationOptions);
 });
+}
