@@ -68,6 +68,18 @@ export const AiChatProvider: React.FC<{ children: ReactNode }> = ({ children }) 
       fetchMenuItems();
   }, [restId])
 
+  React.useEffect(() => {
+      const fetchOrders = async () => {
+        if (restId && user) {
+          const orders = await getOrders(restId, user.uid);
+          if (orders)
+            setOrders(orders);
+        }
+      }
+      fetchOrders();
+  
+    }, [restId, user])
+
   
   function getLastOrder(orders: Order[]): Order | null {
     
@@ -143,10 +155,6 @@ function formatTime(date: Date) {
       const classification = classificationResponse.choices[0]?.message?.content?.trim().toLowerCase() || '';
 
       setClassification(classification);
-
-      if (classification == 'order tracking' || classification == 'suggestions' || classification == 'placing order') {
-        
-      }
       
       const filteredMenuItems = menuItems.map((item: any) => ({
           name: item.name,
@@ -191,7 +199,7 @@ function formatTime(date: Date) {
 
           Please ensure that your output strictly follows this format and only returns the JSON array of items, no extra text or explanation.
           `;
-      } else if (classification === 'order tracking') {
+      } /* else if (classification === 'order tracking') {
         const lastOrder = getLastOrder(orders);
         if (lastOrder) {
             let expectedDeliveryTimeMessage = '';
@@ -220,7 +228,48 @@ function formatTime(date: Date) {
                 There are no recent orders available. If you need to place a new order or need assistance, please let me know.
             `;
         }
-      } else if (classification === 'suggestions') {
+      }  */
+        else if (classification === 'order tracking') {
+          try { // Good practice to wrap await calls in try...catch for error handling
+              // Use await to wait for the Promise from getLastOrder to resolve
+              const lastOrder = await getLastOrder(orders); 
+  
+              if (lastOrder) {
+                  let expectedDeliveryTimeMessage = '';
+          
+                  if (lastOrder.status === 'Received') {
+                      const deliveryTimeRangeStart = addMinutes(lastOrder.receivedTime, 20);
+                      const deliveryTimeRangeEnd = addMinutes(lastOrder.receivedTime, 35);
+                      expectedDeliveryTimeMessage = `Expect your order to arrive between ${formatTime(deliveryTimeRangeStart)} and ${formatTime(deliveryTimeRangeEnd)}.`;
+                  } else if (lastOrder.status === 'Preparing') {
+                      const deliveryTimeRangeStart = addMinutes(lastOrder.preparingTime || lastOrder.receivedTime, 10);
+                      const deliveryTimeRangeEnd = addMinutes(lastOrder.preparingTime || lastOrder.receivedTime, 20);
+                      expectedDeliveryTimeMessage = `Your order is being prepared. Expect delivery between ${formatTime(deliveryTimeRangeStart)} and ${formatTime(deliveryTimeRangeEnd)}.`;
+                  } else if (lastOrder.status === 'Serving') {
+                      expectedDeliveryTimeMessage = 'Your food is being served. Enjoy your meal!';
+                  }
+          
+                  systemMessage = `
+                      You are a chatbot named ServAI. You track and manage orders for ${restaurantId}.
+                      Status: ${lastOrder.status}.
+                      When a user asks for help with an existing order, if status is Received or Preparing then say "Your order is at "${lastOrder.status}" stage. ${expectedDeliveryTimeMessage}. 
+                      otherwise only say "${expectedDeliveryTimeMessage}".
+                  `;
+              } else {
+                  systemMessage = `
+                      You are a chatbot named ServAI. You track and manage orders for ${restaurantId}.
+                      There are no recent orders available. If you need to place a new order or need assistance, please let me know.
+                  `;
+              }
+          } catch (error) {
+              console.error("Error fetching last order:", error);
+              // Handle the error appropriately, maybe set a default error message
+              systemMessage = `
+                  You are a chatbot named ServAI. Sorry, I encountered an error trying to retrieve your order status. Please try again later.
+              `;
+          }
+      }
+        else if (classification === 'suggestions') {
         systemMessage = `
             You are ServAI, a chatbot designed to recommend food items from the menu at ${restaurantId}.
             When a user asks for suggestions, you should:
@@ -347,10 +396,11 @@ function formatTime(date: Date) {
               });
         
               const customizationResponse = customizationChat.choices[0]?.message?.content?.trim();
-              console.log("customizationResponse before parsing:", customizationResponse);
+              const potentialJson = customizationResponse?.match(/\{[\s\S]*\}/)?.[0];
+              console.log("customizationResponse before parsing:", potentialJson);
         
               try {
-                const parsedItem = JSON.parse(customizationResponse || '');
+                const parsedItem = JSON.parse(potentialJson || '');
                 console.log("Parsed item: ", parsedItem);
                 return parsedItem;
               } catch (error) {
