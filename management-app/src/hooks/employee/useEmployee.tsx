@@ -1,9 +1,9 @@
-import { collection, getDocs } from 'firebase/firestore';
+import { collection, getDocs } from "firebase/firestore";
 import { db } from "@/app/firebase/config";
 import { Employee } from "@/types/common";
 
-const useEmployees =() => {
-  const fetchEmployees =  async (restId: string | undefined) => {
+const useEmployees = () => {
+  const fetchEmployees = async (restId: string | undefined) => {
     if (!restId) {
       return [];
     }
@@ -15,10 +15,8 @@ const useEmployees =() => {
       console.error(err);
       return [];
     }
-
-  }
-  return fetchEmployees
+  };
+  return fetchEmployees;
 };
 
 export default useEmployees;
-

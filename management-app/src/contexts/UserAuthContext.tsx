@@ -1,5 +1,11 @@
-"use client"
-import { createContext, useContext, useState, useEffect, ReactNode } from "react";
+"use client";
+import {
+  createContext,
+  useContext,
+  useState,
+  useEffect,
+  ReactNode,
+} from "react";
 import {
   signInWithEmailAndPassword,
   onAuthStateChanged,
@@ -11,31 +17,47 @@ import {
   EmailAuthProvider,
 } from "firebase/auth";
 
-import { auth, db } from "@/app/firebase/config"
-import { collection, query, where, getDocs, updateDoc, doc } from "firebase/firestore";
-import { Employee } from "../types/common";
+import { auth, db } from "@/app/firebase/config";
+import {
+  collection,
+  query,
+  where,
+  getDocs,
+  updateDoc,
+  doc,
+} from "firebase/firestore";
+import { Employee, EmployeeStatus } from "../types/common";
 import React from "react";
-
-
 
 interface UserAuthContextType {
   user: User | null;
   authEmployee: Employee | null;
   isLoaded: boolean;
   logIn: (employeeID: string, password: string) => Promise<any>;
-  registerEmployee: (employeeName: string, employeeEmail: string) => Promise<any>;
+  registerEmployee: (
+    employeeName: string,
+    employeeEmail: string
+  ) => Promise<any>;
   logOut: () => Promise<void>;
   fetchEmployeeList: () => Promise<Employee[] | null>;
-  updateEmployeeNameAndPhone: (newName: string, newPhone: string) => Promise<void>;
-  updateUserPassword: (currentPassword: string, newPassword: string) => Promise<void>;
+  updateEmployeeNameAndPhone: (
+    newName: string,
+    newPhone: string
+  ) => Promise<void>;
+  updateEmployeeStatus: (newStatus: EmployeeStatus) => Promise<void>;
+  updateUserPassword: (
+    currentPassword: string,
+    newPassword: string
+  ) => Promise<void>;
 }
 
 interface UserAuthContextProviderProps {
   children: ReactNode;
 }
 
-
-const userAuthContext = createContext<UserAuthContextType | undefined>(undefined);
+const userAuthContext = createContext<UserAuthContextType | undefined>(
+  undefined
+);
 
 export function useUserAuth() {
   const context = useContext(userAuthContext);
@@ -45,9 +67,11 @@ export function useUserAuth() {
   return context;
 }
 
-export function UserAuthContextProvider({ children }: UserAuthContextProviderProps) {
+export function UserAuthContextProvider({
+  children,
+}: UserAuthContextProviderProps) {
   const [user, setUser] = useState<User | null>(null);
-  const [authEmployee, setAuthEmployee] = useState<Employee | null>(null)
+  const [authEmployee, setAuthEmployee] = useState<Employee | null>(null);
   const [isLoaded, setIsLoaded] = useState<boolean>(false);
 
   const fetchEmployeeList = async (): Promise<Employee[] | null> => {
@@ -55,30 +79,33 @@ export function UserAuthContextProvider({ children }: UserAuthContextProviderPro
       if (!authEmployee || !authEmployee.employeeRole.isManager) {
         throw new Error("You do not have permission to access this resource.");
       }
-  
-      const employeeRef = collection(db, 'employee');
-      
-      const empListQuery = query(employeeRef, where('employeeRole.isEmployee', '==', true));
-      
+
+      const employeeRef = collection(db, "employee");
+
+      const empListQuery = query(
+        employeeRef,
+        where("employeeRole.isEmployee", "==", true)
+      );
+
       const querySnapshot = await getDocs(empListQuery);
-  
-      const employees: Employee[] = querySnapshot.docs.map(doc => doc.data() as Employee);
-  
+
+      const employees: Employee[] = querySnapshot.docs.map(
+        (doc) => doc.data() as Employee
+      );
+
       return employees;
-  
     } catch (error) {
       console.error(error);
       throw error;
     }
   };
 
-
   const logIn = async (employeeID: string, password: string) => {
     try {
       // await setPersistence(auth, browserLocalPersistence);
 
-      const employeeRef = collection(db, 'employee');
-      const q = query(employeeRef, where('employeeID', '==', employeeID));
+      const employeeRef = collection(db, "employee");
+      const q = query(employeeRef, where("employeeID", "==", employeeID));
       const querySnapshot = await getDocs(q);
       if (querySnapshot.empty) {
         throw new Error("employeecode not found.");
@@ -92,31 +119,34 @@ export function UserAuthContextProvider({ children }: UserAuthContextProviderPro
         throw new Error("Email not found for this user.");
       }
 
-
-      const userCredential = await signInWithEmailAndPassword(auth, employeeEmail, password);
+      const userCredential = await signInWithEmailAndPassword(
+        auth,
+        employeeEmail,
+        password
+      );
       setAuthEmployee(employeeData);
       localStorage.setItem("authEmployee", JSON.stringify(employeeData));
 
       return userCredential;
-
     } catch (error) {
       throw error;
     }
-  }
+  };
 
-
-  const registerEmployee = async (employeeName: string, employeeEmail: string) => {
+  const registerEmployee = async (
+    employeeName: string,
+    employeeEmail: string
+  ) => {
     try {
       const token = await user?.getIdToken();
       const response = await fetch(`/api/users/create`, {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
-          "Authorization": `Bearer ${token}`,
+          Authorization: `Bearer ${token}`,
         },
         body: JSON.stringify({ employeeName, employeeEmail }),
       });
-
 
       if (!response.ok) {
         const errorJson = await response.json();
@@ -136,30 +166,67 @@ export function UserAuthContextProvider({ children }: UserAuthContextProviderPro
     setAuthEmployee(null);
     localStorage.removeItem("authEmployee");
   };
-  
-  const updateEmployeeNameAndPhone = async (newName: string, newPhone: string) => {
+
+  const updateEmployeeNameAndPhone = async (
+    newName: string,
+    newPhone: string
+  ) => {
     if (!authEmployee) return;
-  
+
     const employeeRef = collection(db, "employee");
-    const q = query(employeeRef, where("employeeID", "==", authEmployee.employeeID));
+    const q = query(
+      employeeRef,
+      where("employeeID", "==", authEmployee.employeeID)
+    );
     const snapshot = await getDocs(q);
     const employeeDocRef = snapshot.docs[0].ref;
     await updateDoc(employeeDocRef, {
       employeeName: newName,
       employeePhoneNo: newPhone,
     });
-  
-    const updatedEmployee = { ...authEmployee, employeeName: newName, employeePhoneNo: newPhone };
+
+    const updatedEmployee = {
+      ...authEmployee,
+      employeeName: newName,
+      employeePhoneNo: newPhone,
+    };
     setAuthEmployee(updatedEmployee);
     localStorage.setItem("authEmployee", JSON.stringify(updatedEmployee));
   };
 
-  const updateUserPassword = async (currentPassword: string, newPassword: string) => {
-    if (!auth.currentUser !|| !authEmployee) {
+  const updateEmployeeStatus = async (newStatus: EmployeeStatus) => {
+    if (!authEmployee) return;
+    try {
+      const employeeRef = collection(db, "employee");
+      const q = query(
+        employeeRef,
+        where("employeeID", "==", authEmployee.employeeID)
+      );
+      const snapshot = await getDocs(q);
+      if (snapshot.empty) {
+        throw new Error("Employee not found!");
+      }
+      const docRef = snapshot.docs[0].ref;
+      await updateDoc(docRef, { employeeStatus: newStatus });
+      // Update context state and local storage with the new status.
+      const updatedEmployee = { ...authEmployee, employeeStatus: newStatus };
+      setAuthEmployee(updatedEmployee);
+      localStorage.setItem("authEmployee", JSON.stringify(updatedEmployee));
+    } catch (error) {
+      console.error("Failed to update employee status:", error);
+      throw error;
+    }
+  };
+
+  const updateUserPassword = async (
+    currentPassword: string,
+    newPassword: string
+  ) => {
+    if (!auth.currentUser! || !authEmployee) {
       console.error("No authenticated user.");
       return;
     }
-  
+
     try {
       await reauthenticateUser(authEmployee.employeeEmail, currentPassword);
       await updatePassword(auth.currentUser, newPassword);
@@ -171,7 +238,7 @@ export function UserAuthContextProvider({ children }: UserAuthContextProviderPro
   const reauthenticateUser = async (email: string, password: string) => {
     const currentUser = auth.currentUser;
     if (!currentUser) throw new Error("No user is currently signed in.");
-  
+
     const credential = EmailAuthProvider.credential(email, password);
     await reauthenticateWithCredential(currentUser, credential);
   };
@@ -205,10 +272,10 @@ export function UserAuthContextProvider({ children }: UserAuthContextProviderPro
         logOut,
         fetchEmployeeList,
         updateEmployeeNameAndPhone,
-        updateUserPassword
+        updateEmployeeStatus,
+        updateUserPassword,
       }}
     >
-
       {children}
     </userAuthContext.Provider>
   );
