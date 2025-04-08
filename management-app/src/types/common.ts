@@ -126,12 +126,13 @@ export interface Customer {
 export type TableStatus = "received" | "serving" | "payment";
 
 export interface Table {
-  id: number;
+  id: string;
   name: string;
+  currentTableSessionId: string | null;
   category: string; //must come from a predefined set of given values by manager (cant be random strings)
-  size: number;
-  occupied: boolean;
-  assignedEmployee: string | null;
+  capacity: number;
+  assignedEmployeeId?: string | null;
+  assignedEmployeeName?: string | null;
   defaultEmployee?: string | null;
   orders: string[];
   status?: TableStatus;
