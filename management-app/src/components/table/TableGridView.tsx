@@ -10,7 +10,7 @@ const TableGridView = ({ tables, employees }: { tables: Table[], employees: Empl
     const [selectedTableId, setSelectedTableId] = useState<string | null>(null);
 
     const getTableStatus = (currentTableSessionId: string | null) => {
-        return currentTableSessionId ? 'available' : 'occupied';
+        return currentTableSessionId ? 'occupied' : 'available';
     };
 
     const getStatusColor = (status: 'available' | 'occupied') => {
