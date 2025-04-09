@@ -114,6 +114,8 @@ export interface TableSessionData {
   completedAt?: { seconds: number };
   customers: Customer[];
   orders: string[];
+  assignedEmployeeId?: string | null;
+  assignedEmployeeName?: string | null;
 }
 
 export interface Customer {
@@ -129,11 +131,18 @@ export interface Table {
   currentTableSessionId: string | null;
   category: string; //must come from a predefined set of given values by manager (cant be random strings)
   capacity: number;
+  restaurantId: string;
+  restaurantName: string;
   assignedEmployeeId?: string | null;
   assignedEmployeeName?: string | null;
   defaultEmployee?: string | null;
   orders: string[];
   status?: TableStatus;
+  expectedWorkWeight?: {
+    start: number,
+    serving: number,
+    payment: number,
+  }
 }
 
 export interface Notification {

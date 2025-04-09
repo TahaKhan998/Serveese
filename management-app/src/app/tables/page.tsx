@@ -4,9 +4,9 @@ import {
   Button,
   Box,
 } from '@mui/material';
-import AddCircleIcon from '@mui/icons-material/AddCircle';
+import AddIcon from '@mui/icons-material/Add';
 import { useUserAuth } from '@/contexts/UserAuthContext';
-import { useEmployeesByStatuses } from '@/hooks/employee/useEmloyeesByStatus';
+import { useEmployeesByStatuses } from '@/hooks/employee/useEmloyeesByStatuses';
 import { useTables } from '@/hooks/table/useTables';
 import TableGridView from '@/components/table/TableGridView';
 import TableCreateDialog from '@/components/table/TableCreateDialog';
@@ -14,7 +14,7 @@ import TableCreateDialog from '@/components/table/TableCreateDialog';
 const TablesPage = () => {
   const { authEmployee } = useUserAuth();
   const restaurantId = authEmployee?.restaurantId;
-  const { employees } = useEmployeesByStatuses(['available', 'serving']);
+  const { employees } = useEmployeesByStatuses(['available', 'serving'], {field: 'isEmployee', value: true});
   const { tables } = useTables();
   const [openAddDialog, setOpenAddDialog] = useState(false);
 
@@ -46,10 +46,11 @@ const TablesPage = () => {
             {/* Add Table Button */}
             <Button
               variant="contained"
-              sx={{  fontSize: 18,width: 200, height: 60, bgcolor: "#4caf50", "&:hover": { bgcolor: "#388e3c" } }}
+              sx={{  fontSize: 18,width: 200, height: 60, borderRadius: 30, bgcolor: "#4caf50", "&:hover": { bgcolor: "#388e3c" } }}
+              startIcon={<AddIcon />}
               onClick={handleOpenAddDialog}
             >
-              Add New Table
+              New Table
             </Button>
           </Box>
         </Box>

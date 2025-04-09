@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Paper, Typography, Box, Stack, Grid } from '@mui/material';
+import { Paper, Typography, Box, Stack, Grid, Chip } from '@mui/material';
 import TableRestaurantIcon from '@mui/icons-material/TableRestaurant';
 import PersonIcon from '@mui/icons-material/Person';
 import { Table, Employee } from '@/types/common';
@@ -7,13 +7,13 @@ import TableEditDialog from '@/components/table/TableEditDialog';
 
 const TableGridView = ({ tables, employees }: { tables: Table[], employees: Employee[]}) => {
     const [openEditDialog, setOpenEditDialog] = useState(false);
-    const [selectedTable, setSelectedTable] = useState<Table | null>(null);
+    const [selectedTableId, setSelectedTableId] = useState<string | null>(null);
 
     const getTableStatus = (currentTableSessionId: string | null) => {
-        return currentTableSessionId ? 'occupied' : 'available';
+        return currentTableSessionId ? 'available' : 'occupied';
     };
 
-    const getStatusColor = (status: 'occupied' | 'available') => {
+    const getStatusColor = (status: 'available' | 'occupied') => {
         switch (status) {
             case 'available':
                 return 'success';
@@ -24,14 +24,14 @@ const TableGridView = ({ tables, employees }: { tables: Table[], employees: Empl
         }
     };
 
-    const handleOpenEditDialog = (table: Table) => {
-        setSelectedTable(table);
+    const handleOpenEditDialog = (id: string) => {
+        setSelectedTableId(id);
         setOpenEditDialog(true);
     };
 
     const handleCloseEditDialog = () => {
         setOpenEditDialog(false);
-        setSelectedTable(null);
+        setSelectedTableId(null);
     };
 
     return (
@@ -68,7 +68,7 @@ const TableGridView = ({ tables, employees }: { tables: Table[], employees: Empl
                                 justifyContent: 'space-between',
                                 height: '100%',
                             }}
-                            onClick={() => handleOpenEditDialog(table)}
+                            onClick={() => handleOpenEditDialog(table.id)}
                         >
                             <Box
                                 display="flex"
@@ -141,20 +141,32 @@ const TableGridView = ({ tables, employees }: { tables: Table[], employees: Empl
 
                             <Box
                                 display="flex"
-                                justifyContent="space-between"
-                                alignItems="center"
+                                justifyContent="flex-end"
+                                alignItems="right"
                                 mt={2}
-                            ></Box>
+                            >
+                                {table.assignedEmployeeName && (
+                                    <Chip
+                                        icon={<PersonIcon sx={{ "&&": { color: "white" } }} />}
+                                        label={table.assignedEmployeeName}
+                                        size="small"
+                                        sx={{
+                                            bgcolor: 'primary.light',
+                                            color: 'primary.contrastText',
+                                        }}
+                                    />
+                                )}
+                            </Box>
                         </Paper>
                     </Grid>
                 );
             })}
         </Grid>
-        {selectedTable && (
+        {selectedTableId && (
           <TableEditDialog
             open={openEditDialog}
             onClose={handleCloseEditDialog}
-            table={selectedTable}
+            tableId={selectedTableId}
             employees={employees}
           />
         )}

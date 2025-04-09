@@ -8,46 +8,64 @@ import {
     Button,
     Box,
     FormControl,
+    FormGroup,
     InputLabel,
     Select,
     MenuItem,
     Typography,
     Chip,
-    IconButton
 } from '@mui/material';
-import DeleteOutlineIcon from '@mui/icons-material/DeleteOutline';
-import { doc, updateDoc, deleteDoc } from 'firebase/firestore'; // Import deleteDoc
+import LinkIcon from '@mui/icons-material/Link';
+import CloseIcon from '@mui/icons-material/Close';
+import AddIcon from '@mui/icons-material/Add';
+import PersonRemoveIcon from '@mui/icons-material/PersonRemove';
+import { doc, addDoc, updateDoc, deleteDoc, collection, serverTimestamp } from 'firebase/firestore';
 import { db } from '@/app/firebase/config';
-import { Employee, Table } from '@/types/common';
+import { Employee } from '@/types/common';
+import Link from 'next/link';
+import { useTable } from '@/hooks/table/useTable';
 
 interface TableEditDialogProps {
     open: boolean;
     onClose: () => void;
-    table: Table;
+    tableId: string;
     employees: Employee[];
 }
 
 const TableEditDialog: React.FC<TableEditDialogProps> = ({
     open,
     onClose,
-    table,
+    tableId,
     employees,
 }) => {
+    const { table } = useTable(tableId);
     const [name, setName] = useState('');
-    const [assignedEmployeeId, setAssignedEmployeeId] = useState<string | null>(null);
-    const [assignedEmployeeName, setAssignedEmployeeName] = useState<string | null>(null);
+    const [assignedEmployeeId, setAssignedEmployeeId] = useState<string | null>(
+        null
+    );
+    const [assignedEmployeeName, setAssignedEmployeeName] = useState<
+        string | null
+    >(null);
     const [size, setSize] = useState(1);
+    const [startWeight, setStartWeight] = useState(5);
+    const [servingWeight, setServingWeight] = useState(4);
+    const [paymentWeight, setPaymentWeight] = useState(1);
 
     useEffect(() => {
         if (table) {
             setName(table.name);
-            setAssignedEmployeeId(table.assignedEmployeeId || null); // Set to null if no employee assigned
-            setAssignedEmployeeName(table.assignedEmployeeName || null); // Set to null if no employee assigned
+            setAssignedEmployeeId(table.assignedEmployeeId || null);
+            setAssignedEmployeeName(table.assignedEmployeeName || null);
             setSize(table.capacity);
+            setStartWeight(table.expectedWorkWeight?.start || 5);
+            setServingWeight(table.expectedWorkWeight?.serving || 4);
+            setPaymentWeight(table.expectedWorkWeight?.payment || 1);
         }
     }, [table]);
 
     const handleSave = async () => {
+        if (!table)
+            return ;
         // Firestore reference to the table document
         const tableRef = doc(db, 'tables', table.id);
 
@@ -58,14 +76,67 @@ const TableEditDialog: React.FC<TableEditDialogProps> = ({
                 assignedEmployeeId,
                 assignedEmployeeName,
                 capacity: size,
+                expectedWorkWeight: {
+                    start: startWeight,
+                    serving: servingWeight,
+                    payment: paymentWeight,
+                },
             });
-
             console.log('Table updated successfully!');
+
+            // Update Table Session as well
+            if (table.currentTableSessionId){
+                const tableSessionRef = doc(db, 'tableSessions', table.currentTableSessionId);
+                await updateDoc(tableSessionRef, {
+                    assignedEmployeeId,
+                    assignedEmployeeName,
+                })
+            }
             onClose();
         } catch (error) {
             console.error('Error updating table:', error);
         }
     };
+
+    const handleCreateSession = async () => {
+        if (!table)
+            return ;
+        try {
+            // Create Table Session
+            const tableSessionsRef = collection(db, "tableSessions");
+            const tableSessionRef = await addDoc(tableSessionsRef, {
+                restaurantId: table.restaurantId,
+                restaurantName: table.restaurantName,
+                tableId: table.id,
+                tableName: table.name,
+                isActive: true,
+                startedAt: serverTimestamp(),
+            });
+            const tableSessionId = tableSessionRef.id;
+            // Update Table
+            const tableRef = doc(db, "tables", table.id);
+            await updateDoc(tableRef, { currentTableSessionId: tableSessionId });
+        } catch (error) {
+            console.error("Error creating table session:", error);
+        }
+    }
+
+    const handleCloseSession = async () => {
+        if (!table)
+            return ;
+        const tableRef = doc(db, 'tables', table.id);
+
+        try {
+            await updateDoc(tableRef, {
+                currentTableSessionId: null,
+                assignedEmployeeId: null,
+                assignedEmployeeName: null,
+            });
+            console.log('Session closed successfully!');
+        } catch (error) {
+            console.error('Error closing session:', error);
+        }
+    }
 
     const handleClearAssignment = () => {
         setAssignedEmployeeId(null);
@@ -74,9 +145,11 @@ const TableEditDialog: React.FC<TableEditDialogProps> = ({
 
     // Delete table function
     const handleDelete = async () => {
+        if (!table)
+            return ;
         try {
             const tableRef = doc(db, 'tables', table.id);
-            await deleteDoc(tableRef);  // Delete the table from Firestore
+            await deleteDoc(tableRef); // Delete the table from Firestore
 
             console.log('Table deleted successfully!');
             onClose();
@@ -86,7 +159,12 @@ const TableEditDialog: React.FC<TableEditDialogProps> = ({
     };
 
     return (
-        <Dialog open={open} onClose={onClose} maxWidth="md" fullWidth>
+        <Dialog
+            open={open}
+            onClose={onClose}
+            maxWidth="md"
+            fullWidth
+        >
             <DialogTitle>Edit Table</DialogTitle>
             <DialogContent className="flex flex-col gap-4">
                 <TextField
@@ -97,40 +175,88 @@ const TableEditDialog: React.FC<TableEditDialogProps> = ({
                     required
                     sx={{ mt: 2 }}
                 />
-                
-                <Box sx={{ display: 'flex', alignItems: 'center', mt: 2 }}>
-                    <Typography variant="body2" sx={{ marginRight: 2 }}>
-                        Assigned To:
+                {table?.currentTableSessionId ? (
+                    <Typography
+                        variant="h6"
+                        component="h2"
+                    >
+                        <Box display="flex" gap={2}>
+                        <Button
+                            variant="outlined"
+                            color="primary"
+                            size="large"
+                            endIcon={<LinkIcon />}
+                        >
+                            <Link
+                                href={`table-sessions/${table.currentTableSessionId}`}
+                            >
+                                Current Session
+                            </Link>
+                        </Button>
+
+                        <Button
+                            variant="outlined"
+                            size="large"
+                            color="error"
+                            endIcon={<CloseIcon />}
+                            onClick={handleCloseSession}
+                        >
+                            Close Session
+                        </Button>
+                        </Box>
                     </Typography>
+                ) : (
+                    <Typography
+                        variant="h6"
+                        component="h2"
+                    >
+                        <Button
+                            variant="outlined"
+                            color="primary"
+                            size="large"
+                            endIcon={<AddIcon />}
+                            onClick={handleCreateSession}
+                        >
+                            Create New Session
+                        </Button>
+                    </Typography>
+                )}
+                <FormControl>
                     <Box sx={{ display: 'flex', alignItems: 'center' }}>
-                        {assignedEmployeeName ? (
-                            <>
-                                <Chip
-                                    label={assignedEmployeeName}
-                                    color="primary"
-                                    sx={{ marginRight: 2 }}
-                                />
-                                <IconButton
-                                    onClick={handleClearAssignment}
-                                    color="error"
-                                    sx={{
-                                        borderRadius: '50%', 
-                                        backgroundColor: 'white',  
-                                        '&:hover': {
-                                            backgroundColor: 'lightcoral',  
-                                        },
-                                    }}
+                        <Typography
+                            variant="body2"
+                            sx={{ marginRight: 2 }}
+                        >
+                            Assigned To:
+                        </Typography>
+                        <Box sx={{ display: 'flex', alignItems: 'center' }}>
+                            {assignedEmployeeName ? (
+                                <>
+                                    <Chip
+                                        label={assignedEmployeeName}
+                                        color="primary"
+                                        sx={{ marginRight: 2, fontSize: '18px' }}
+                                    />
+                                    <Button
+                                        onClick={handleClearAssignment}
+                                        color="error"
+                                        variant='outlined'
+                                        endIcon={<PersonRemoveIcon/>}
+                                        >
+                                            Unassign
+                                    </Button>
+                                </>
+                            ) : (
+                                <Typography
+                                    variant="body2"
+                                    sx={{ color: 'gray' }}
                                 >
-                                    <DeleteOutlineIcon sx={{ color: 'red' }} /> 
-                                </IconButton>
-                            </>
-                        ) : (
-                            <Typography variant="body2" sx={{ color: 'gray' }}>
-                                No one assigned
-                            </Typography>
-                        )}
+                                    No one assigned
+                                </Typography>
+                            )}
+                        </Box>
                     </Box>
-                </Box>
+                </FormControl>
 
                 <Box
                     sx={{
@@ -140,7 +266,7 @@ const TableEditDialog: React.FC<TableEditDialogProps> = ({
                         justifyContent: 'space-between',
                     }}
                 >
-                    <FormControl sx={{ marginTop: 2, flex: 5 }}>
+                    <FormControl sx={{ flex: 5 }}>
                         <InputLabel>Assign To</InputLabel>
                         <Select
                             value={assignedEmployeeId || ''}
@@ -150,14 +276,21 @@ const TableEditDialog: React.FC<TableEditDialogProps> = ({
                                     (emp) => emp.employeeID === e.target.value
                                 );
                                 if (selectedEmployee) {
-                                    setAssignedEmployeeName(selectedEmployee.employeeName);
-                                    setAssignedEmployeeId(selectedEmployee.employeeID);
+                                    setAssignedEmployeeName(
+                                        selectedEmployee.employeeName
+                                    );
+                                    setAssignedEmployeeId(
+                                        selectedEmployee.employeeID
+                                    );
                                 }
                             }}
                         >
                             {employees.map((emp) => (
-                                <MenuItem key={emp.employeeID} value={emp.employeeID}>
-                                    {emp.employeeName} {/* Display employee name */}
+                                <MenuItem
+                                    key={emp.employeeID}
+                                    value={emp.employeeID}
+                                >
+                                    {emp.employeeName}{' '}
                                 </MenuItem>
                             ))}
                         </Select>
@@ -166,7 +299,6 @@ const TableEditDialog: React.FC<TableEditDialogProps> = ({
 
                 <FormControl fullWidth>
                     <TextField
-                        id="edit-size-input"
                         type="number"
                         value={size}
                         label="Size"
@@ -175,9 +307,57 @@ const TableEditDialog: React.FC<TableEditDialogProps> = ({
                         inputProps={{ min: 1 }}
                     />
                 </FormControl>
+
+                <FormControl
+                    component="fieldset"
+                    fullWidth
+                >
+                    <Typography
+                        variant="subtitle1"
+                        sx={{ mb: 1 }}
+                    >
+                        Expected Work Weight
+                    </Typography>
+                    <FormGroup
+                        row
+                        sx={{ gap: 2 }}
+                    >
+                        <TextField
+                            type="number"
+                            value={startWeight}
+                            label="Start"
+                            onChange={(e) => setStartWeight(+e.target.value)}
+                            required
+                            inputProps={{ min: 1 }}
+                            sx={{ flex: 1 }}
+                        />
+                        <TextField
+                            type="number"
+                            value={servingWeight}
+                            label="Serving"
+                            onChange={(e) => setServingWeight(+e.target.value)}
+                            required
+                            inputProps={{ min: 1 }}
+                            sx={{ flex: 1 }}
+                        />
+                        <TextField
+                            type="number"
+                            value={paymentWeight}
+                            label="Payment"
+                            onChange={(e) => setPaymentWeight(+e.target.value)}
+                            required
+                            inputProps={{ min: 1 }}
+                            sx={{ flex: 1 }}
+                        />
+                    </FormGroup>
+                </FormControl>
             </DialogContent>
             <DialogActions>
-                <Button onClick={onClose} color="secondary">
+                <Button
+                    onClick={onClose}
+                    color="secondary"
+                    variant="outlined"
+                >
                     Cancel
                 </Button>
                 <Button
@@ -188,9 +368,13 @@ const TableEditDialog: React.FC<TableEditDialogProps> = ({
                 >
                     Delete
                 </Button>
-                <Button onClick={handleSave} color="primary" variant="contained">
+                <Button
+                    onClick={handleSave}
+                    color="primary"
+                    variant="contained"
+                >
                     Save
-                </Button>               
+                </Button>
             </DialogActions>
         </Dialog>
     );
