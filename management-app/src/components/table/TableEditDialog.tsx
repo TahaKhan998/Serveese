@@ -111,6 +111,8 @@ const TableEditDialog: React.FC<TableEditDialogProps> = ({
                 tableName: table.name,
                 isActive: true,
                 startedAt: serverTimestamp(),
+                assignedEmployeeId,
+                assignedEmployeeName,
             });
             const tableSessionId = tableSessionRef.id;
             // Update Table
