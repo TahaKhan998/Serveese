@@ -1,17 +1,40 @@
-import React from "react";
+import React, { useState } from "react";
 import { useSortable } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
-import { Grid, Card, CardContent, Box, Typography, IconButton, Tooltip } from "@mui/material";
-import DragIndicatorIcon from '@mui/icons-material/DragIndicator';
-import { Employee } from "@/types/common";
-import { KudosButton } from "./KudosButton";
+import {
+  Grid,
+  Card,
+  CardContent,
+  Box,
+  Typography,
+  IconButton,
+  FormControl,
+  InputLabel,
+  Select,
+  MenuItem,
+  Chip,
+} from "@mui/material";
+import DragIndicatorIcon from "@mui/icons-material/DragIndicator";
+import { Employee, EmployeeStatus } from "@/types/common";
+import useUpdateStatus from "@/hooks/employee/useUpdateStatus";
+import { SelectChangeEvent } from "@mui/material/Select";
 
 interface SortableEmployeeCardProps {
   employee: Employee;
   generateAvatar: (seed: string) => string;
 }
 
-const SortableEmployeeCard: React.FC<SortableEmployeeCardProps> = ({ employee, generateAvatar }) => {
+const statusOptions: { label: string; value: EmployeeStatus }[] = [
+  { label: "Available", value: "available" },
+  { label: "Serving", value: "serving" },
+  { label: "Break", value: "break" },
+  { label: "Off Duty", value: "off duty" },
+];
+
+export default function SortableEmployeeCard({
+  employee,
+  generateAvatar,
+}: SortableEmployeeCardProps) {
   const {
     attributes,
     listeners,
@@ -24,146 +47,119 @@ const SortableEmployeeCard: React.FC<SortableEmployeeCardProps> = ({ employee, g
   const style = {
     transform: CSS.Transform.toString(transform),
     transition,
-    opacity: isDragging ? 0.8 : 1,
+    opacity: isDragging ? 0.6 : 1,
   };
 
-  const getStatusColor = (status: string) => {
-    switch (status) {
-      case "available":
-        return "#4caf50";
-      case "off duty":
-        return "#9e9e9e";
-      case "serving":
-        return "#2196f3";
-      case "break":
-        return "#ffc107";
-      default:
-        return "#9e9e9e";
-    }
+  const updateStatus = useUpdateStatus();
+  const [localStatus, setLocalStatus] = useState<EmployeeStatus>(
+    employee.employeeStatus
+  );
+
+  const handleStatusChange = async (e: SelectChangeEvent<EmployeeStatus>) => {
+    const newStatus = e.target.value as EmployeeStatus;
+    setLocalStatus(newStatus);
+    await updateStatus(employee.employeeID, newStatus);
+  };
+
+  const statusColorMap: Record<
+    EmployeeStatus,
+    "success" | "default" | "warning" | "primary"
+  > = {
+    available: "success",
+    serving: "primary",
+    break: "warning",
+    "off duty": "default",
+
+    // manager-only statuses:
+    "on Duty": "primary",
+    busy: "default",
   };
 
   return (
-    <Grid item xs={12} sm={6} md={4} ref={setNodeRef} style={style} {...attributes}>
+    <Grid
+      item
+      xs={12}
+      sm={6}
+      md={4}
+      ref={setNodeRef}
+      style={style}
+      {...attributes}
+    >
       <Card
+        elevation={3}
         sx={{
-          boxShadow: 2,
           borderRadius: 2,
-          backgroundColor: isDragging ? "#f0f0f0" : "#fff",
-          cursor: "pointer",
+          position: "relative",
+          overflow: "visible",
         }}
       >
-        <CardContent>
-          {/* Status Indicator and Drag Handle */}
-          <Box
+        <CardContent sx={{ p: 2, pt: 4 }}>
+          {/* Drag Handle */}
+          <IconButton
+            {...listeners}
+            size="small"
             sx={{
-              position: "relative",
-              mb: 2,
-              display: "flex",
-              alignItems: "center",
-              justifyContent: "space-between",
+              position: "absolute",
+              top: 8,
+              right: 8,
+              color: "text.secondary",
             }}
           >
-            {/* Status Indicator */}
-            <Box sx={{ display: "flex", alignItems: "center" }}>
-              <Box
-                sx={{
-                  width: 20,
-                  height: 20,
-                  borderRadius: "50%",
-                  bgcolor: getStatusColor(employee.employeeStatus),
-                  mr: 1,
-                }}
-              ></Box>
+            <DragIndicatorIcon fontSize="small" />
+          </IconButton>
 
-              {/* Tooltip for Tables */}
-              <Tooltip
-                title={
-                  employee.employeeStatus === "serving" &&
-                  employee.tableNumbers &&
-                  employee.tableNumbers.length > 1
-                    ? `Tables: ${employee.tableNumbers.join(", ")}`
-                    : ""
-                }
-                arrow
-              >
-                <Typography
-                  variant="body2"
-                  color="textSecondary"
-                  sx={{
-                    backgroundColor: "black",
-                    color: "white",
-                    p: 1,
-                    borderRadius: 1,
-                    cursor:
-                      employee.tableNumbers &&
-                      employee.tableNumbers.length > 1
-                        ? "pointer"
-                        : "default",
-                  }}
-                >
-                  {employee.employeeStatus === "serving"
-                    ? employee.tableNumbers?.length === 1
-                      ? `Serving Table ${employee.tableNumbers[0]}`
-                      : `Serving Several Tables`
-                    : employee.employeeStatus}
-                </Typography>
-              </Tooltip>
-            </Box>
+          {/* Status Pill */}
+          <Chip
+            label={localStatus}
+            color={statusColorMap[localStatus]}
+            size="small"
+            sx={{ mb: 2 }}
+          />
 
-            {/* Drag Handle */}
-            <IconButton
-              {...listeners}
-              {...attributes}
-              sx={{
-                cursor: "grab",
-                color: "#9e9e9e",
-                '&:active': {
-                  cursor: "grabbing",
-                },
-              }}
-              aria-label="drag handle"
-            >
-              <DragIndicatorIcon />
-            </IconButton>
-          </Box>
-
-          {/* Centered Avatar */}
-          <Box sx={{ textAlign: "center", mb: 2 }}>
+          {/* Avatar */}
+          <Box
+            sx={{
+              width: 64,
+              height: 64,
+              borderRadius: "50%",
+              overflow: "hidden",
+              mx: "auto",
+              mb: 2,
+              boxShadow: 1,
+            }}
+          >
             <img
-              src={generateAvatar(employee.employeeName)}
-              alt={`${employee.employeeName}'s avatar`}
-              style={{
-                width: "56px",
-                height: "56px",
-                backgroundColor: "#e0e0e0",
-                borderRadius: "50%",
-                margin: "auto",
-              }}
+              src={generateAvatar(employee.employeeID)}
+              alt={employee.employeeName}
+              style={{ width: "100%", height: "100%" }}
             />
           </Box>
 
-          <Typography
-            variant="h6"
-            align="center"
-            gutterBottom
-            color="textPrimary"
-          >
+          {/* Name */}
+          <Typography variant="h6" align="center" gutterBottom>
             {employee.employeeName}
           </Typography>
 
-          {/* Quick Actions */}
-          <Box sx={{ mt: 2, textAlign: "center" }}>
-            <KudosButton
-              text="Send Kudos"
-              borderRadius="full"
-              primaryColor="purple"
-              size="lg"
-            />
-          </Box>
+          {/* Status Dropdown */}
+          <FormControl fullWidth size="small">
+            <InputLabel id={`status-label-${employee.employeeID}`}>
+              Status
+            </InputLabel>
+            <Select
+              labelId={`status-label-${employee.employeeID}`}
+              value={localStatus}
+              label="Status"
+              onChange={handleStatusChange}
+            >
+              {statusOptions.map((opt) => (
+                <MenuItem key={opt.value} value={opt.value}>
+                  {opt.label}
+                </MenuItem>
+              ))}
+            </Select>
+          </FormControl>
         </CardContent>
       </Card>
     </Grid>
   );
-};
-
-export default SortableEmployeeCard;
+}

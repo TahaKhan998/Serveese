@@ -42,6 +42,7 @@ import SortableEmployeeCard from "@/components/SortableEmployeeCard";
 import { Employee, EmployeeStatus } from "@/types/common";
 import { useUserAuth } from "@/contexts/UserAuthContext";
 import useEmployees from "@/hooks/employee/useEmployee";
+import useUpdateStatus from "@/hooks/employee/useUpdateStatus";
 
 const SORT_OPTIONS = {
   ALPHABETICAL: "alphabetical",
@@ -76,6 +77,25 @@ export default function EmployeeManagement() {
 
   const { authEmployee, isLoaded } = useUserAuth();
   const fetchEmployees = useEmployees();
+
+  // Initialize the status‑update hook
+  const updateStatus = useUpdateStatus();
+
+  // Called by each card when its dropdown changes
+  const handleStatusChange = async (
+    employeeID: string,
+    newStatus: EmployeeStatus
+  ) => {
+    setEmployees((prev) =>
+      prev.map((e) =>
+        e.employeeID === employeeID ? { ...e, employeeStatus: newStatus } : e
+      )
+    );
+    const ok = await updateStatus(employeeID, newStatus);
+    if (!ok) {
+      console.error("Failed to save status");
+    }
+  };
 
   useEffect(() => {
     const fetchAndSetEmployees = async () => {
