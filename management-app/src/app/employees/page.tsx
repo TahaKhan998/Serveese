@@ -78,25 +78,6 @@ export default function EmployeeManagement() {
   const { authEmployee, isLoaded } = useUserAuth();
   const fetchEmployees = useEmployees();
 
-  // Initialize the status‑update hook
-  const updateStatus = useUpdateStatus();
-
-  // Called by each card when its dropdown changes
-  const handleStatusChange = async (
-    employeeID: string,
-    newStatus: EmployeeStatus
-  ) => {
-    setEmployees((prev) =>
-      prev.map((e) =>
-        e.employeeID === employeeID ? { ...e, employeeStatus: newStatus } : e
-      )
-    );
-    const ok = await updateStatus(employeeID, newStatus);
-    if (!ok) {
-      console.error("Failed to save status");
-    }
-  };
-
   useEffect(() => {
     const fetchAndSetEmployees = async () => {
       if (authEmployee?.restaurantId) {
