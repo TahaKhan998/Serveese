@@ -42,6 +42,7 @@ import SortableEmployeeCard from "@/components/SortableEmployeeCard";
 import { Employee, EmployeeStatus } from "@/types/common";
 import { useUserAuth } from "@/contexts/UserAuthContext";
 import useEmployees from "@/hooks/employee/useEmployee";
+import useUpdateStatus from "@/hooks/employee/useUpdateStatus";
 
 const SORT_OPTIONS = {
   ALPHABETICAL: "alphabetical",
