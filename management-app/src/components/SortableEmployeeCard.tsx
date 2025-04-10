@@ -52,7 +52,6 @@ export default function SortableEmployeeCard({
 
   const updateStatus = useUpdateStatus();
 
-  // Inline mapping
   const mapStatusForUpload = (isEmp: boolean, disp: string): EmployeeStatus => {
     if (isEmp) {
       if (disp === "Available") return "available";
@@ -139,7 +138,6 @@ export default function SortableEmployeeCard({
         }}
       >
         <CardContent>
-          {/* Top row: status dropdown + drag handle */}
           <Box
             sx={{
               display: "flex",
@@ -185,7 +183,6 @@ export default function SortableEmployeeCard({
             )}
           </Box>
 
-          {/* Avatar */}
           <Box sx={{ textAlign: "center", mb: 2 }}>
             <img
               src={generateAvatar(employee.employeeName)}
@@ -205,7 +202,6 @@ export default function SortableEmployeeCard({
             {employee.employeeName}
           </Typography>
 
-          {/* Kudos Button */}
           <Box sx={{ mt: 2, textAlign: "center" }}>
             <KudosButton
               text="Send Kudos"

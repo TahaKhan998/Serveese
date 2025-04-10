@@ -17,7 +17,6 @@ const useUpdateStatus = (): ((
     newStatus: EmployeeStatus
   ): Promise<boolean> => {
     try {
-      // 1) Find the doc whose `employeeID` field matches
       const colRef = collection(db, "employee");
       const q = query(colRef, where("employeeID", "==", employeeID));
       const snapshot = await getDocs(q);
@@ -27,7 +26,6 @@ const useUpdateStatus = (): ((
         return false;
       }
 
-      // 2) Update the first matching doc
       const docRef = snapshot.docs[0].ref;
       await updateDoc(docRef, { employeeStatus: newStatus });
       return true;
