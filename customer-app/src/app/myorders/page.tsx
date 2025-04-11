@@ -29,7 +29,7 @@ import { useAuth } from "@/contexts/AuthContext";
 const OrderListPage: React.FC = () => {
   const router = useRouter();
   const { user } = useAuth();
-  const getOrders = useOrders();
+  const watchOrders = useOrders();
   const getOrderById = useOrder()
   const getOrderItem = useOrderItem()
   const cart = useCart()
@@ -46,14 +46,15 @@ const OrderListPage: React.FC = () => {
   }, [restaurantId])
 
   React.useEffect(() => {
-    const fetchOrders = async () => {
-      if (restId && user) {
-        const orders = await getOrders(restId, user.uid);
-        if (orders)
-          setOrders(orders);
-      }
+    let unsubscribe: (() => void) | undefined;
+    if (restId && user) {
+      unsubscribe = watchOrders(restId, user.uid, (updatedOrders) => {
+        setOrders(updatedOrders);
+      });
     }
-    fetchOrders();
+    return () => {
+      if (unsubscribe) unsubscribe();
+    };
 
   }, [restId, user])
 

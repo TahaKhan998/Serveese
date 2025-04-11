@@ -96,7 +96,7 @@ const Home = () => {
   const [AIParsedOrder, setAIParsedOrder] = React.useState<any[]>([]);
   const [menuItems, setMenuItems] = React.useState<MenuItem[]>([])
   const [aiButtonTT, setAiButtonTT] = React.useState(true)
-  const getOrders = useOrders();
+  const watchOrders = useOrders();
   const getMenuItems = useMenuItems();
   const getSingleMenuItem = useSingleMenuItems();
   const getAllCategories = useCategories()
@@ -162,13 +162,12 @@ const Home = () => {
       }
     };
 
-    const fetchOrders = async () => {
-      if (restId && user) {
-        const orders = await getOrders(restId, user.uid);
-        if (orders)
-          setOrders(orders);
-      }
-    };
+    let unsubscribe: (() => void) | undefined;
+    if (restId && user) {
+      unsubscribe = watchOrders(restId, user.uid, (updatedOrders) => {
+        setOrders(updatedOrders);
+      });
+    }
     const fetchCategoryItems = async () => {
       if(restId) {
       const categoryitems = await getAllCategories(restId);
@@ -178,9 +177,9 @@ const Home = () => {
     }
     fetchCategoryItems();
     fetchMenuItems();
-    fetchOrders();
-
-    console.log(menuItems)
+    return () => {
+      if (unsubscribe) unsubscribe();
+    };
 
   }, [restId, user])
 
@@ -197,24 +196,16 @@ const Home = () => {
       return;
     }
     clearCart();
-    console.log("orderItems", orderItems);
   
-    orderItems.map(async (item) => {
-      console.log("Processing order item: ", item);
-  
+    orderItems.map(async (item) => {  
       const menuItem = menuItems.find(food => food.name.toLowerCase() === item.name.toLowerCase());
-      console.log("Found menu item: ", menuItem);
   
       if (menuItem) {
-        console.log("Fetching customizations for menu item: ", menuItem.name);
         const customization = await getOneMenuItemCustomizations(restId, { name: menuItem.name, customizationIds: menuItem.customizationIds });
-        console.log("Fetched customizations: ", customization);
   
         if (menuItem) {
-          console.log("Mapping menuItem customizations...");
           const mappedCustomizations = menuItem.customizationIds.map((customizationId) => {
             const matchedCustomization = customization?.find(custom => custom.id === customizationId);
-            console.log("Matching customization for ID ", customizationId, ": ", matchedCustomization);
           
             if (matchedCustomization) {
               const orderCustomization = item.customizations.find((cust: any) => cust.name.toLowerCase() === matchedCustomization.name.toLowerCase());
@@ -240,7 +231,6 @@ const Home = () => {
             return null; 
           });
   
-          console.log("Mapped customizations before filtering nulls: ", mappedCustomizations);
   
           const cartItem = {
             id: menuItem.id,
@@ -258,16 +248,13 @@ const Home = () => {
           };
           cartItem.price = cartItem.price + cartItem.selectedCustomizations.reduce((acc, curr) => { return acc + curr.customizationOptions.reduce((acc, curr) => { return acc + curr.price }, 0) }, 0);
   
-          console.log("Constructed cart item: ", cartItem);
   
           addToCart(cartItem);
-          console.log("Added to cart: ", cartItem);
         }
       }
     });
   
     setAIClassification("");
-    console.log("AI Classification reset");
   };
   
   
