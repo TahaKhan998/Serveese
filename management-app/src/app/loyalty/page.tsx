@@ -92,8 +92,7 @@ export default function LoyaltyProgramManager() {
         validUntil: validUntil? validUntil: new Date(),
         description: earnDescription,
       };
-      let addedEarning;
-      addedEarning = await addEarning(restaurantId, newProgram);
+      const addedEarning = await addEarning(restaurantId, newProgram);
       if (addedEarning){
         setEarnPrograms([...earnPrograms, addedEarning]);
         setEarnDescription('');
