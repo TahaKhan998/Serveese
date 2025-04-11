@@ -14,7 +14,7 @@ const LogIn: React.FC = () => {
         }}
       >
         <div className="absolute top-8 left-8">
-          <img src="../logo_horizontal.png" alt="Logo" className="w-32 rounded-xl" />
+          <img src="../logo_horizontal_transparent.png" alt="Logo" className="w-40" />
         </div>
         <div className="text-center">
           <h2 className="text-3xl font-bold mb-4">Welcome Management Dashboard</h2>
