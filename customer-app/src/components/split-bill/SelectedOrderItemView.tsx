@@ -66,8 +66,9 @@ export const SelectedOrderItemView: React.FC<TableSessionViewProps> = ({
       const ordersSnap = await getDocs(ordersQ);
       const orders = ordersSnap.docs.map((d) => ({
         id: d.id,
-        ...d.data(),
-      })) as Order;
+        customerId: d.data().customerId,
+        orderItemIds: d.data().orderItemIds,
+      })) as Order[];
 
       const itemsRef = collection(
         db,
