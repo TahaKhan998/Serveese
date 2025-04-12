@@ -334,7 +334,7 @@ export default function MultiRestaurantLoyaltyPage() {
                   `}
                 >
                   <Box className="flex items-center space-x-4">
-                    <img className="w-16 h-16 rounded-2xl" src={reward.imageUrl}/>
+                    <img alt="reward" className="w-16 h-16 rounded-2xl" src={reward.imageUrl}/>
                     <Box>
                       <h3 className="font-semibold">{reward.menuItemName}</h3>
                       <Typography className="text-sm text-gray-600">{reward.description}</Typography>

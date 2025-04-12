@@ -84,7 +84,7 @@ export const AiChatProvider: React.FC<{ children: ReactNode }> = ({ children }) 
   function getLastOrder(orders: Order[]): Order | null {
     
     const statusPriority = ['Received', 'Preparing', 'Serving'];
-    for (let status of statusPriority) {
+    for (const status of statusPriority) {
         const filteredOrders = orders.filter(order => order.status === status);
         if (filteredOrders.length > 0) {
             

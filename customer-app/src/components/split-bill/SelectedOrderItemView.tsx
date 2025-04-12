@@ -67,14 +67,14 @@ export const SelectedOrderItemView: React.FC<TableSessionViewProps> = ({
       const orders = ordersSnap.docs.map((d) => ({
         id: d.id,
         ...d.data(),
-      })) as Order;
+      })) as Order[];
 
       const itemsRef = collection(
         db,
         `restaurant/${tsData.restaurantId}/orderItems`
       );
-      let filtered: OrderItem[] = [];
-      for (let o of orders) {
+      const filtered: OrderItem[] = [];
+      for (const o of orders) {
         const itemsQ = query(itemsRef, where("__name__", "in", o.orderItemIds));
         const itemsSnap = await getDocs(itemsQ);
         const items = itemsSnap.docs.map((d) => ({

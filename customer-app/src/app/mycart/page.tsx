@@ -175,7 +175,7 @@ const CartPage: React.FC = () => {
 
   const addAvailableRewards = (cart: OrderItem[]) => {
     let _discount = 0;
-    let remainingItems = [...cart]
+    const remainingItems = [...cart]
     customerRewarded.forEach((reward) => {
       const matchIdx = remainingItems.findIndex((item) => 
         item.name.includes(reward.menuItemName)

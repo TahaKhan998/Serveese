@@ -1,0 +1,35 @@
+services:
+  nginx:
+    image: nginx:stable-alpine
+    ports:
+      - "80:80"
+    volumes:
+      - './nginx/nginx.conf:/etc/nginx/nginx.conf'
+    depends_on:
+      - customer
+      - management
+    networks:
+      - serveese
+
+  customer:
+    container_name: serveese_customer
+    build:
+      context: ./customer-app
+      dockerfile: Dockerfile
+    networks:
+      - serveese
+    restart: unless-stopped
+
+  management:
+    container_name: serveese_management
+    build:
+      context: ./management-app
+      dockerfile: Dockerfile
+    networks:
+      - serveese
+    restart: unless-stopped
+
+networks:
+  serveese:
+    driver: bridge
+
