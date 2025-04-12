@@ -10,6 +10,7 @@
     "react-hooks/no-unused-vars": "off",  // Disables unused hook variables
     "next/next/no-page-custom-font": "off",
     "react/jsx-key": "off",
-    "prefer-const": "off"
+    "prefer-const": "off",
+    "@next/next/no-page-custom-font": "off"
   }
 }
