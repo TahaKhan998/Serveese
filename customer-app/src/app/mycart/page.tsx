@@ -87,7 +87,6 @@ const CartPage: React.FC = () => {
     if (restId) {
       const fetchCustomerRewarded = async () => {
         const fetchedRewarded = await getCustomerRewarded("M3E7fZ8LhWZIL4uhb8msP58qq7V2",restId);
-        console.log(fetchedRewarded)
         if (fetchedRewarded)
           setCustomerRewarded(fetchedRewarded);
       };

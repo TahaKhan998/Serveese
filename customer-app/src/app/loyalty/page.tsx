@@ -15,6 +15,7 @@ import useReward from '@/hooks/loyalty/reward/useReward';
 import useAddOrUpdateLoyalty from '@/hooks/loyalty/useAddOrUpdateLoyalty';
 import useLoyalty from '@/hooks/loyalty/useLoyalty';
 import useAddRewarded from '@/hooks/loyalty/reward/useAddRewarded';
+import useSettings from '@/hooks/settings/useSettings';
 
 // Loyalty Tier Interface
 interface LoyaltyTier {
@@ -103,6 +104,7 @@ export default function MultiRestaurantLoyaltyPage() {
   const [loyalty, setLoyalty] = React.useState<Loyalty|null>(null)
   const [customerRewarded, setCustomerRewarded] = React.useState<Rewarded[]>([]);
   const [restaurant, setRestaurant] = React.useState<Restaurant | null>(null);
+  const [royaltySettings, setRoyaltySettings] = React.useState(true);
   const getEarnings = useEarning();
   const getCustomerEarned = useCustomerEarned();
   const getRestaurant = useRestaurant();
@@ -110,6 +112,7 @@ export default function MultiRestaurantLoyaltyPage() {
   const getLoyalty = useLoyalty();
   const addOrUpdateLoyalty = useAddOrUpdateLoyalty();
   const addRewarded = useAddRewarded();
+  const getSettings = useSettings();
 
   React.useEffect(() => {
     if (loyalty && loyalty.totalPoints !== userpoint)
@@ -125,6 +128,15 @@ export default function MultiRestaurantLoyaltyPage() {
       }
     };
     fetchRestaurant();
+    
+    const fetchLoyaltySetting = async () => {
+      const fetchedSettings = await getSettings("M3E7fZ8LhWZIL4uhb8msP58qq7V2");
+      if (fetchedSettings){
+        setRoyaltySettings(fetchedSettings.loyaltyOffers);
+      }
+    }
+    fetchLoyaltySetting();
+
     const fetchLoyalty = async () => {
       if (restaurantId) {
         const fetchedLoyalty = await getLoyalty("M3E7fZ8LhWZIL4uhb8msP58qq7V2",restaurantId);
@@ -195,7 +207,17 @@ export default function MultiRestaurantLoyaltyPage() {
 
 
   return (
-    <Box className="min-h-screen p-6">
+  <Box className="min-h-screen p-6">
+    {!royaltySettings ? (
+      <Box className="max-w-xl mx-auto text-center p-6 bg-white shadow-lg rounded-xl">
+        <Typography className="text-xl font-semibold text-gray-800">
+          Loyalty offers are turned off in your settings.
+        </Typography>
+        <Typography className="text-gray-600 mt-2">
+          Please enable them to view this page.
+        </Typography>
+      </Box>
+    ) : (
       <Box className="max-w-xl mx-auto">
           <Box className="flex justify-center mb-6 space-x-4 ">
             <motion.button
@@ -393,6 +415,7 @@ export default function MultiRestaurantLoyaltyPage() {
           </Box>}
         </motion.div>
       </Box>
+    )}
       <Dialog
       open={dialog}
       onClose={() => setDialog(false)}

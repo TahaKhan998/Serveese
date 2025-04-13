@@ -155,3 +155,10 @@ export interface Loyalty {
   totalPoints: number;
   restaurantId: string;
 }
+
+export interface Settings {
+  darkMode: boolean,
+  loyaltyOffers: boolean,
+  orderUpdates: boolean,
+  showCalories: boolean,
+}
