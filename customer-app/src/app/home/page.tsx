@@ -95,10 +95,8 @@ const Home = () => {
   const [micVolume, setMicVolume] = React.useState(0);
   const [AIParsedOrder, setAIParsedOrder] = React.useState<any[]>([]);
   const [menuItems, setMenuItems] = React.useState<MenuItem[]>([])
-  const [aiButtonTT, setAiButtonTT] = React.useState(true)
   const getOrders = useOrders();
   const getMenuItems = useMenuItems();
-  const getSingleMenuItem = useSingleMenuItems();
   const getAllCategories = useCategories()
   const [categories, setCategories] = React.useState<Category[]>([])
   const [orders, setOrders] = React.useState<Order[]>([])
@@ -141,8 +139,12 @@ const Home = () => {
   }, [orderItems])
   
   React.useEffect(() => {
-    if (restaurantId)
-      setRestId(restaurantId);
+    if (restaurantId){
+      console.log(restaurantId);
+      setRestId(restaurantId);}
+    else if (!restaurantId) {
+      router.push("/table-sessions/H03JnQnTlEmFoKwE6Bkw");
+    }
   }, [restaurantId])
 
   React.useEffect(() => {
@@ -301,7 +303,7 @@ const Home = () => {
               }}
             >
               <Lottie
-                onClick={() => setIsAssistant(true)}
+                onClick={() => user ? setIsAssistant(true):router.push("/login")}
                 animationData={ai_orb_options.animationData}
                 loop={ai_orb_options.loop}
                 autoplay={ai_orb_options.autoplay}
@@ -586,23 +588,40 @@ const Home = () => {
                 >
                   {new Date(item.timestamp).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}
                 </Typography>
+                {!item.isCustomer && index === chatMessages.length - 1 && AIClassification === "" && (
+                  <>
+                      <>
+                        <Button onClick={() => {setInputFieldMessage("Can you suggest me a soury dish?"); handleSendMessage}} sx={{ backgroundColor: "#462B9C", color: "white",marginTop:2, width: "100%" }}>
+                          Food Suggestion Demo 🍔
+                        </Button>
+                      </>
+                  </>
+                )}
                 {!item.isCustomer && index === chatMessages.length - 1 && AIClassification !== "" && (
                   <>
                     {AIClassification === "placing order" && (
-                      <Box sx={{ display: "flex", flexDirection: "row", gap: 2, marginTop: 2 }}>
+                      <>
                         <Button onClick={handleAddToCart} sx={{ backgroundColor: "#462B9C", color: "white", width: "100%" }}>
                           Go to Cart 🛒
                         </Button>
-                      </Box>
+                        <Button onClick={() => {setInputFieldMessage("When will my order arrive im super hungry?"); handleSendMessage}} sx={{ backgroundColor: "#462B9C", color: "white",marginTop:2, width: "100%" }}>
+                          Order Track Demo ⏲️
+                        </Button>
+                      </>
                     )}
                     {AIClassification === "order tracking" && (
+                      <>
                       <Button sx={{ backgroundColor: "#462B9C", color: "white", width: "100%" }} onClick={() => {setChatMessages([...chatMessages, 
                                                                                                                             {message: "Waiter Has been notified, please allow few minutes for them to arrive at your table." ,
                                                                                                                              timestamp: new Date().toISOString(), 
                                                                                                                              isCustomer: false, isAud: false}]); setAIClassification("")}}>Call Waiter 💁</Button>
+                                                                                                                             <Button onClick={() => {setInputFieldMessage("Shoot me some chili recommendations."); handleSendMessage}} sx={{ backgroundColor: "#462B9C", color: "white", marginTop:2, width: "100%" }}>
+                                                                                                                             Food Suggestion Demo 🍔
+                        </Button></>
+                                                                                                                             
                     )}
                     {AIClassification === "suggestions" && (
-                      <Button
+                      <><Button
                         onClick={() => {
                           router.push("/categories");
                           setIsAssistant(false);
@@ -611,6 +630,9 @@ const Home = () => {
                       >
                         See All ↗️
                       </Button>
+                      <Button onClick={() => {setInputFieldMessage("Give me a Bacon burger with mayo and barbeque sauce, and a pizza pepperoni, regular crust, small size, with salami on top, and a coke."); handleSendMessage}} sx={{ backgroundColor: "#462B9C", color: "white",marginTop:2, width: "100%" }}>
+                        Order Placement Demo 📃
+                      </Button></>
                     )}
                   </>
                 )}

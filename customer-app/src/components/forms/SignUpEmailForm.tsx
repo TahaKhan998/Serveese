@@ -12,6 +12,7 @@ import {
   Alert,
   CircularProgress,
 } from '@mui/material';
+import { useRouter } from 'next/navigation';
 
 interface FormData {
   email: string;
@@ -23,7 +24,8 @@ const SignUpEmailForm: React.FC = () => {
   const [formData, setFormData] = useState<FormData>({ email: '', displayName: '', password: '' });
   const [error, setError] = useState<string>('');
   const [success, setSuccess] = useState<boolean>(false);
-  const [isPending, startTransition] = useTransition(); // Added useTransition for managing transitions
+  const router = useRouter();
+  const [isPending, startTransition] = useTransition(); 
 
   const handleInputChange = (e: ChangeEvent<HTMLInputElement>): void => {
     const { name, value } = e.target;
@@ -72,6 +74,17 @@ const SignUpEmailForm: React.FC = () => {
         <Typography component="h1" variant="h5">
           Sign Up
         </Typography>
+        <Box sx={{backgroundColor: 'red', color:'white', textAlign:'center', borderRadius: 5, padding: 1}}>
+                  <Typography component="h1" variant="h6">
+                    For demonstration purposes of demo use this account to login
+                  </Typography>
+                  <Typography component="h6" variant="h6">
+                    Email: amir@customer.com
+                  </Typography>
+                  <Typography component="h6" variant="h6">
+                    Password: mypassword78
+                  </Typography>
+                </Box>
         <Box component="form" onSubmit={handleSignUp} mt={3} width="100%">
           {error && <Alert severity="error" sx={{ mb: 2 }}>{error}</Alert>}
           {success && <Alert severity="success" sx={{ mb: 2 }}>Signup successful!</Alert>}
@@ -113,7 +126,17 @@ const SignUpEmailForm: React.FC = () => {
               disabled={isPending}
             >
               {isPending ? 'Signing Up...' : 'Sign Up'}
-            </Button>                    
+            </Button>   
+            <Button
+              type="submit"
+              fullWidth
+              variant="contained"
+              onClick={() => router.push('/login')}
+              disabled={isPending}
+              sx={{ marginTop: 2, backgroundColor: 'red', color: 'white' }}
+            >
+              Login Instead
+            </Button>                     
           </Box>        
         </Box>
         {isPending && <CircularProgress sx={{ mt: '5px' }}/>}  

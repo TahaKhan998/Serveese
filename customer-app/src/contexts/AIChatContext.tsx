@@ -50,7 +50,12 @@ async function callApi(systemPrompt: string, userPrompt: string, tokens: number)
 
 
 export const AiChatProvider: React.FC<{ children: ReactNode }> = ({ children }) => {
-  const [messages, setMessages] = useState<ChatMessages[]>([]);
+  const [messages, setMessages] = useState<ChatMessages[]>([{
+    message: "Hi There 😊, I'm ServAI, I can help you with order placement and tracking, as well as food suggestions. How can I assist you today?", 
+    timestamp: new Date().toISOString(),
+    isCustomer: false,
+    isAud: false
+  }]);
   const [classification, setClassification] = useState<string>('');
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -413,21 +418,41 @@ function formatTime(date: Date) {
                             If no requested customizations can be mapped, the 'customizations' array should be empty.
 
                             Example Input:
-                            Item Name: Bacon Burger
-                            Requested Customizations: ["extra mayo", "barbeque sauce", "cheddar cheese", "extra bacon"]
-                            Available Customizations: [{"name": "Condiment", "options": ["Mayo", "Ketchup", "BBQ"]}, {"name": "Cheese", "options": ["Cheddar", "Swiss"]}]
+                            Item Name: Mexicana Burger
+                            Requested Customizations: ["extra chili", "ketchup sauce", "cheddar cheese", "extra bacon"]
+                            Available Customizations: [{"name": "Condiment", "options": ["Chili", "Ketchup", "Mustard"]}, {"name": "Cheese", "options": ["Cheddar", "Swiss"]}]
 
                             Example Output JSON:
                             {
-                              "name": "Bacon Burger",
+                              "name": "Mexicana Burger",
                               "quantity": ${orderItem.quantity || 1},
                               "customizations": [
-                                {"name": "Condiment", "options": ["Mayo", "BBQ"]},
+                                {"name": "Condiment", "options": ["chili", "ketchup"]},
                                 {"name": "Cheese", "options": ["Cheddar"]}
                               ],
                               "note": "extra bacon"
                             }
                         `;
+                        /* const customizationUserPrompt = `
+                         Map the requested customizations from ${JSON.stringify(orderItem.customizations)} for the item ${orderItem.name} to the actual available customizations in ${JSON.stringify(filteredCustomizations)}. If any requested customization is not available, add it to the note (e.g., "extra bacon"). Ensure that minor variations (like "extra mayo") are mapped to the correct options (e.g., "Mayo"), and do not add such variations to the note. If no valid customizations are found, set the customizations field to an empty array. Provide only the final JSON without any additional explanation.
+                        Example: Input:
+                        {
+                          "name": "Bacon Burger",
+                          "quantity": 1,
+                          "customizations": ["extra mayo", "barbeque sauce", "cheddar cheese", "extra bacon"]
+                        }
+                        Expected output:
+                        {
+                          "name": "Bacon Burger",
+                          "quantity": 1,
+                          "customizations": [
+                            {"name": "Condiment", "options": ["Mayo", "BBQ"]},
+                            {"name": "Cheese", "options": ["Cheddar"]}
+                          ],
+                          "note": "extra bacon"
+                        }
+
+                        ` */
 
                         let customizationApiResponse: string | null = null;
                         try {

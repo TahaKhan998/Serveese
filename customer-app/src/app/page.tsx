@@ -15,9 +15,7 @@ const welcomeOptions = {
 };
 
 const restaurantList = [
-  "rest001",
-  "rest002",
-  "rest003",    
+  "rest001"  
 ];
 
 export default function Main() {
@@ -42,9 +40,8 @@ export default function Main() {
       <Typography variant="h6" sx={{ fontWeight: "bolder", textAlign: 'center', fontSize: "24px", marginBottom: 2 }}>
         Welcome to <span style={{ color: "#5E2DBF" }}>SERVEESE 😊</span>
       </Typography>
-
-      <Typography sx={{ fontWeight: "", textAlign: 'center', fontSize: "22px" }}>
-        Please scan Table QR code to start your lovely dining session
+      <Typography sx={{ fontWeight: "bolder",textAlign: 'center', color:'white', backgroundColor:'red', borderRadius:'5%', fontSize: "22px" }}>
+        Please Login in order to use all demo features
       </Typography>
       <Lottie
         animationData={welcomeOptions.animationData}

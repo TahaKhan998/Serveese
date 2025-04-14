@@ -69,9 +69,17 @@ const LoginEmailForm: React.FC = () => {
         maxWidth="400px"
         mx="auto"
       >
-        <Typography component="h1" variant="h5">
-          Login
-        </Typography>
+        <Box sx={{backgroundColor: 'red', color:'white', borderRadius: 5, padding: 1}}>
+          <Typography component="h1" variant="h5">
+            Login with Demo Account
+          </Typography>
+          <Typography component="h6" variant="h6">
+            Email: amir@customer.com
+          </Typography>
+          <Typography component="h6" variant="h6">
+            Password: mypassword78
+          </Typography>
+        </Box>
         <Box component="form" onSubmit={handleSubmit} mt={2} width="100%">
           {error && (
             <Alert severity="error" sx={{ mb: 2 }}>
@@ -108,7 +116,7 @@ const LoginEmailForm: React.FC = () => {
               type="submit"
               fullWidth
               sx={{
-                backgroundColor: isDisabled ? "grey" : "#5E2DBF", // Apply gray background when disabled
+                backgroundColor: isDisabled ? "grey" : "#5E2DBF", 
                 color: "white",
                 padding: "1rem",
                 borderRadius: "4px",
@@ -116,9 +124,9 @@ const LoginEmailForm: React.FC = () => {
                 fontSize: "24px",
                 textTransform: "none",
                 "&:hover": {
-                  backgroundColor: isDisabled ? "grey" : "#4a1fa3", // Prevent hover effect when disabled
+                  backgroundColor: isDisabled ? "grey" : "#4a1fa3", 
                 },
-                cursor: isDisabled ? "not-allowed" : "pointer", // Change cursor when disabled
+                cursor: isDisabled ? "not-allowed" : "pointer",
               }}
               disabled={isDisabled}
             >
