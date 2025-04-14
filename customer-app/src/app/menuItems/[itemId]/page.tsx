@@ -10,6 +10,7 @@ import { Customization, CustomizationOption, CustomizationSelection, MenuItem, O
 import useOneMenuItemCustomizations from "@/hooks/customization/useOneMenuItemCustomizations";
 import { useTableSession } from "@/contexts/TableSessionContext";
 import { useAuth } from "@/contexts/AuthContext";
+import useSettings from "@/hooks/settings/useSettings";
 
 const FoodItemPage = () => {
   // Access the dynamic path parameter using usePathname
@@ -38,6 +39,20 @@ const FoodItemPage = () => {
   // Track scroll position for sticky behavior
   const [isSticky, setIsSticky] = useState(false);
   const [priceBoxTop, setPriceBoxTop] = useState(0);
+
+  const fetchSettings = useSettings();
+  const [showCalories, setShowCalories] = React.useState(false);
+
+  React.useEffect(() => {
+    const loadSettings = async () => {
+      const settings = await fetchSettings("M3E7fZ8LhWZIL4uhb8msP58qq7V2");
+      if (settings) {
+        setShowCalories(settings.showCalories);
+      }
+    };
+
+    loadSettings();
+  }, []);
 
   React.useEffect(() => {
     if (restaurantId)
@@ -367,7 +382,7 @@ const FoodItemPage = () => {
                     "0.5px 0.5px 0px black, -0.5px -0.5px 0px black, 0.5px -0.5px 0px black, -0.5px 0.5px 0px black",
                 }}
               >
-                {`${totalCalories} kCal`}
+                {showCalories &&`${totalCalories} kCal`}
               </Typography>
             </Box>
             )}
@@ -392,9 +407,9 @@ const FoodItemPage = () => {
             <Typography variant="body1" sx={{ marginBottom: 1 }}>
               {menuItem.description}
             </Typography>
-            <Typography variant="body1" sx={{ marginBottom: 1 }}>
+            {showCalories && <Typography variant="body1" sx={{ marginBottom: 1 }}>
               Base Calories: {menuItem.calories} kCal
-            </Typography>
+            </Typography>}
             <Typography variant="body1" sx={{ marginBottom: 2 }}>
               Best paired with Chianti and Garlic Bread
             </Typography>
