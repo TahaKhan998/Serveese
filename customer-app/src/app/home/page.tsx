@@ -6,7 +6,7 @@ declare global {
     webkitSpeechRecognition: any;
   }
 }
-import { Box, Typography, IconButton, Grid, Container, Button, Chip, TextField, Tooltip } from "@mui/material";
+import { Box, Typography, IconButton, Grid, Container, Button, Chip, TextField, Tooltip, Dialog, DialogTitle, DialogContent, DialogActions } from "@mui/material";
 import AutoAwesomeIcon from '@mui/icons-material/AutoAwesome';
 import AddShoppingCartIcon from '@mui/icons-material/AddShoppingCart';
 import ChevronRightIcon from '@mui/icons-material/ChevronRight';
@@ -104,6 +104,7 @@ const Home = () => {
   const [categories, setCategories] = React.useState<Category[]>([])
   const [orders, setOrders] = React.useState<Order[]>([])
   const [restId, setRestId] = React.useState("")
+  const [aiDialog, setAiDialog] = React.useState(true)
   const [isAssistant, setIsAssistant] = React.useState(false)
   const [chatMessages, setChatMessages] = React.useState<ChatMassages[]>(messages);
   const [inputFieldMessage, setInputFieldMessage] = React.useState<string>('');
@@ -543,6 +544,30 @@ const Home = () => {
             )
             .filter(Boolean)}
         </div>
+        {/* AI dialog indicating that by clicking the orb on top right you can access our AI Assistant ServAI to perform some main functions of our app using ai however you can achieve each of them manually as well */}
+        <Dialog
+          open={aiDialog}
+          onClose={() => setAiDialog(false)}
+          aria-labelledby="responsive-dialog-title"
+          sx={{ zIndex: 9999 }}
+        >
+          <DialogTitle sx={{  fontSize: 20, fontWeight: "bolder" }}>
+            ServAI Assistant
+          </DialogTitle>
+          <DialogContent sx={{ fontSize: 18, fontWeight: "bolder" }}>
+            <Typography sx={{ fontSize: 16 }} variant="h6">
+              Click the orb on top left to access ServAI Assistant
+            </Typography>
+            <Typography sx={{ fontSize: 16 }} variant="h6">
+              You can ask for food suggestions, order tracking and more
+            </Typography>
+          </DialogContent>
+          <DialogActions sx={{}}>
+            <Button onClick={() => setAiDialog(false)} autoFocus sx={{ }}>
+              Close
+            </Button>
+          </DialogActions>
+        </Dialog>
       </Box>
     )
   }else if(isAssistant) {

@@ -70,8 +70,10 @@ export const CartProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
   };
 
   const clearCart = () => {
-    localStorage.removeItem('cart');
-    setCart([]);
+    setTimeout(() => {
+      setCart([]);
+      localStorage.removeItem('cart');
+    }, 0);
   };
 
   const value: CartContextType = {

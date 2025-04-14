@@ -1,5 +1,5 @@
 "use client";
-import { Box, Typography, Autocomplete, TextField, Button } from "@mui/material";
+import { Box, Typography, Autocomplete, TextField, Button, Dialog, DialogTitle, DialogContent, DialogContentText, DialogActions } from "@mui/material";
 import dynamic from "next/dynamic";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
@@ -23,6 +23,7 @@ export default function Main() {
   const router = useRouter(); 
   const { user } = useAuth();
   const { restaurantId, setRestaurantId } = useTableSession();
+  const [respDialog, setRespDialog] = useState(true);
   
 
   const handleRestaurantChange = (
@@ -72,6 +73,24 @@ export default function Main() {
         <Typography component="span" sx={{ fontSize: '28px', marginRight: 2, flex: 1 }}>OR</Typography>
         <Button variant="contained" onClick={() => router.push("/login")} sx={{width: '150px', flex: 3, background: '#462B9C'}}>Login</Button>
       </Box>
+      <Dialog
+        open={respDialog}
+        onClose={() => setRespDialog(false)}
+        aria-labelledby="responsive-dialog-title"
+        sx={{ zIndex: 9999 }}
+      >
+        <DialogTitle id="responsive-dialog-title">{"Responsive Design"}</DialogTitle>
+        <DialogContent>
+          <DialogContentText>
+            Please set the screen size to mobile size via developer tools of your browser or visit this in a mobile device.
+          </DialogContentText>
+        </DialogContent>
+        <DialogActions>
+          <Button onClick={() => setRespDialog(false)} autoFocus>
+            Close
+          </Button>
+        </DialogActions>
+      </Dialog>
     </Box>
   );
 }

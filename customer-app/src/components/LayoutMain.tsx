@@ -374,6 +374,7 @@ export default function LayoutMain({
           zIndex: 10,
           display: "flex",
           flexDirection: "row",
+          justifyContent: 'space-around',
           padding: 2,
         }}
       >
@@ -383,7 +384,21 @@ export default function LayoutMain({
         >
           SERVEESE
         </Typography>
-        <Box
+        {!user ? (
+        <Button
+          onClick={() => router.push("/signup")}
+          sx={{ fontFamily: "Oswald, sans-serif",fontWeight: 'bolder', color: "#462B9C", paddingLeft:2, paddingRight:2, backgroundColor: 'white' }}
+        >
+          Register Now
+        </Button>) : (
+        <Button
+          onClick={() => router.push("/faq")}
+          sx={{ fontFamily: "Oswald, sans-serif",fontWeight: 'bolder', color: "#462B9C", paddingLeft:2, paddingRight:2, backgroundColor: 'white' }}
+        >
+          Support 🎧
+        </Button>
+        )}
+        {/* <Box
           sx={{
             display: "flex",
             flexDirection: "column",
@@ -405,7 +420,7 @@ export default function LayoutMain({
           <Typography sx={{ color: "white" }} variant="body2">
             Contact Us
           </Typography>
-        </Box>
+        </Box> */}
       </Box>
 
       {/* Swipeable Drawer */}

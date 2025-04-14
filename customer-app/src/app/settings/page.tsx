@@ -263,7 +263,7 @@ const SettingsPage = () => {
         />
         <CardContent>
           <List>
-            <ListItem
+            {/* <ListItem
               secondaryAction={
                 <Switch
                   checked={darkMode}
@@ -273,7 +273,7 @@ const SettingsPage = () => {
             >
               <ListItemText primary="Dark Mode" />
             </ListItem>
-            <Divider sx={{ borderColor: darkMode ? "#555" : undefined }} />
+            <Divider sx={{ borderColor: darkMode ? "#555" : undefined }} /> */}
             <ListItem
               secondaryAction={
                 <Switch

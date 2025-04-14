@@ -584,8 +584,11 @@ const CartPage: React.FC = () => {
           autoplay={CartOptions.autoplay}
           style={{ width: 350, height: 350 }}
         />
-        <Button onClick={() => router.push('/categories')} variant="contained" color="primary" fullWidth sx={{ backgroundColor: "#462B9C" }}>
-          Choose From Menu
+        <Button onClick={() => router.push('/home')} variant="contained" color="primary" fullWidth sx={{ backgroundColor: "#462B9C" }}>
+          Order with ServAI from Home 🤖
+        </Button>
+        <Button onClick={() => router.push('/categories')} variant="contained" color="primary" fullWidth sx={{ backgroundColor: "#462B9C", marginTop: 2 }}>
+          Choose From Menu 📖
         </Button>
         <Button
           variant="contained"

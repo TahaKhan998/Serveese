@@ -46,9 +46,7 @@ const OrderResult: React.FC = () => {
 
     if (result && cart.length) {
         clearCart();
-    }
-
-    if (result) {
+    }else if(result){
         return (
             <Box sx={{ padding: 2, textAlign: 'center', display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
                 <Typography
@@ -91,9 +89,9 @@ const OrderResult: React.FC = () => {
                     color="primary"
                     fullWidth
                     sx={{ backgroundColor: '#462B9C', marginTop: 2 }}
-                    onClick={() => setResult(!result)}
+                    onClick={() => router.push("/table-sessions/H03JnQnTlEmFoKwE6Bkw/peek")}
                 >
-                    Change Result
+                    Peek Session Orders 🔍
                 </Button>
             </Box>
         )

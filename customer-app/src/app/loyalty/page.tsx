@@ -105,6 +105,7 @@ export default function MultiRestaurantLoyaltyPage() {
   const [customerRewarded, setCustomerRewarded] = React.useState<Rewarded[]>([]);
   const [restaurant, setRestaurant] = React.useState<Restaurant | null>(null);
   const [royaltySettings, setRoyaltySettings] = React.useState(true);
+  const [infoDialog, setInfoDialog] = React.useState(true);
   const getEarnings = useEarning();
   const getCustomerEarned = useCustomerEarned();
   const getRestaurant = useRestaurant();
@@ -235,7 +236,7 @@ export default function MultiRestaurantLoyaltyPage() {
               <Typography className={`font-semibold text-2xl  ${selectedTab === 'earn'
                   ? '' 
                   : 'text-white'}`}>Use </Typography>
-              <Typography className="font-semibold text-4xl">🤑</Typography>
+              <Typography className="font-semibold text-4xl">💸</Typography>
             </motion.button>
             <motion.button
               key="earn"
@@ -252,7 +253,7 @@ export default function MultiRestaurantLoyaltyPage() {
               <Typography className={`font-semibold text-2xl  ${selectedTab === 'use'
                   ? '' 
                   : 'text-white'}`}>Earn </Typography>
-              <Typography className="font-semibold text-4xl">💸</Typography>
+              <Typography className="font-semibold text-4xl">🤑</Typography>
             </motion.button>
           </Box>
         <motion.div 
@@ -454,6 +455,41 @@ export default function MultiRestaurantLoyaltyPage() {
       <DialogActions className="px-6 pb-4">
         <Button
           onClick={() => setDialog(false)}
+          className="bg-gray-200 text-gray-700 px-4 py-2 rounded-lg shadow transition-colors font-semibold"
+        >
+          Close
+        </Button>
+      </DialogActions>
+    </Dialog>
+    {/* Info Dialog that states that if you click on points it will change randomly to see differnt states for demo purposes */}
+    <Dialog
+      open={infoDialog}
+      onClose={() => setInfoDialog(false)}
+      aria-labelledby="info-dialog-title"
+      className="p-4"
+      PaperProps={{
+        className: 'rounded-xl shadow-lg',
+      }}
+    >
+      <DialogTitle
+        id="info-dialog-title"
+        className="text-2xl font-bold text-center pb-2"
+      >
+        Info
+      </DialogTitle>
+      <DialogContent className="space-y-6 px-6 py-4">
+        <Typography className="text-lg text-gray-700">
+          Click on the points to see them change randomly for demo purposes.
+        </Typography>
+        <Typography className="text-sm text-gray-500">
+          This is just a demo feature to showcase the animation.
+          <br />
+          In a real application, the points would be fetched from a database.
+        </Typography>
+      </DialogContent>
+      <DialogActions className="px-6 pb-4">
+        <Button
+          onClick={() => setInfoDialog(false)}
           className="bg-gray-200 text-gray-700 px-4 py-2 rounded-lg shadow transition-colors font-semibold"
         >
           Close

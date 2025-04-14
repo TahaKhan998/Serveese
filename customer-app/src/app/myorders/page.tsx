@@ -113,6 +113,21 @@ const OrderListPage: React.FC = () => {
       <Typography sx={{ textAlign: 'center', color: "black", backgroundColor: '#eee', borderBottomLeftRadius: 20, borderBottomRightRadius: 20, borderBottomWidth: '6px', borderBottomColor: '#462B9C', width: '100%', padding: 2, paddingLeft: 2, fontWeight: 'bold' }} variant="h5">
         My Orders
       </Typography>
+      {orders.length === 0 ? (
+        <Box sx={{ textAlign: 'center', padding: 2, marginTop: 2 }}>
+          <Typography variant="h6" sx={{color: 'black'}}>
+            No orders yet for {restId} 🥲
+            <Box sx={{display: 'flex', flexDirection: 'column',}}>
+              <Button onClick={() => router.push("/mycart")} sx={{backgroundColor: '#462B9C', color: '#fff', marginTop: 4, padding: 2, borderRadius: 5}}>
+                Go to My Cart 🛒
+              </Button>
+              <Button onClick={() => router.push("/home")} sx={{backgroundColor: '#462B9C', color: '#fff', marginTop: 4, padding: 2, borderRadius: 5}}>
+                Back to Home ⬅️
+              </Button>
+            </Box>
+          </Typography>
+        </Box>
+      ) : (
       <Grid container spacing={2} sx={{ padding: 2 }}>
         {orders
           .map((order: Order, index) => (
@@ -293,7 +308,7 @@ const OrderListPage: React.FC = () => {
             </Grid>
           ))}
 
-      </Grid>
+      </Grid>)}
     </Box >
   );
 };
