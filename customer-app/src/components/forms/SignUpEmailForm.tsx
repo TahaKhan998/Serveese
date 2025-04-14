@@ -13,6 +13,7 @@ import {
   CircularProgress,
 } from '@mui/material';
 import { useRouter } from 'next/navigation';
+import Link from 'next/link';
 
 interface FormData {
   email: string;
@@ -71,12 +72,20 @@ const SignUpEmailForm: React.FC = () => {
         maxWidth="400px"
         mx="auto"
       >
-        <Typography component="h1" variant="h5">
-          Sign Up
-        </Typography>
-        <Box sx={{backgroundColor: 'red', color:'white', textAlign:'center', borderRadius: 5, padding: 1}}>
+        <Box sx={{display: 'flex', gap: 1, justifyContent: 'center', alignItems: 'center', width: '100%', flexDirection: 'row'}}>
+          <Typography component="h1" variant="h5">
+            Join 
+          </Typography>
+          <Typography component="h1" variant="h5" sx={{color: '#462DBF', fontWeight: 'bold'}}>
+          SERVEESE 
+          </Typography>
+          <Typography component="h1" variant="h5">
+            Family 😊
+          </Typography>
+        </Box>
+        <Box sx={{backgroundColor: 'red', marginTop: 2, color:'white', textAlign:'center', borderRadius: 5, padding: 1}}>
                   <Typography component="h1" variant="h6">
-                    For demonstration purposes of demo use this account to login
+                    For demo use this credentials as it has data available in it:
                   </Typography>
                   <Typography component="h6" variant="h6">
                     Email: amir@customer.com
@@ -118,25 +127,52 @@ const SignUpEmailForm: React.FC = () => {
             value={formData.password}
             onChange={handleInputChange}
           />
-          <Box sx={{ position: 'relative', width: '100%', mt: 2}}>
+            <Box sx={{ position: 'relative', justifyContent: 'center', alignItems: 'center', display: 'flex', flexDirection: 'column', width: '100%', mt: 2 }}>
             <Button
-              type="submit"
-              fullWidth
-              variant="contained"
-              disabled={isPending}
-            >
-              {isPending ? 'Signing Up...' : 'Sign Up'}
-            </Button>   
+                fullWidth
+                type="submit"
+                disabled={isPending}
+                sx={{
+                  backgroundColor: "#5E2DBF",
+                  color: "white",
+                  padding: "0.3rem",
+                  borderRadius: "4px",
+                  width: "90%",
+                  maxWidth: "400px",
+                  fontWeight: "bold",
+                  textAlign: "center",
+                  fontSize: "24px",
+                  textTransform: "none",
+                  "&:hover": {
+                    backgroundColor: "#4a1fa3",
+                  },
+                }}
+                
+              >
+                {isPending ? 'Signing Up...' : 'Sign Up'}
+              </Button> 
             <Button
-              type="submit"
-              fullWidth
-              variant="contained"
-              onClick={() => router.push('/login')}
-              disabled={isPending}
-              sx={{ marginTop: 2, backgroundColor: 'red', color: 'white' }}
-            >
-              Login Instead
-            </Button>                     
+                fullWidth
+                sx={{
+                  backgroundColor: "#5E2DBF",
+                  color: "white",
+                  marginTop: 4,
+                  padding: "0.3rem",
+                  borderRadius: "4px",
+                  width: "90%",
+                  maxWidth: "400px",
+                  fontWeight: "bold",
+                  textAlign: "center",
+                  fontSize: "24px",
+                  textTransform: "none",
+                  "&:hover": {
+                    backgroundColor: "#4a1fa3",
+                  },
+                }}
+                onClick={() => router.push('/login')}
+              >
+                Login Instead
+              </Button>                   
           </Box>        
         </Box>
         {isPending && <CircularProgress sx={{ mt: '5px' }}/>}  

@@ -42,7 +42,7 @@ export default function Main() {
         Welcome to <span style={{ color: "#5E2DBF" }}>SERVEESE 😊</span>
       </Typography>
       <Typography sx={{ fontWeight: "bolder",textAlign: 'center', color:'white', backgroundColor:'red', borderRadius:'5%', fontSize: "22px" }}>
-        Please Login in order to use all demo features
+        Please use demo Account in login page to use all demo features
       </Typography>
       <Lottie
         animationData={welcomeOptions.animationData}
@@ -68,11 +68,12 @@ export default function Main() {
       />
 
       {/* Buttons and OR separator */}
+      {!user && (
       <Box sx={{ marginTop: 4, textAlign: 'center', display: 'flex', flexDirection :'row', alignItems: 'center', justifyContent: 'center' }}>
-        <Button variant="contained" onClick={() => router.push("/signup")} sx={{ marginRight: 2, width: '150px', flex: 3, background: '#462B9C'}}>Sign Up</Button>
+        <Button variant="contained" onClick={() => router.push("/signup-email")} sx={{ marginRight: 2, width: '150px', flex: 3, background: '#462B9C'}}>Sign Up</Button>
         <Typography component="span" sx={{ fontSize: '28px', marginRight: 2, flex: 1 }}>OR</Typography>
         <Button variant="contained" onClick={() => router.push("/login")} sx={{width: '150px', flex: 3, background: '#462B9C'}}>Login</Button>
-      </Box>
+      </Box>)}
       <Dialog
         open={respDialog}
         onClose={() => setRespDialog(false)}
