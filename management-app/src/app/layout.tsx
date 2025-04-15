@@ -2,8 +2,11 @@ import ClientLayout from "./ClientLayout";
 import "./globals.css";
 
 export const metadata = {
-  title: "Serveese",
-  description: "Your Service Assistant",
+  title: "SERVEESE Management",
+  description: "Manage your restaurant with ease",
+  icons: {
+    icon: "/logo_vertical_transparent.png",
+  }
 };
 
 export default function RootLayout({

@@ -23,6 +23,18 @@ const LogIn: React.FC = () => {
       
       <div className="w-1/2 flex items-center justify-start bg-white">
         <div className="w-full ml-16 mr-40">
+          {/* Test Credentials Box */}
+          <div className="mb-6 p-4 bg-yellow-100 border-l-4 border-yellow-500 text-yellow-900 rounded shadow-md">
+            <h3 className="text-base font-semibold mb-1 flex items-center">
+              <span className="mr-2">🔑</span>Demo Credentials
+            </h3>
+            <p className="text-sm">
+              <strong>Employee ID:</strong> <span className="font-mono">MNG100</span>
+            </p>
+            <p className="text-sm">
+              <strong>Password:</strong> <span className="font-mono">mypassword78</span>
+            </p>
+          </div>
           
           <LogInForm />
         </div>

@@ -43,6 +43,7 @@ import { Employee, EmployeeStatus } from "@/types/common";
 import { useUserAuth } from "@/contexts/UserAuthContext";
 import useEmployees from "@/hooks/employee/useEmployee";
 import useUpdateStatus from "@/hooks/employee/useUpdateStatus";
+import HelpBubble from "@/components/HelpBubble";
 
 const SORT_OPTIONS = {
   ALPHABETICAL: "alphabetical",
@@ -450,6 +451,11 @@ export default function EmployeeManagement() {
           </Button>
         </DialogActions>
       </Dialog>
+      <HelpBubble message={
+        "Manage your team here!\\n" +
+        "View employee details, change work statuses, and send kudos to appreciate outstanding effort.\\n" +
+        "Stay organized and keep your team motivated!"
+      } />
     </Box>
   );
 }

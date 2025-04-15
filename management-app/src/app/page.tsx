@@ -23,6 +23,8 @@ import { ordersData, todoListData } from "./data";
 import { useUserAuth } from "../contexts/UserAuthContext";
 import { Order } from "@/types/common";
 import useOrders from "@/hooks/order/useOrders";
+import { useRouter } from "next/navigation";
+import HelpBubble from "@/components/HelpBubble";
 
 const receivedIconPath = "/received.svg";
 const inProgressIconPath = "/inprogress.svg";
@@ -41,6 +43,7 @@ interface Todo {
 }
 
 const DashboardPage: React.FC = () => {
+  const router = useRouter();
   const rowsPerPage = 4;
   const [page, setPage] = useState<number>(1);
   const [orders, setOrders] = useState<OrderExtended[]>([])
@@ -160,15 +163,15 @@ const DashboardPage: React.FC = () => {
         {(authEmployee?.employeeRole.isManager ? [
           {
             title: "Edit Menu",
-            onClick: () => console.log("Edit Menu clicked"),
+            onClick: () => router.push('/menu'),
           },
           {
             title: "Check Orders",
-            onClick: () => console.log("Check Orders clicked"),
+            onClick: () => router.push('/orders'),
           },
           {
             title: "Analytics",
-            onClick: () => console.log("Check Orders clicked"),
+            onClick: () => router.push('/analytics'),
           },
         ] : [
           {
@@ -683,6 +686,12 @@ const DashboardPage: React.FC = () => {
           </Grid>
         )}
       </Grid>
+      <HelpBubble message={
+        "Welcome to your Dashboard!\\n" +
+        "Here you can quickly check active orders and their current statuses.\\n" +
+        "You’ll also find shortcuts to essential tools like editing your menu and viewing analytics.\\n" +
+        "Don't forget to check out the navbar on the left to easily navigate to other pages."
+      } />
     </Box>
   );
 };

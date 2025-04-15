@@ -29,6 +29,7 @@ import { addDoc, collection, deleteDoc, doc, getDocs, setDoc, Timestamp, updateD
 
 import { db } from "@/app/firebase/config"
 import { useUserAuth } from "@/contexts/UserAuthContext";
+import HelpBubble from "@/components/HelpBubble";
 
 const CustomizationsPage: React.FC = () => {
   const [customizationItems, setCustomizationItems] = useState<Customization[]>([]);
@@ -628,6 +629,11 @@ const CustomizationsPage: React.FC = () => {
           {snackbarMessage}
         </Alert>
       </Snackbar>
+      <HelpBubble message={
+        "Manage your Customizations here!\\n" +
+        "Here you can define options for your menu items, like sizes, extra ingredients, or special requests.\\n" +
+        "Customizations help you offer flexibility to your customers and upsell more effectively."
+      } />
     </Box>
   );
 };

@@ -29,6 +29,7 @@ import { useUserAuth } from "@/contexts/UserAuthContext";
 import { Employee } from "@/types/common";
 import useOrderAverages from "@/hooks/order/useOrderAverages";
 import useOrderRevenue from "@/hooks/order/useOrderRevenue";
+import HelpBubble from "@/components/HelpBubble";
 
 type EmployeeData = {
   id: number;
@@ -559,6 +560,10 @@ function Dashboard() {
       </Box>
     </TabPanel>
     </DashboardContainer>
+    <HelpBubble message={
+      "Welcome to Analytics page.\\n" +
+      "See how your restaurant is doing — your revenue, employee performance, and other statistics.\\n" +
+      "Dive into the numbers and spot new opportunities!"}/>
     </Box>
   );
 }

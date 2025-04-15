@@ -24,6 +24,7 @@ import EditNoteIcon from '@mui/icons-material/EditNote';
 import { useUserAuth } from "@/contexts/UserAuthContext";
 import { db } from "@/app/firebase/config"
 import { collection, deleteDoc, doc, getDocs, setDoc, Timestamp, updateDoc } from "firebase/firestore";
+import HelpBubble from "@/components/HelpBubble";
 
 type CategoryType = Category & { itemCount: number }
 
@@ -466,6 +467,11 @@ const CategoryPage: React.FC = () => {
           {snackbarMessage}
         </Alert>
       </Snackbar>
+      <HelpBubble message={
+        "Manage your Categories here!\\n" +
+        "Create new categories to organize your menu, edit existing ones to keep things up to date, or delete those you no longer need.\\n" +
+        "Categories help customers navigate your menu more easily and improve their overall experience."
+      } />
     </Box>
   );
 };

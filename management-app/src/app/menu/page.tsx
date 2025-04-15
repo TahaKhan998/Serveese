@@ -36,6 +36,7 @@ import { Category, Customization, CustomizationOption, MenuItem } from "@/types/
 import { collection, deleteDoc, doc, getDoc, getDocs, setDoc, Timestamp, updateDoc } from "firebase/firestore";
 import { useUserAuth } from "@/contexts/UserAuthContext";
 import { db } from "@/app/firebase/config"
+import HelpBubble from "@/components/HelpBubble";
 
 
 const MenuPage: React.FC = () => {
@@ -871,6 +872,11 @@ const MenuPage: React.FC = () => {
           {snackbarMessage}
         </Alert>
       </Snackbar>
+      <HelpBubble message={
+        "Welcome to the Menu page!\\n" +
+        "Here you can create new items, edit details like names, prices, and descriptions, customize options, or remove items that are no longer available.\\n" +
+        "Keep your menu fresh and up to date to give customers the best experience!"
+      } />
     </Box>
   );
 };

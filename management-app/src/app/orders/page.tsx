@@ -26,6 +26,7 @@ import { useUserAuth } from "@/contexts/UserAuthContext";
 import { ordersData } from "../data";
 import { Employee, Order } from "@/types/common";
 import useOrders from "@/hooks/order/useOrders";
+import HelpBubble from "@/components/HelpBubble";
 
 const receivedIconPath = "/received.svg";
 const inProgressIconPath = "/inprogress.svg";
@@ -1088,6 +1089,11 @@ const OrdersPage: React.FC = () => {
             </AccordionDetails>
           </Accordion>
         </Box>)}
+      <HelpBubble message={
+         "Track all orders here!\\n" +
+         "Browse unassigned, active, and past orders.\\n" +
+         "Click an order to view full details."
+      } />
     </Box>
   );
 };
