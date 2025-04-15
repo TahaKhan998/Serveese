@@ -47,6 +47,8 @@ export default function RootLayout({
   return (
     <html lang="en">
       <head>
+        <title>SERVEESE</title>
+        <link rel="icon" href="/favicon.png" />
         <link href="https://fonts.googleapis.com/css2?family=Saira:ital,wght@0,100..900;1,100..900&display=swap" rel="stylesheet" />
       </head>
       <body>
@@ -55,7 +57,7 @@ export default function RootLayout({
             <CartProvider>
               <AiChatProvider>
                 <LayoutMain>
-                <CssBaseline />
+                  <CssBaseline />
                   {children}
                 </LayoutMain>
               </AiChatProvider>

@@ -87,7 +87,7 @@ export default function Main() {
           </DialogContentText>
         </DialogContent>
         <DialogActions>
-          <Button onClick={() => setRespDialog(false)} autoFocus>
+          <Button onClick={() => setRespDialog(false)}>
             Close
           </Button>
         </DialogActions>
