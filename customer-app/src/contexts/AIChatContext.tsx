@@ -161,7 +161,6 @@ function formatTime(date: Date) {
       let classificationResult: string | null = null;
       try {
           classificationResult = await callApi(classificationSystemPrompt, classificationUserPrompt, 50);
-          console.log('Classification Result:', classificationResult);
           if (classificationResult) {
             setClassification(classificationResult.toLowerCase());
           } else {
@@ -192,14 +191,11 @@ function formatTime(date: Date) {
         name: item.name,
         customizationIds: item.customizationIds
       }));
-      console.log("filteredMenuItemsWithCustomizations", filteredMenuItemsWithCustomizations);
       const menuString = filteredMenuItems.map((item) => item.isAvailable ? item.name : '').join(', ');
 
-      // NOTE: History is NOT sent to the backend API due to its limitations
       // const maxHistory = 5;
       // const recentMessages = messages.slice(-maxHistory); // Not used for API call
 
-      // --- Determine System Message based on Classification (unchanged logic) ---
         let systemMessage = '';
         if (currentClassification === 'placing order') {
 
@@ -283,15 +279,15 @@ function formatTime(date: Date) {
 
               If there are no exact matches, suggest similar items from the same category or with related ingredients that might interest them.
 
-              **Important**: Only suggest items that are currently available based on this menu: "${menuString}". Unavailable items should not be included in the suggestions.
+              Important: Only suggest items that are currently available based on this menu: "${menuString}". Unavailable items should not be included in the suggestions.
 
               Here's an example of how you can structure your suggestion response:
 
-              **Suggestion example**:
-              "Based on your request for a vegetarian option, I recommend the following available items from the menu:
-              1. Veggie Burger - A delicious plant-based burger with all your favorite toppings, perfect for vegetarians.
-              2. Grilled Vegetable Salad - A fresh salad with grilled vegetables, ideal for a light and healthy meal.
-              3. Margherita Pizza - A classic pizza with fresh mozzarella and tomatoes, a vegetarian favorite.
+              Example:
+              "Based on your request for a vegetarian option, I recommend the following available items from the menu (make sure not to add food names inside of asterisks):
+              1. Veggie Burger: A delicious plant-based burger with all your favorite toppings, perfect for vegetarians.
+              2. Grilled Vegetable Salad: A fresh salad with grilled vegetables, ideal for a light and healthy meal.
+              3. Margherita Pizza: A classic pizza with fresh mozzarella and tomatoes, a vegetarian favorite.
 
               Let me know if you'd like more details on any of these, or if you'd prefer something else!"
           `;
@@ -340,7 +336,6 @@ function formatTime(date: Date) {
                     console.error("Placing order response was not a JSON array:", botResponse);
                     throw new Error("Received invalid order format from AI.");
                 }
-                console.log("Parsed Order Items (from step 2):", obj);
             } catch (parseError) {
                 console.error("Failed to parse initial order JSON:", parseError, "Response was:", botResponse);
                 setError("Sorry, I couldn't understand the order details. Could you please try phrasing it differently?");
@@ -365,7 +360,6 @@ function formatTime(date: Date) {
                 }
 
                 const menuItem = filteredMenuItemsWithCustomizations.find(item => item.name.toLowerCase() === orderItem.name.toLowerCase());
-                console.log("Found menu item for customization:", menuItem);
 
                 if (!menuItem) {
                     console.warn(`Menu item "${orderItem.name}" not found for customizations.`);
@@ -381,7 +375,6 @@ function formatTime(date: Date) {
                     let menuItemCust: any | null = null;
                     try {
                         menuItemCust = await getOneMenuItemCustomizations(restId, menuItem); 
-                        console.log("Fetched available customizations:", menuItemCust);
                     } catch (custFetchError) {
                         console.error(`Error fetching customizations for ${menuItem.name}:`, custFetchError);
                         return {
@@ -397,7 +390,6 @@ function formatTime(date: Date) {
                         name: item.name, 
                         options: item.options?.map((option: any) => option.name)
                     })) : [];
-                    console.log("Available customization structure:", filteredCustomizations);
 
 
                     if (filteredCustomizations.length > 0) {
@@ -432,13 +424,11 @@ function formatTime(date: Date) {
                         let customizationApiResponse: string | null = null;
                         try {
                             customizationApiResponse = await callApi(customizationSystemPrompt, customizationUserPrompt, 500);
-                            console.log("Raw Customization API Response:", customizationApiResponse);
 
                             const potentialJson = customizationApiResponse?.match(/\{[\s\S]*\}/)?.[0];
 
                             if (potentialJson) {
                                 const parsedItem = JSON.parse(potentialJson);
-                                console.log("Parsed item with mapped customizations:", parsedItem);
                                 if (!parsedItem.quantity && orderItem.quantity) {
                                     parsedItem.quantity = orderItem.quantity;
                                 }
@@ -457,7 +447,6 @@ function formatTime(date: Date) {
                             };
                         }
                     } else {
-                         console.log(`No available customizations defined for ${orderItem.name}. Adding requested as note.`);
                          return {
                              name: orderItem.name,
                              quantity: orderItem.quantity || 1,
@@ -467,7 +456,6 @@ function formatTime(date: Date) {
                     }
 
                 } else {
-                  console.log(`No customizations requested or available for ${orderItem.name}.`);
                   return {
                         name: orderItem.name,
                         quantity: orderItem.quantity || 1,
@@ -479,7 +467,6 @@ function formatTime(date: Date) {
             );
 
             const validOrderItems = matchedOrder.filter(item => item !== null);
-            console.log("Final Mapped Order Items:", validOrderItems);
             setOrderItems(validOrderItems); 
 
             const orderSummarySystemPrompt = 'You are a helpful assistant. Format the final order details nicely for the user.';
@@ -536,8 +523,6 @@ function formatTime(date: Date) {
             };
             setMessages((prevMessages) => [...prevMessages, newBotMessage]);
         }
-
-        console.log("Final state orderItems: ", orderItems);
 
         setIsLoading(false);
 

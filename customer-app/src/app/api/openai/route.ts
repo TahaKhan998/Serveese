@@ -36,7 +36,7 @@ export async function POST(request: Request) {
 
   try {
     const response = await openai.chat.completions.create({
-      model: "gpt-4o-mini",
+      model: "gpt-4.1-mini-2025-04-14",
       messages: messages,
       max_tokens: body.tokens,
       temperature: 0
