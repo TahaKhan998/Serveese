@@ -123,6 +123,14 @@ export interface Customer {
   name: string;
 }
 
+export interface User {
+  id: string;
+  avatarUrl: string;
+  email:  string;
+  name: string;
+  phoneNumber: string;
+}
+
 export type TableStatus = "received" | "serving" | "payment";
 
 export interface Table {

@@ -102,7 +102,7 @@ const Home = () => {
   const [AIParsedOrder, setAIParsedOrder] = React.useState<any[]>([]);
   const [menuItems, setMenuItems] = React.useState<MenuItem[]>([])
   const [aiButtonTT, setAiButtonTT] = React.useState(true)
-  const getOrders = useOrders();
+  const watchOrders = useOrders();
   const getMenuItems = useMenuItems();
   const getSingleMenuItem = useSingleMenuItems();
   const getAllCategories = useCategories()
@@ -329,13 +329,12 @@ const Home = () => {
       }
     };
 
-    const fetchOrders = async () => {
-      if (restId && user) {
-        const orders = await getOrders(restId, user.uid);
-        if (orders)
-          setOrders(orders);
-      }
-    };
+    let unsubscribe: (() => void) | undefined;
+    if (restId && user) {
+      unsubscribe = watchOrders(restId, user.uid, (updatedOrders) => {
+        setOrders(updatedOrders);
+      });
+    }
     const fetchCategoryItems = async () => {
       if(restId) {
       const categoryitems = await getAllCategories(restId);
@@ -345,8 +344,9 @@ const Home = () => {
     }
     fetchCategoryItems();
     fetchMenuItems();
-    fetchOrders();
-
+    return () => {
+      if (unsubscribe) unsubscribe();
+    };
 
   }, [restId, user])
 
@@ -363,8 +363,7 @@ const Home = () => {
     }
     clearCart();
   
-    orderItems.map(async (item) => {
-  
+    orderItems.map(async (item) => {  
       const menuItem = menuItems.find(food => food.name.toLowerCase() === item.name.toLowerCase());
   
       if (menuItem) {
