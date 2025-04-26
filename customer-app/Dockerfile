@@ -7,7 +7,6 @@ RUN npm ci --frozen-lockfile
 
 COPY . .
 
-# Set build arguments as environment variables
 ARG NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY
 ARG NEXT_PUBLIC_FIREBASE_API_KEY
 ARG NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN

@@ -796,7 +796,7 @@ const Home = () => {
                   width: 40,
                   opacity: (playbackState.index !== null && playbackState.index !== index) || playbackState.state === 'error' ? 0.5 : 1,
                   }}
-                  onClick={() => handlePlayToggleBackend(item.message, index,true)}
+                  onClick={() => handlePlayToggleBackend(item.message, index, true)}
                   disabled={
                     (playbackState.state === 'loading' || playbackState.state === 'playing') && playbackState.index !== index
                   }
