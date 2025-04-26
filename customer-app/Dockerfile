@@ -1,13 +1,13 @@
-FROM node:22-alpine AS builder
-
+FROM node:22-alpine AS base
 WORKDIR /app
-
 COPY package*.json ./
 RUN npm ci --frozen-lockfile
 
+FROM base AS builder
+WORKDIR /app
+COPY --from=base /app/node_modules ./node_modules
 COPY . .
 
-# Set build arguments as environment variables
 ARG NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY
 ARG NEXT_PUBLIC_FIREBASE_API_KEY
 ARG NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN
@@ -28,14 +28,16 @@ ENV NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY=$NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY \
 
 RUN CI=false npm run build
 
-FROM node:22-alpine
-
+FROM node:22-alpine AS runner
 WORKDIR /app
 
-COPY --from=builder /app .
+ENV NODE_ENV=production
+ENV PORT=3000
 
-RUN adduser -S nextjs
-USER nextjs
+COPY --from=builder /app/public ./public
+COPY --from=builder /app/.next/standalone ./
+COPY --from=builder /app/.next/static ./.next/static
 
 EXPOSE 3000
-CMD ["npm", "start"]
+
+CMD ["node", "server.js"]
