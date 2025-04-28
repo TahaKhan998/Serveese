@@ -186,7 +186,13 @@ export const SelectedOrderItemView: React.FC<TableSessionViewProps> = ({
           "&:hover": { backgroundColor: "#36207E", transform: "scale(1.03)" },
           transition: "all 0.3s",
         }}
-        onClick={() => router.replace("/payment")}
+        onClick={() =>
+          router.replace(
+            `/payment?tableSessionId=${tableSessionId}&restaurantId=${
+              tableSession!.restaurantId
+            }`
+          )
+        }
       >
         Proceed to Payment
       </Button>
