@@ -686,12 +686,17 @@ const DashboardPage: React.FC = () => {
           </Grid>
         )}
       </Grid>
-      <HelpBubble message={
+      {authEmployee?.employeeRole.isManager ? <HelpBubble message={
         "Welcome to your Dashboard!\\n" +
         "Here you can quickly check active orders and their current statuses.\\n" +
         "You’ll also find shortcuts to essential tools like editing your menu and viewing analytics.\\n" +
         "Don't forget to check out the navbar on the left to easily navigate to other pages."
-      } />
+      } /> : <HelpBubble message={
+        "Welcome to your Dashboard!\\n" +
+        "Here you can view and manage your assigned tables and active orders.\\n" +
+        "You can also browse the menu, explore categories, and check available customizations.\\n" +
+        "Use the navigation bar on the left to easily move between different sections."
+      } />}
     </Box>
   );
 };

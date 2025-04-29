@@ -1089,11 +1089,14 @@ const OrdersPage: React.FC = () => {
             </AccordionDetails>
           </Accordion>
         </Box>)}
-      <HelpBubble message={
+      {authEmployee?.employeeRole.isManager ? <HelpBubble message={
          "Track all orders here!\\n" +
          "Browse unassigned, active, and past orders.\\n" +
          "Click an order to view full details."
-      } />
+      } /> : <HelpBubble message={
+        "View your assigned orders here!\\n" +
+        "Track all your current orders right here!\\n"
+     } />}
     </Box>
   );
 };

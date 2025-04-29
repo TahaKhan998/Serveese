@@ -872,11 +872,16 @@ const MenuPage: React.FC = () => {
           {snackbarMessage}
         </Alert>
       </Snackbar>
-      <HelpBubble message={
+      {authEmployee?.employeeRole.isManager ? <HelpBubble message={
         "Welcome to the Menu page!\\n" +
         "Here you can create new items, edit details like names, prices, and descriptions, customize options, or remove items that are no longer available.\\n" +
         "Keep your menu fresh and up to date to give customers the best experience!"
-      } />
+      } /> : <HelpBubble message={
+        "Welcome to the Menu page!\\n" +
+        "Here you can browse all available menu items, including their names, prices, descriptions, and customizations.\\n" +
+        "Use this page to stay familiar with the offerings and help customers make informed choices."
+      } />}
+      
     </Box>
   );
 };
