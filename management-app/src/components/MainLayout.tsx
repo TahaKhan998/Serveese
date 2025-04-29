@@ -30,6 +30,8 @@ import FormControl from "@mui/material/FormControl";
 import Select, { SelectChangeEvent } from "@mui/material/Select";
 import { useUserAuth } from "@/contexts/UserAuthContext";
 import { usePathname, useRouter } from "next/navigation";
+import ChatBubbleOutlineIcon from "@mui/icons-material/ChatBubbleOutline";
+
 import NotificationsNoneOutlinedIcon from "@mui/icons-material/NotificationsNoneOutlined";
 import {
   Badge,
@@ -57,6 +59,8 @@ const icons = [
   <MenuBookIcon />,
   <AddToPhotosIcon />,
   <CategoryIcon />,
+  <NotificationsNoneOutlinedIcon />,
+  <ChatBubbleOutlineIcon />,
   <TableBarIcon />,
   <LoyaltyIcon />,
 ];
@@ -265,6 +269,7 @@ export const MainLayout = ({ children }: { children: React.ReactNode }) => {
     "/categories": "Categories",
     "/analytics": "Analytics",
     "/settings": "Settings",
+    "/announcements": "Announcements",
   };
 
   const pathname = usePathname();
@@ -580,51 +585,51 @@ export const MainLayout = ({ children }: { children: React.ReactNode }) => {
         >
           <List>
             {(authEmployee?.employeeRole.isEmployee
-              ? ["Home", "Orders", "Menu", "Customizations", "Categories"]
+              ? [
+                  "Home",
+                  "Orders",
+                  "Menu",
+                  "Customizations",
+                  "Categories",
+                  "Announcements",
+                  "Chat",
+                ]
               : [
                   "Home",
                   "Orders",
                   "Menu",
                   "Customizations",
                   "Categories",
+                  "Chat",
+                  "Announcements",
                   "Tables",
                   "Loyalty",
                 ]
             ).map((text, index) => (
               <ListItem key={text} disablePadding sx={{ display: "block" }}>
                 <ListItemButton
-                  onClick={
-                    text !== "Home"
-                      ? () => router.push("/" + text.toLowerCase())
-                      : () => router.push("/")
-                  }
+                  onClick={() => {
+                    if (text === "Announcements") {
+                      router.push("/announcements");
+                    } else if (text === "Home") {
+                      router.push("/");
+                    } else if (text === "Chat") {
+                      router.push("/chat");
+                    } else {
+                      router.push("/" + text.toLowerCase());
+                    }
+                  }}
                   sx={[
-                    {
-                      minHeight: 48,
-                      px: 2.5,
-                    },
+                    { minHeight: 48, px: 2.5 },
                     open
-                      ? {
-                          justifyContent: "initial",
-                        }
-                      : {
-                          justifyContent: "center",
-                        },
+                      ? { justifyContent: "initial" }
+                      : { justifyContent: "center" },
                   ]}
                 >
                   <ListItemIcon
                     sx={[
-                      {
-                        minWidth: 0,
-                        justifyContent: "center",
-                      },
-                      open
-                        ? {
-                            mr: 3,
-                          }
-                        : {
-                            mr: "auto",
-                          },
+                      { minWidth: 0, justifyContent: "center" },
+                      open ? { mr: 3 } : { mr: "auto" },
                     ]}
                   >
                     {icons[index]}
@@ -632,20 +637,13 @@ export const MainLayout = ({ children }: { children: React.ReactNode }) => {
                   <ListItemText
                     primaryTypographyProps={{ fontSize: "24px" }}
                     primary={text}
-                    sx={[
-                      open
-                        ? {
-                            opacity: 1,
-                          }
-                        : {
-                            opacity: 0,
-                          },
-                    ]}
+                    sx={open ? { opacity: 1 } : { opacity: 0 }}
                   />
                 </ListItemButton>
               </ListItem>
             ))}
           </List>
+
           <List>
             {(authEmployee?.employeeRole.isManager
               ? ["Employees", "Analytics", "Settings", "Logout"]

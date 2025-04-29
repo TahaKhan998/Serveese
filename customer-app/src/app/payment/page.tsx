@@ -38,6 +38,7 @@ import {
   IconButton,
 } from "@mui/material";
 import CloseIcon from "@mui/icons-material/Close";
+import { useUpdateSessionStatus } from "@/hooks/session/useUpdateSessionStatus";
 
 const stripePromise = loadStripe(
   process.env.NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY!
@@ -165,6 +166,7 @@ export default function PaymentPage() {
           <CheckoutForm
             restaurantId={restaurantId!}
             orderItemIds={items.map((i) => i.id)}
+            tableSessionId={tableSessionId}
           />
         </Elements>
       )}
@@ -175,9 +177,11 @@ export default function PaymentPage() {
 function CheckoutForm({
   restaurantId,
   orderItemIds,
+  tableSessionId,
 }: {
   restaurantId: string;
   orderItemIds: string[];
+  tableSessionId: string | null;
 }) {
   const stripe = useStripe();
   const elements = useElements();
@@ -189,6 +193,7 @@ function CheckoutForm({
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!stripe || !elements) return;
+    if (!tableSessionId) return;
 
     setProcessing(true);
     const { error, paymentIntent } = await stripe.confirmPayment({
@@ -207,13 +212,13 @@ function CheckoutForm({
 
         orderItemIds.forEach((itemId) => {
           // ← LOG THE ID HERE
-          console.log("Updating isPaid for orderItem:", itemId);
 
           const ref = doc(db, "restaurant", restaurantId, "orderItems", itemId);
           batch.update(ref, { isPaid: true });
         });
 
         await batch.commit();
+        await useUpdateSessionStatus(tableSessionId);
         router.push("/myorders");
       } catch (batchErr) {
         console.error("Batch update failed:", batchErr);

@@ -126,7 +126,7 @@ export interface Customer {
 export interface User {
   id: string;
   avatarUrl: string;
-  email:  string;
+  email: string;
   name: string;
   phoneNumber: string;
 }
@@ -170,4 +170,12 @@ export interface Reward {
   imageUrl: string;
   description: string;
   pointsRequired: number;
+}
+
+export interface Announcement {
+  id: string;
+  title: string;
+  body: string;
+  createdAt: Date;
+  createdBy: string;
 }
