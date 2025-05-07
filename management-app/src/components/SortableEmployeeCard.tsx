@@ -207,7 +207,7 @@ export default function SortableEmployeeCard({
               text="Send Kudos"
               borderRadius="full"
               primaryColor="purple"
-              size="lg"
+              size="sm"
             />
           </Box>
         </CardContent>

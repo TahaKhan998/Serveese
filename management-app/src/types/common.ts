@@ -123,7 +123,7 @@ export interface Customer {
   name: string;
 }
 
-export type TableStatus = "received" | "serving" | "payment";
+/* export type TableStatus = "received" | "serving" | "payment"; */
 
 export interface Table {
   id: string;
@@ -135,7 +135,7 @@ export interface Table {
   assignedEmployeeName?: string | null;
   defaultEmployee?: string | null;
   orders: string[];
-  status?: TableStatus;
+  status?: string;
 }
 
 export interface Notification {
