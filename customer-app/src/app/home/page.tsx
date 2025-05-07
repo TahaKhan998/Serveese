@@ -6,13 +6,15 @@ declare global {
     webkitSpeechRecognition: any;
   }
 }
-import { Box, Typography, IconButton, Grid, Container, Button, Chip, TextField, Tooltip } from "@mui/material";
+import { Box, Typography, IconButton, Grid, Container, Button, Chip, TextField, Tooltip, CircularProgress } from "@mui/material";
 import AutoAwesomeIcon from '@mui/icons-material/AutoAwesome';
 import AddShoppingCartIcon from '@mui/icons-material/AddShoppingCart';
 import ChevronRightIcon from '@mui/icons-material/ChevronRight';
 import "../home/home.css"
 import { useRouter } from "next/navigation";
 import useMenuItems from "@/hooks/menuitem/useMenuItems";
+import PlayArrowIcon from '@mui/icons-material/PlayArrow';
+import ReplayIcon from '@mui/icons-material/Replay';
 import useOrders from "@/hooks/order/useOrders";
 import { Category, CustomizationSelection, MenuItem, Order } from "@/types/common";
 import LoadingAnimation from "@/components/loading";
@@ -60,6 +62,7 @@ const speechwaves_options = {
   autoplay: true,
 };
 
+
 import useSettings from "@/hooks/settings/useSettings";
 
 const imgCDN: string = "https://res.cloudinary.com/your-cloud-name/image/fetch/q_auto,w_600/";
@@ -99,7 +102,7 @@ const Home = () => {
   const [AIParsedOrder, setAIParsedOrder] = React.useState<any[]>([]);
   const [menuItems, setMenuItems] = React.useState<MenuItem[]>([])
   const [aiButtonTT, setAiButtonTT] = React.useState(true)
-  const getOrders = useOrders();
+  const watchOrders = useOrders();
   const getMenuItems = useMenuItems();
   const getSingleMenuItem = useSingleMenuItems();
   const getAllCategories = useCategories()
@@ -114,6 +117,151 @@ const Home = () => {
   const {addToCart, clearCart} = useCart();
   const { startListening, stopListening, isListening, transcript, volumeLevel } = useSpeechRecognition();
   const getOneMenuItemCustomizations = useOneMenuItemCustomizations()
+
+
+  type PlaybackState = 'loading' | 'playing' | 'error' | null;
+  const [playbackState, setPlaybackState] = React.useState<{ index: number | null, state: PlaybackState }>({ index: null, state: null });
+  const audioRef = useRef<HTMLAudioElement | null>(null); 
+
+  const manualEndTriggeredRef = useRef<boolean>(false);
+
+  const handlePlayToggleBackend = async (
+      text: string,
+      index: number,
+      useOpenAI: boolean = false
+  ) => {
+      if (playbackState.index === index && (playbackState.state === 'loading' || playbackState.state === 'playing')) {
+          if (audioRef.current) {
+              audioRef.current.pause();
+              audioRef.current.currentTime = 0;
+              if (audioRef.current.src && audioRef.current.src.startsWith('blob:')) {
+                  URL.revokeObjectURL(audioRef.current.src);
+              }
+              audioRef.current = null;
+          }
+          setPlaybackState({ index: null, state: null });
+          return;
+      }
+
+      if (audioRef.current) {
+          audioRef.current.pause();
+          if (audioRef.current.src && audioRef.current.src.startsWith('blob:')) {
+              URL.revokeObjectURL(audioRef.current.src);
+          }
+          audioRef.current = null;
+          setPlaybackState((prev) => ({ index: prev.index, state: null }));
+      }
+
+      manualEndTriggeredRef.current = false;
+      setPlaybackState({ index: index, state: 'loading' });
+
+      try {
+          const apiUrl = useOpenAI ? '/api/tts/openai' : '/api/tts';
+
+          const requestBody = JSON.stringify({
+              text: text,
+              ...(useOpenAI && { voice: 'nova', model: null})
+          });
+
+          const response = await fetch(apiUrl, {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: requestBody,
+          });
+
+          if (!response.ok) {
+              let errorMsg = `TTS API request to ${apiUrl} failed with status ${response.status}`;
+              try {
+                  const errorData = await response.json();
+                  if (errorData && errorData.error) errorMsg += ` - ${errorData.error}`;
+              } catch (e) {
+                  errorMsg += ` - ${response.statusText || 'Server returned an error'}`;
+              }
+              throw new Error(errorMsg);
+          }
+
+          const audioBlob = await response.blob();
+          const audioUrl = URL.createObjectURL(audioBlob);
+          audioRef.current = new Audio(audioUrl); 
+
+          const handleAudioEndCleanup = (triggerSource: 'onended' | 'ontimeupdate' | 'onerror' | 'manualstop') => {
+
+              if (playbackState.index === index) {
+                  setPlaybackState({ index: null, state: null });
+              } else {
+                  setPlaybackState((prev) => ({ index: prev.index, state: null }));
+              }
+
+              URL.revokeObjectURL(audioUrl); 
+
+              if (audioRef.current && audioRef.current.src === audioUrl) {
+                  audioRef.current.onplaying = null;
+                  audioRef.current.onloadedmetadata = null;
+                  audioRef.current.ontimeupdate = null;
+                  audioRef.current.onended = null;
+                  audioRef.current.onerror = null;
+                  audioRef.current = null;
+              }
+          };
+
+          audioRef.current.onplaying = () => {
+              if (playbackState.index === index) {
+                  setPlaybackState({ index: index, state: 'playing' });
+              }
+          };
+
+          audioRef.current.onended = () => {
+              if (!manualEndTriggeredRef.current) {
+                  manualEndTriggeredRef.current = true; 
+                  handleAudioEndCleanup('onended');
+              }
+          };
+
+          audioRef.current.onerror = (e) => {
+              if (playbackState.index === index) {
+                  setPlaybackState({ index: index, state: 'error' });
+              }
+              handleAudioEndCleanup('onerror');
+          };
+
+          audioRef.current.ontimeupdate = () => {
+              if (audioRef.current && !manualEndTriggeredRef.current) {
+                  const currentTime = audioRef.current.currentTime;
+                  const duration = audioRef.current.duration;
+                  if (duration && isFinite(duration) && duration > 0 && (duration - currentTime < 0.2)) {
+                      manualEndTriggeredRef.current = true; 
+                      handleAudioEndCleanup('ontimeupdate');
+                  }
+              }
+          };
+
+          await audioRef.current.play();
+
+      } catch (error) {
+          if (playbackState.index === index && playbackState.state === 'loading') {
+              setPlaybackState({ index: index, state: 'error' });
+          }
+          if (audioRef.current) {
+              if (audioRef.current.src && audioRef.current.src.startsWith('blob:')) {
+                  URL.revokeObjectURL(audioRef.current.src);
+              }
+              audioRef.current = null;
+          }
+          manualEndTriggeredRef.current = false;
+      }
+  };
+
+  React.useEffect(() => {
+      return () => {
+          if (audioRef.current) {
+              audioRef.current.pause();
+              if (audioRef.current.src && audioRef.current.src.startsWith('blob:')) {
+                  URL.revokeObjectURL(audioRef.current.src);
+              }
+              audioRef.current = null;
+          }
+      };
+  }, []);
 
 
 
@@ -181,13 +329,12 @@ const Home = () => {
       }
     };
 
-    const fetchOrders = async () => {
-      if (restId && user) {
-        const orders = await getOrders(restId, user.uid);
-        if (orders)
-          setOrders(orders);
-      }
-    };
+    let unsubscribe: (() => void) | undefined;
+    if (restId && user) {
+      unsubscribe = watchOrders(restId, user.uid, (updatedOrders) => {
+        setOrders(updatedOrders);
+      });
+    }
     const fetchCategoryItems = async () => {
       if(restId) {
       const categoryitems = await getAllCategories(restId);
@@ -197,9 +344,9 @@ const Home = () => {
     }
     fetchCategoryItems();
     fetchMenuItems();
-    fetchOrders();
-
-    console.log(menuItems)
+    return () => {
+      if (unsubscribe) unsubscribe();
+    };
 
   }, [restId, user])
 
@@ -212,28 +359,19 @@ const Home = () => {
 
   const handleAddToCart = () => {
     if (!orderItems || orderItems.length === 0) {
-      console.error("orderItems is not initialized or empty");
       return;
     }
     clearCart();
-    console.log("orderItems", orderItems);
   
-    orderItems.map(async (item) => {
-      console.log("Processing order item: ", item);
-  
+    orderItems.map(async (item) => {  
       const menuItem = menuItems.find(food => food.name.toLowerCase() === item.name.toLowerCase());
-      console.log("Found menu item: ", menuItem);
   
       if (menuItem) {
-        console.log("Fetching customizations for menu item: ", menuItem.name);
         const customization = await getOneMenuItemCustomizations(restId, { name: menuItem.name, customizationIds: menuItem.customizationIds });
-        console.log("Fetched customizations: ", customization);
   
         if (menuItem) {
-          console.log("Mapping menuItem customizations...");
           const mappedCustomizations = menuItem.customizationIds.map((customizationId) => {
             const matchedCustomization = customization?.find(custom => custom.id === customizationId);
-            console.log("Matching customization for ID ", customizationId, ": ", matchedCustomization);
           
             if (matchedCustomization) {
               const orderCustomization = item.customizations.find((cust: any) => cust.name.toLowerCase() === matchedCustomization.name.toLowerCase());
@@ -259,7 +397,6 @@ const Home = () => {
             return null; 
           });
   
-          console.log("Mapped customizations before filtering nulls: ", mappedCustomizations);
   
           const cartItem = {
             id: menuItem.id,
@@ -277,16 +414,13 @@ const Home = () => {
           };
           cartItem.price = cartItem.price + cartItem.selectedCustomizations.reduce((acc, curr) => { return acc + curr.customizationOptions.reduce((acc, curr) => { return acc + curr.price }, 0) }, 0);
   
-          console.log("Constructed cart item: ", cartItem);
   
           addToCart(cartItem);
-          console.log("Added to cart: ", cartItem);
         }
       }
     });
   
     setAIClassification("");
-    console.log("AI Classification reset");
   };
   
   
@@ -646,35 +780,70 @@ const Home = () => {
                   </>
                 )}
               </Box>
-            </Box>
-          ))}
+              {!item.isCustomer && (
+                <IconButton
+                  size="small"
+                  sx={{
+                  borderRadius: '50%',
+                  backgroundColor: '#462B9C',
+                  color: 'white',
+                  '&:hover': { backgroundColor: '#5E3BBF' },
+                  '&:active': { backgroundColor: '#462B9C' },
+                  '&:focus': { outline: 'none' },
+                  marginLeft: 1,
+                  height: 40,
+                  width: 40,
+                  opacity: (playbackState.index !== null && playbackState.index !== index) || playbackState.state === 'error' ? 0.5 : 1,
+                  }}
+                  onClick={() => handlePlayToggleBackend(item.message, index,true)}
+                  disabled={
+                    (playbackState.state === 'loading' || playbackState.state === 'playing') && playbackState.index !== index
+                  }
+                >
+                  {playbackState.index === index && playbackState.state === 'loading' ? (
+                  <CircularProgress 
+                    size={24} 
+                    sx={{ color: 'white' }} 
+                    
+                  />
+                  ) : playbackState.index === index && playbackState.state === 'playing' ? (
+                  <StopIcon />
+                  ) : playbackState.index === index && playbackState.state === 'error' ? (
+                  <ReplayIcon />
+                  ) : (
+                  <PlayArrowIcon /> 
+                  )}
+                </IconButton>
+              )}
+              </Box>
+              ))}
 
-          {isAILoading && chatMessages.length > 0 && chatMessages[chatMessages.length - 1].isCustomer && (
-            <Box
-              sx={{
+              {isAILoading && chatMessages.length > 0 && chatMessages[chatMessages.length - 1].isCustomer && (
+              <Box
+                sx={{
                 display: "flex",
                 justifyContent: "flex-start",
                 marginBottom: 2,
-              }}
-            >
-              <Box
+                }}
+              >
+                <Box
                 sx={{
                   backgroundColor: "#f4e6ff",
                   borderRadius: "10px",
                   padding: 2,
                   maxWidth: "80%",
                 }}
-              >
+                >
                 <Lottie
                   animationData={ai_loading_options.animationData}
                   loop={ai_loading_options.loop}
                   autoplay={ai_loading_options.autoplay}
                   style={{ width: 150, height: 'auto' }}
                 />
+                </Box>
               </Box>
+              )}
             </Box>
-          )}
-        </Box>
         <Box sx={{ display: "flex", alignItems: "center", justifyContent: "space-between", padding: 2, borderTop: "1px solid #d0d0d0" }}>
           {!isListening ?
           <TextField
