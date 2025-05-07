@@ -27,6 +27,7 @@ import useReward from '@/hooks/loyalty/reward/useReward';
 import useAddReward from '@/hooks/loyalty/reward/useAddReward';
 import useDeleteEarning from '@/hooks/loyalty/earn/useDeleteEarning';
 import useDeleteReward from '@/hooks/loyalty/reward/useDeleteReward';
+import HelpBubble from '@/components/HelpBubble';
 
 export default function LoyaltyProgramManager() {
   const [earnDescription, setEarnDescription] = useState('');
