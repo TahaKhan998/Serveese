@@ -621,7 +621,7 @@ const DashboardPage: React.FC = () => {
                               variant="contained"
                               color="secondary"
                               sx={{
-                                fontSize: "1rem",
+                                fontSize: { xs: "0.3rem", sm: "0.35rem", md: "0.4rem", lg: "0.45rem", xl: "0.5rem" },
                                 borderRadius: "20px",
                                 color: "#ffffff",
                               }}
@@ -636,7 +636,7 @@ const DashboardPage: React.FC = () => {
                               variant="contained"
                               color="secondary"
                               sx={{
-                                fontSize: "1rem",
+                                fontSize: { xs: "0.3rem", sm: "0.35rem", md: "0.4rem", lg: "0.45rem", xl: "0.5rem" },
                                 borderRadius: "20px",
                                 color: "#ffffff",
                               }}
