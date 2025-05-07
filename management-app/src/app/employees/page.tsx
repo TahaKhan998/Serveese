@@ -43,6 +43,7 @@ import { Employee, EmployeeStatus } from "@/types/common";
 import { useUserAuth } from "@/contexts/UserAuthContext";
 import useEmployees from "@/hooks/employee/useEmployee";
 import useUpdateStatus from "@/hooks/employee/useUpdateStatus";
+import HelpBubble from "@/components/HelpBubble";
 
 const SORT_OPTIONS = {
   ALPHABETICAL: "alphabetical",
@@ -252,7 +253,7 @@ export default function EmployeeManagement() {
   };
 
   return (
-    <Box sx={{ minHeight: "100vh", p: 4 }}>
+    <Box sx={{ minHeight: "100vh", p: { md: 2.5, lg: 3, xl: 4 } }}>
       <Box
         sx={{
           display: "flex",
@@ -263,7 +264,7 @@ export default function EmployeeManagement() {
           gap: 2,
         }}
       >
-        <Typography variant="h4" fontWeight="bold" color="textPrimary">
+        <Typography sx={{ fontSize: { md: '1.75rem', lg: '2rem', xl: '2.25rem' } }} variant="h4" fontWeight="bold" color="textPrimary">
           Staff Manager
         </Typography>
         <Box
@@ -284,9 +285,10 @@ export default function EmployeeManagement() {
                   checked={showOffDuty}
                   onChange={(e) => setShowOffDuty(!showOffDuty)}
                   color="primary"
+                  size="small"
                 />
               }
-              label="Show Off Duty"
+              label={<Typography sx={{ fontSize: { md: '0.875rem', lg: '0.9rem' } }}>Show Off Duty</Typography>}
             />
             <FormControlLabel
               control={
@@ -294,9 +296,10 @@ export default function EmployeeManagement() {
                   checked={showBreak}
                   onChange={(e) => setShowBreak(!showBreak)}
                   color="primary"
+                  size="small"
                 />
               }
-              label="Show Break"
+              label={<Typography sx={{ fontSize: { md: '0.875rem', lg: '0.9rem' } }}>Show Break</Typography>}
             />
           </Box>
           {/* Sorting Options */}
@@ -310,10 +313,9 @@ export default function EmployeeManagement() {
                 label="Sort Employees"
                 onChange={(e) => {
                   setSortOption(e.target.value);
-                  // Optionally call applySorting() if you want to re-sort manually now:
                   applySorting();
                 }}
-                sx={{ backgroundColor: "white" }}
+                sx={{ backgroundColor: "white", fontSize: {md: '0.875rem', lg: '0.9rem'} }}
               >
                 <MenuItem value={SORT_OPTIONS.ALPHABETICAL}>
                   Sort by Name (A-Z)
@@ -330,7 +332,11 @@ export default function EmployeeManagement() {
           {/* Add Employee Button */}
           <Button
             variant="contained"
-            sx={{ bgcolor: "#4caf50", "&:hover": { bgcolor: "#388e3c" } }}
+            sx={{
+                 fontSize: { md: '0.8rem', lg: '0.9rem', xl: '0.95rem' },
+                 padding: { md: '6px 12px', lg: '8px 16px' },
+                 bgcolor: "#4caf50", "&:hover": { bgcolor: "#388e3c" } ,
+              }}
             onClick={handleDialogOpen}
           >
             Add Employee
@@ -340,40 +346,70 @@ export default function EmployeeManagement() {
       {/* Notification System */}
       <Card sx={{ mb: 4, boxShadow: 3 }}>
         <CardContent>
-          <Typography variant="h6" gutterBottom color="textPrimary">
+          <Typography variant="h6" sx={{ fontSize: { md: '1rem', lg: '1.1rem', xl: '1.15rem' } }} gutterBottom color="textPrimary">
             Send Notification
           </Typography>
-          <Box sx={{ display: "flex", gap: 2, flexWrap: "wrap" }}>
-            <FormControl sx={{ flex: 1 }}>
+          <Box sx={{ display: "flex", gap: 2, flexWrap: {xs: "wrap", md: "nowrap"} }}>
+            <FormControl sx={{display: "flex", flex: 1 }}>
               <Autocomplete
-                sx={{ height: 50 }}
-                options={employees.map((employee) => employee.employeeName)}
-                getOptionLabel={(option) => option || ""}
-                value={selectedEmployee}
-                onChange={(event, newValue) =>
-                  setSelectedEmployee(newValue || null)
-                }
-                renderInput={(params) => (
-                  <TextField {...params} label="Assigned Employee" />
-                )}
+              options={employees.map((employee) => employee.employeeName)}
+              getOptionLabel={(option) => option || ""}
+              value={selectedEmployee}
+              onChange={(event, newValue) =>
+                setSelectedEmployee(newValue || null)
+              }
+              renderInput={(params) => (
+                <TextField
+                {...params}
+                label="Select Employee"
+                size="small"
+                sx={{
+                  height: '40px',
+                  '& .MuiInputBase-root': {
+                    height: '100%',
+                  },
+                  '& .MuiInputBase-input': {
+                  fontSize: '0.55rem',
+                  padding: '10px 14px',
+                  },
+                  '& .MuiInputLabel-root': {
+                  fontSize: '0.55rem',
+                  padding: '5px 14px',
+                  },
+                }}
+                />
+              )}
+              renderOption={(props, option, state) => {
+                const { index, ...rest } = state;
+                return (
+                <li {...props} key={index} style={{ fontSize: '0.45rem' }}>
+                  {option}
+                </li>
+                );
+              }}
               />
             </FormControl>
-            <TextareaAutosize
+            <TextField
               placeholder="Enter notification message..."
               value={notification}
               onChange={(e) => setNotification(e.target.value)}
-              style={{
-                width: 400,
-                height: 56,
-                minHeight: 56,
-                maxHeight: "auto",
-                borderRadius: "8px",
-                backgroundColor: "#fff",
-                flex: 6,
-                border: "1px solid #ccc",
-                textAlign: "left",
-                paddingLeft: 10,
-                lineHeight: "56px",
+              multiline
+              minRows={1} 
+              size="small" 
+              sx={{
+                height: '40px',
+                flexGrow: { xs: 1, md: 3 },
+                '& .MuiOutlinedInput-root': {
+                  backgroundColor: '#fff',
+                  height: '100%',
+                },
+                '& .MuiInputBase-input': {
+                  fontSize: '0.55rem',
+                  padding: '10px 14px',
+                },
+                '& .MuiInputLabel-root': {
+                  fontSize: '0.55rem',
+                },
               }}
             />
             <Button
@@ -423,6 +459,7 @@ export default function EmployeeManagement() {
             onChange={handleFieldChange}
             fullWidth
             margin="normal"
+            size="small"
           />
           <TextField
             label="Employee Email"
@@ -431,6 +468,7 @@ export default function EmployeeManagement() {
             onChange={handleFieldChange}
             fullWidth
             margin="normal"
+            size="small"
           />
           <TextField
             label="Employee Phone No."
@@ -439,17 +477,23 @@ export default function EmployeeManagement() {
             onChange={handleFieldChange}
             fullWidth
             margin="normal"
+            size="small"
           />
         </DialogContent>
         <DialogActions>
-          <Button onClick={handleDialogClose} color="primary">
+          <Button onClick={handleDialogClose} color="primary" size="small">
             Cancel
           </Button>
-          <Button onClick={handleAddEmployee} color="primary">
+          <Button onClick={handleAddEmployee} color="primary" size="small">
             Add
           </Button>
         </DialogActions>
       </Dialog>
+      <HelpBubble message={
+        "Manage your team here!\\n" +
+        "View employee details, change work statuses, and send kudos to appreciate outstanding effort.\\n" +
+        "Stay organized and keep your team motivated!"
+      } />
     </Box>
   );
 }

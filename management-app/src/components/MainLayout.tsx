@@ -40,6 +40,7 @@ import {
   DialogTitle,
   Button,
   Tooltip,
+  Container,
 } from "@mui/material";
 import { notificationsDummy, todoListData } from "@/app/data";
 import CancelOutlinedIcon from "@mui/icons-material/CancelOutlined";
@@ -48,6 +49,7 @@ import BadgeIcon from "@mui/icons-material/Badge";
 import CheckCircleOutlineIcon from "@mui/icons-material/CheckCircleOutline";
 import { Notification, Employee, EmployeeStatus } from "@/types/common";
 import LoyaltyIcon from "@mui/icons-material/Loyalty";
+import Image from "next/image";
 
 const drawerWidth = 270;
 
@@ -112,66 +114,70 @@ interface AppBarProps extends MuiAppBarProps {
 
 const AppBar = styled(MuiAppBar, {
   shouldForwardProp: (prop) => prop !== "open",
-})<AppBarProps>(({ theme }) => ({
+})<AppBarProps>(({ theme, open }) => ({
   zIndex: theme.zIndex.drawer + 1,
   transition: theme.transitions.create(["width", "margin"], {
     easing: theme.transitions.easing.sharp,
     duration: theme.transitions.duration.leavingScreen,
   }),
-  minHeight: "100px",
-  "& .MuiToolbar-root": {
-    minHeight: "100px",
+  md: "900px", lg: "1200px", xl: "1536px",
+  minHeight: theme.spacing(9), 
+  [theme.breakpoints.up("md")]: {
+    minHeight: theme.spacing(9), 
   },
-  variants: [
-    {
-      props: ({ open }) => open,
-      style: {
-        marginLeft: drawerWidth,
-        width: `calc(100% - ${drawerWidth}px)`,
-        transition: theme.transitions.create(["width", "margin"], {
-          easing: theme.transitions.easing.sharp,
-          duration: theme.transitions.duration.enteringScreen,
-        }),
-      },
+  [theme.breakpoints.up("lg")]: {
+    minHeight: theme.spacing(10.5), 
+  },
+  [theme.breakpoints.up("xl")]: {
+    minHeight: theme.spacing(12.5),
+  },
+  "& .MuiToolbar-root": {
+    minHeight: theme.spacing(9),
+    [theme.breakpoints.up("md")]: {
+      minHeight: theme.spacing(9),
+      paddingLeft: theme.spacing(2),
+      paddingRight: theme.spacing(2),
     },
-  ],
+    [theme.breakpoints.up("lg")]: {
+      minHeight: theme.spacing(10.5),
+      paddingLeft: theme.spacing(2.5),
+      paddingRight: theme.spacing(2.5),
+    },
+    [theme.breakpoints.up("xl")]: {
+      minHeight: theme.spacing(12.5),
+      paddingLeft: theme.spacing(3),
+      paddingRight: theme.spacing(3),
+    },
+  },
+  ...(open && {
+    marginLeft: drawerWidth,
+    width: `calc(100% - ${drawerWidth}px)`,
+    transition: theme.transitions.create(["width", "margin"], {
+      easing: theme.transitions.easing.sharp,
+      duration: theme.transitions.duration.enteringScreen,
+    }),
+  }),
 }));
 
 const Drawer = styled(MuiDrawer, {
   shouldForwardProp: (prop) => prop !== "open",
-})(({ theme }) => ({
-  width: drawerWidth,
+})(({ theme, open }) => ({
   flexShrink: 0,
   whiteSpace: "nowrap",
   boxSizing: "border-box",
-  paddingTop: "100px",
-  height: `100%`,
-  variants: [
-    {
-      props: ({ open }) => open,
-      style: {
-        ...openedMixin(theme),
-        "& .MuiDrawer-paper": {
-          ...openedMixin(theme),
-          paddingTop: "0px",
-          height: `100%`,
-          borderBottomRightRadius: "120px",
-        },
-      },
-    },
-    {
-      props: ({ open }) => !open,
-      style: {
-        ...closedMixin(theme),
-        "& .MuiDrawer-paper": {
-          ...closedMixin(theme),
-          paddingTop: "0",
-          height: `100%`,
-          borderBottomRightRadius: "120px",
-        },
-      },
-    },
-  ],
+  height: '100%',
+  overflowX: 'hidden',
+  overflowY: 'auto', 
+  ...(open ? openedMixin(theme) : closedMixin(theme)),
+
+  "& .MuiDrawer-paper": {
+    height: '100%',
+    paddingTop: 0,
+    overflowX: 'hidden',
+    overflowY: 'auto', 
+    borderBottomRightRadius: theme.breakpoints.down('lg') ? 0 : '120px',
+    ...((open ? openedMixin(theme) : closedMixin(theme))),
+  },
 }));
 
 const mapStatusForUpload = (
@@ -349,10 +355,10 @@ export const MainLayout = ({ children }: { children: React.ReactNode }) => {
               edge="start"
               sx={[
                 {
-                  marginRight: 5,
-                  width: 70,
+                  mr: { md: 1.5, lg: 2 },
+                  p: { md: 1, lg: 1.25 },
+                  display: open ? "none" : "flex",
                 },
-                open ? { display: "none" } : { display: "flex" },
               ]}
             >
               <MenuIcon />
@@ -362,43 +368,46 @@ export const MainLayout = ({ children }: { children: React.ReactNode }) => {
               aria-label="open drawer"
               onClick={handleDrawerClose}
               edge="start"
-              sx={[
-                {
-                  marginRight: 5,
-                  width: 70,
-                },
-                !open ? { display: "none" } : { display: "flex" },
-              ]}
+              sx={{
+                mr: { md: 1.5, lg: 2 },
+                p: { md: 1, lg: 1.25 },
+                display: !open ? "none" : "flex",
+              }}
             >
               <ChevronLeftIcon />
             </IconButton>
             <Typography
               className="text-purple-800"
-              variant="h2"
+              variant="h5"
               component="div"
+              sx={{
+                color: 'primary.main',
+                fontWeight: 'bold',
+                fontSize: { md: '1.6rem', lg: '2rem', xl: '2.05rem' },
+                ml: { md: 1, lg: 1.5 },
+                whiteSpace: 'nowrap',
+                overflow: 'hidden',
+                textOverflow: 'ellipsis',
+              }}
             >
               {pageTitle}
             </Typography>
           </div>
           <div style={{ display: "flex", alignItems: "center" }}>
-            <div>
+            <Box sx={{ display: "flex", alignItems: "center", ml: 'auto' }}>
               <Tooltip title="Notifications">
                 <IconButton
-                  onClick={handleOpen}
-                  className="hover:bg-gray-100 transition-all"
+                  onClick={handleOpen} 
+                  sx={{
+                    p: { md: 0.75, lg: 1 },
+                    mr: { md: 0.5, lg: 1 },
+                    '&:hover': { backgroundColor: '#eeeeee' }
+                  }}
                 >
-                  <Badge
-                    badgeContent={notifications.length}
-                    color="error"
-                    max={9}
-                    anchorOrigin={{
-                      vertical: "top",
-                      horizontal: "right",
-                    }}
-                  >
+                  <Badge badgeContent={notifications.length} color="error" max={9} anchorOrigin={{ vertical: 'top', horizontal: 'right' }}>
                     <NotificationsNoneOutlinedIcon
                       fontSize="medium"
-                      className="text-blue-600"
+                      sx={{ color: '#000' }} 
                     />
                   </Badge>
                 </IconButton>
@@ -417,8 +426,16 @@ export const MainLayout = ({ children }: { children: React.ReactNode }) => {
                   horizontal: "right",
                 }}
                 PaperProps={{
-                  className:
-                    "rounded-xl shadow-lg border border-gray-100 w-96 max-h-[500px] overflow-auto",
+                  sx: {
+                      borderRadius: theme.shape.borderRadius * 1.5, 
+                      boxShadow: theme.shadows[5],
+                      border: `1px solid ${theme.palette.divider}`,
+                      width: { xs: '90vw', sm: 350, md: 384, lg: 420 }, 
+                      maxWidth: '95vw', 
+                      maxHeight: { xs: '70vh', md: '500px' }, 
+                      overflow: 'auto',
+                      mt: 1,
+                  },
                 }}
               >
                 <Box className="p-4 border-b border-gray-200 flex justify-between items-center">
@@ -493,10 +510,15 @@ export const MainLayout = ({ children }: { children: React.ReactNode }) => {
                   </Box>
                 )}
               </Menu>
-            </div>
+            </Box>
             <FormControl
-              sx={{ m: 1, width: 250, marginRight: 8, marginLeft: 8 }}
-            >
+              size="small"
+              sx={{
+                m: { md: 1 },
+                minWidth: { md: 120, lg: 140, xl: 150 },
+                width: { md: 140, lg: 160, xl: 190 },
+              }}
+              >
               <InputLabel id="status-label">Status</InputLabel>
               <Select
                 labelId="status-label"
@@ -519,20 +541,27 @@ export const MainLayout = ({ children }: { children: React.ReactNode }) => {
                   ))}
               </Select>
             </FormControl>
-
-            <img
-              src="https://i.pravatar.cc/300"
-              alt="Profile"
-              style={{
-                width: "80px",
-                height: "80px",
-                borderRadius: "50%",
-                marginRight: "20px",
+            <Box sx={{ display: 'flex', alignItems: 'center', ml: { md: 1, lg: 1.5 } }}>
+              <img
+                src="https://i.pravatar.cc/300"
+                alt="Profile"
+                width={parseInt(theme.spacing(5))}
+                height={parseInt(theme.spacing(5))}
+                style={{ borderRadius: "50%", objectFit: 'cover' }}
+              />
+              </Box>
+              <Typography
+              variant="body1"
+              component="div"
+              sx={{
+                display: { md: 'block' },
+                ml: { md: 1, lg: 1.5 },
+                whiteSpace: 'nowrap',
+                color: '#000',
+                fontSize: { md: '0.875rem', lg: '0.95rem', xl: '1rem' }
               }}
-            />
-            <Typography variant="h4" component="div">
-              Welcome,{" "}
-              {authEmployee?.employeeRole.isEmployee ? "Employee" : "Manager"}
+            >
+              Welcome, {authEmployee?.employeeRole.isEmployee ? "Employee" : "Manager"}
             </Typography>
           </div>
         </Toolbar>
@@ -540,32 +569,32 @@ export const MainLayout = ({ children }: { children: React.ReactNode }) => {
       <Drawer variant="permanent" open={open}>
         <DrawerHeader
           sx={{
+            minHeight: { 
+              md: theme.spacing(9),
+              lg: theme.spacing(10.5),
+              xl: theme.spacing(12.5),
+            },
             justifyContent: "center",
-            alignItems: open ? "center" : "end",
-            height: "15%",
+            alignItems: 'center',
+            px: open ? 2 : 1, 
+            py:0,
           }}
         >
           {!open ? (
-            <img
-              src="../logo_vertical_transparent.png"
-              alt="Logo"
-              style={{
-                height: "auto",
-                transition: "none",
-                transform: "none",
-                marginBottom: 20,
-              }}
+            <Image
+              src="/logo_vertical_transparent.png" 
+              alt="Logo Small"
+              width={40} 
+              height={60} 
+              style={{ objectFit: 'contain', marginTop: theme.spacing(0.5) }}
             />
           ) : (
-            <img
-              src="../logo_horizontal_transparent.png"
-              alt="Logo"
-              style={{
-                width: "100%",
-                height: "auto",
-                transition: "none",
-                transform: "none",
-              }}
+            <Image
+              src="/logo_horizontal_transparent.png" 
+              alt="Logo Full"
+              width={160} 
+              height={50} 
+              style={{ objectFit: 'contain', maxWidth: '90%' }}
             />
           )}
         </DrawerHeader>
@@ -574,11 +603,24 @@ export const MainLayout = ({ children }: { children: React.ReactNode }) => {
           sx={{
             display: "flex",
             flexDirection: "column",
-            height: "80%",
+            height: "100%",
             justifyContent: "space-between",
+            overflowY: 'auto',
+            overflowX: 'hidden',
+            "&::-webkit-scrollbar": {
+                    width: "6px",
+                  },
+                  "&::-webkit-scrollbar-thumb": {
+                    backgroundColor: "#7e57c2",
+                    borderRadius: "12px", 
+                  },
+                  "&::-webkit-scrollbar-track": {
+                    backgroundColor: "#f0f0f0", 
+                    borderRadius: "12px",
+                  },
           }}
         >
-          <List>
+          <List sx={{py:0}}>
             {(authEmployee?.employeeRole.isEmployee
               ? ["Home", "Orders", "Menu", "Customizations", "Categories"]
               : [
@@ -630,23 +672,17 @@ export const MainLayout = ({ children }: { children: React.ReactNode }) => {
                     {icons[index]}
                   </ListItemIcon>
                   <ListItemText
-                    primaryTypographyProps={{ fontSize: "24px" }}
+                    primaryTypographyProps={{
+                      fontSize: { md: '0.95rem', lg: '1rem', xl: '1.1rem' }
+                    }}
                     primary={text}
-                    sx={[
-                      open
-                        ? {
-                            opacity: 1,
-                          }
-                        : {
-                            opacity: 0,
-                          },
-                    ]}
+                    sx={{ opacity: open ? 1 : 0 }}
                   />
                 </ListItemButton>
               </ListItem>
             ))}
           </List>
-          <List>
+          <List sx={{py:0}}>
             {(authEmployee?.employeeRole.isManager
               ? ["Employees", "Analytics", "Settings", "Logout"]
               : ["Settings", "Logout"]
@@ -689,28 +725,45 @@ export const MainLayout = ({ children }: { children: React.ReactNode }) => {
                   >
                     {icons2[index]}
                   </ListItemIcon>
-                  <ListItemText
-                    primaryTypographyProps={{ fontSize: "24px" }}
-                    primary={text}
-                    sx={[
-                      open
-                        ? {
-                            opacity: 1,
-                          }
-                        : {
-                            opacity: 0,
-                          },
-                    ]}
-                  />
+                    <ListItemText
+                      primaryTypographyProps={{
+                        fontSize: { md: '0.95rem', lg: '1rem', xl: '1.1rem' }
+                      }}
+                      primary={text}
+                      sx={{ opacity: open ? 1 : 0 }}
+                    />
                 </ListItemButton>
               </ListItem>
             ))}
           </List>
         </Box>
       </Drawer>
-      <DrawerHeader />
-      <Box component="main" className="mt-20" sx={{ flexGrow: 1, p: 3 }}>
-        {children}
+      <Box
+        component="main"
+        sx={{
+          flexGrow: 1,
+          p: { md: 2, lg: 2.5, xl: 3 }, 
+          marginTop: {
+            md: theme.spacing(9),
+            lg: theme.spacing(10.5),
+            xl: theme.spacing(12.5),
+          },
+        }}
+      >
+      <Container
+          sx={{
+            px: { md: 1, lg: 1.5, xl: 2 },
+            maxWidth: {
+              xs: '100%', 
+              sm: '720px',
+              md: '960px',
+              lg: '1140px',
+              xl: '1360px',
+            },
+          }}
+        >
+          {children}
+       </Container>
       </Box>
     </Box>
   );

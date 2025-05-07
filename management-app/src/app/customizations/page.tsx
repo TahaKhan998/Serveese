@@ -23,12 +23,22 @@ import {
   FormControlLabel,
   Checkbox,
 } from "@mui/material";
+import {
+  tableContainerResponsiveHeight,
+  tableHeaderCellStyles,
+  tableBodyCellStyles,
+  tableButtonStyles,
+  paginationContainerStyles,
+  paginationComponentStyles,
+  MuiBoxScrollbarStyles
+} from '@/styles/tableStyles';
 import EditNoteIcon from '@mui/icons-material/EditNote';
 import { Customization, CustomizationOption } from "@/types/common";
 import { addDoc, collection, deleteDoc, doc, getDocs, setDoc, Timestamp, updateDoc, writeBatch } from "firebase/firestore";
 
 import { db } from "@/app/firebase/config"
 import { useUserAuth } from "@/contexts/UserAuthContext";
+import HelpBubble from "@/components/HelpBubble";
 
 const CustomizationsPage: React.FC = () => {
   const [customizationItems, setCustomizationItems] = useState<Customization[]>([]);
@@ -340,8 +350,8 @@ const CustomizationsPage: React.FC = () => {
           color: "#FFFFFF",
           borderRadius: "12px",
           fontWeight: "bold",
-          fontSize: "1.8rem",
-          padding: "12px 24px",
+          fontSize: { md: '0.9rem', lg: '1rem', xl: '1.1rem' },
+          padding: { md: '8px 16px', lg: '10px 20px', xl: '12px 24px' },
           marginBottom: "20px",
           "&:hover": {
             backgroundColor: "#FFC700",
@@ -356,64 +366,53 @@ const CustomizationsPage: React.FC = () => {
         height: "70vh",
         display: "flex",
         flexDirection: "column",
-        p: 3, "& .MuiBox-root::-webkit-scrollbar": {
-          width: "6px",
-        },
-        "& .MuiBox-root::-webkit-scrollbar-thumb": {
-          backgroundColor: "#7e57c2",
-          borderRadius: "12px",
-        },
-        "& .MuiBox-root::-webkit-scrollbar-track": {
-          backgroundColor: "#f0f0f0",
-          borderRadius: "12px",
-        },
+        padding: { xs: 1.5, sm: 2, md: 2.5, lg: 3 },
       }}>
-        <Box sx={{ overflowY: "auto", flexGrow: 1 }}>
+        <Box sx={{ overflowY: "auto", flexGrow: 1, ...MuiBoxScrollbarStyles }}>
           <Table>
             <TableHead>
               <TableRow>
-                <TableCell sx={{ fontWeight: "bold", fontSize: "1.3rem", textAlign: "center" }}>Customization Name</TableCell>
-                {authEmployee?.employeeRole.isManager &&<TableCell sx={{ fontWeight: "bold", fontSize: "1.3rem", textAlign: "center" }}>Created By</TableCell>}
-                {authEmployee?.employeeRole.isManager &&<TableCell sx={{ fontWeight: "bold", fontSize: "1.3rem", textAlign: "center" }}>Last Updated</TableCell>}
-                <TableCell sx={{ fontWeight: "bold", fontSize: "1.3rem", textAlign: "center" }}>Type</TableCell>
+                <TableCell sx={{...tableHeaderCellStyles, textAlign: "center" }}>Customization Name</TableCell>
+                {authEmployee?.employeeRole.isManager && <TableCell sx={{...tableHeaderCellStyles, textAlign: "center" }}>Created By</TableCell>}
+                {authEmployee?.employeeRole.isManager && <TableCell sx={{...tableHeaderCellStyles, textAlign: "center" }}>Last Updated</TableCell>}
+                <TableCell sx={{...tableHeaderCellStyles, textAlign: "center" }}>Type</TableCell>
+                {authEmployee?.employeeRole.isManager && <TableCell sx={{...tableHeaderCellStyles, textAlign: "center", width: { md: '150px', lg: '180px' } }}>Actions</TableCell>}
               </TableRow>
             </TableHead>
             <TableBody>
               {paginatedItems.map((item, index) => (
                 <React.Fragment key={index}>
                   <TableRow onClick={() => toggleRow(index)}>
-                    <TableCell sx={{ fontSize: "1.1rem", textAlign: "center" }}>{item.name}</TableCell>
+                  <TableCell sx={tableBodyCellStyles}>{item.name}</TableCell>
                     {authEmployee?.employeeRole.isManager &&<TableCell sx={{ fontSize: "1.1rem", textAlign: "center" }}><Button
                                                     variant="outlined"
-                                                    sx={{ borderRadius: "20px", fontSize: { xs: "0.8rem", sm: "1.0rem", md: "1.1rem" } }}
+                                                    sx={{...tableButtonStyles, borderColor: 'primary.main', color: 'primary.main'}}
                                                   >
                                                     {item.addedBy}
                                                   </Button></TableCell> }
-                    {authEmployee?.employeeRole.isManager &&<TableCell sx={{ fontSize: "1.1rem", textAlign: "center" }}>{(item.dateAdded).toLocaleString()}</TableCell>}
-                    <TableCell sx={{ fontSize: "1.1rem", textAlign: "center", color: item.isMandatory ? "red" : "green" }}>{item.isMandatory ? "Mandatory" : "Optional"}</TableCell>
+                    {authEmployee?.employeeRole.isManager &&<TableCell sx={tableBodyCellStyles}>{(item.dateAdded).toLocaleString()}</TableCell>}
+                    <TableCell sx={{...tableBodyCellStyles, whiteSpace: 'nowrap'}}>{item.isMandatory ? "Mandatory" : "Optional"}</TableCell>
                     {authEmployee?.employeeRole.isManager &&<TableCell sx={{ fontSize: "1.1rem", textAlign: "center" }}>
                       <Button
                         variant="contained"
                         color="secondary"
                         sx={{
-                          fontSize: "1rem",
-                          borderRadius: "50%",
-                          color: "#ffffff",
-                          padding: "10px",
-                          minWidth: "0",
-                          marginRight: 7,
-                        }}
+                              ...tableButtonStyles,
+                              borderRadius: "50%",
+                              padding: { md: '6px', lg: '8px' }, 
+                              minWidth: "0", 
+                              mr: { md: 0.5, lg: 1 },
+                            }}
                         onClick={() => handleDialogOpen(item, index)}
                       >
-                        <EditNoteIcon />
+                        <EditNoteIcon sx={{ fontSize: { md: '1rem', lg: '1.1rem' }, color: '#fff' }} />
                       </Button>
                       <Button
                         variant="contained"
                         color="warning"
                         sx={{
-                          fontSize: "1rem",
-                          borderRadius: "20px",
-                          color: "#ffffff",
+                          ...tableButtonStyles,
+                          color: "#ffffff"
                         }}
                         onClick={() => handleDeleteOpen(index)}
                       >
@@ -427,14 +426,14 @@ const CustomizationsPage: React.FC = () => {
                       colSpan={6}
                     >
                       <Collapse in={openRow === index} timeout="auto" unmountOnExit>
-                        <Box sx={{ margin: 1 }}>
-                          <Typography variant="h6" gutterBottom component="div">
+                        <Box sx={{ margin: 1, py: 1, px: { xs: 1, sm: 2 } }}>
+                        <Typography variant="subtitle1" gutterBottom component="div" sx={{ fontWeight: 'bold', fontSize: { md: '0.8rem', lg: '0.9rem' } }}>
                             Details
                           </Typography>
-                          <Typography variant="body2">
+                          <Typography variant="body2" sx={{ fontSize: { md: '0.7rem', lg: '0.8rem' }, mb: 0.5 }}>
                             <strong>Options:</strong> {item.options.map((option, idx) => idx === item.options.length - 1 ? option.name : `${option.name}, `)}
                           </Typography>
-                          <Typography variant="body2">
+                          <Typography variant="body2" sx={{ fontSize: { md: '0.7rem', lg: '0.8rem' } }}>
                             <strong>
                               {item.isMandatory ? "Mandatory Customization" : "Optional Customization"}
                             </strong>
@@ -448,41 +447,12 @@ const CustomizationsPage: React.FC = () => {
             </TableBody>
           </Table>
         </Box>
-        <Box sx={{ p: 2 }}>
+        <Box sx={paginationContainerStyles}>
           <Pagination
             count={pageCount}
             page={page}
             onChange={handlePageChange}
-            sx={{
-              display: "flex",
-              justifyContent: "center",
-              "& .MuiPagination-ul": {
-                backgroundColor: "#f5f7fa",
-                borderRadius: "30px",
-                padding: "10px 20px",
-                boxShadow: "0px 4px 12px rgba(0, 0, 0, 0.1)",
-                width: "auto",
-                minWidth: `${Math.min(300, pageCount * 50)}px`,
-              },
-              "& .MuiPaginationItem-root": {
-                color: "#666666",
-                fontSize: "1rem",
-                minWidth: "40px",
-                height: "40px",
-              },
-              "& .MuiPaginationItem-root.Mui-selected": {
-                backgroundColor: "#8c9eff",
-                color: "#ffffff",
-                fontWeight: "bold",
-              },
-              "& .MuiPaginationItem-ellipsis": {
-                color: "#999999",
-              },
-              "& .MuiPaginationItem-icon": {
-                color: "#999999",
-                fontSize: "1.5rem",
-              },
-            }}
+            sx={paginationComponentStyles}
           />
         </Box>
       </TableContainer>
@@ -533,7 +503,8 @@ const CustomizationsPage: React.FC = () => {
                       return { ...prev, options: updatedOptions };
                     })
                   }
-                  sx={{ width: "40%", marginRight: 1 }}
+                  sx={{ flexGrow: 1, mr: 1 }}
+                  size="small"
                 />
                 <TextField
                   label="Price"
@@ -546,7 +517,8 @@ const CustomizationsPage: React.FC = () => {
                       return { ...prev, options: updatedOptions };
                     })
                   }
-                  sx={{ width: "20%", marginRight: 1 }}
+                  sx={{ width: { xs: '60px', md: '80px' }, mr: 1 }}
+                  size="small"
                 />
                 <TextField
                   label="Extra Calories"
@@ -559,7 +531,8 @@ const CustomizationsPage: React.FC = () => {
                       return { ...prev, options: updatedOptions };
                     })
                   }
-                  sx={{ width: "20%", marginRight: 1 }}
+                  sx={{ width: { xs: '80px', md: '100px' }, mr: 1 }}
+                  size="small"
                 />
                 <Button
                   variant="outlined"
@@ -570,6 +543,8 @@ const CustomizationsPage: React.FC = () => {
                       options: (prev.options || []).filter((_, i) => i !== index),
                     }));
                   }}
+                  size="small"
+                  sx={{ ...tableButtonStyles, fontSize: {xs: '0.5rem', md: '0.6rem'}, px: 1, py: 0.25}} 
                 >
                   Remove
                 </Button>
@@ -628,6 +603,11 @@ const CustomizationsPage: React.FC = () => {
           {snackbarMessage}
         </Alert>
       </Snackbar>
+      <HelpBubble message={
+        "Manage your Customizations here!\\n" +
+        "Here you can view available options for menu items, such as sizes or extra ingredients,\\n" +
+        "Familiarize yourself with the customization options to better assist customers in choosing their preferences."
+      } />
     </Box>
   );
 };

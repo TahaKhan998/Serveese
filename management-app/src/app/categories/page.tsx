@@ -23,7 +23,18 @@ import {
 import EditNoteIcon from '@mui/icons-material/EditNote';
 import { useUserAuth } from "@/contexts/UserAuthContext";
 import { db } from "@/app/firebase/config"
+import {
+  tableContainerResponsiveHeight,
+  tableHeaderCellStyles,
+  tableBodyCellStyles,
+  tableButtonStyles,
+  paginationContainerStyles,
+  paginationComponentStyles,
+  MuiBoxScrollbarStyles
+} from '@/styles/tableStyles';
+import { styled, useTheme, Theme, CSSObject } from "@mui/material/styles";
 import { collection, deleteDoc, doc, getDocs, setDoc, Timestamp, updateDoc } from "firebase/firestore";
+import HelpBubble from "@/components/HelpBubble";
 
 type CategoryType = Category & { itemCount: number }
 
@@ -31,6 +42,7 @@ const CategoryPage: React.FC = () => {
   const [categories, setCategories] = useState<CategoryType[]>([]);
   const [page, setPage] = useState<number>(1);
   const itemsPerPage = 4;
+  const theme = useTheme();
   const [pageCount, setPageCount] = useState<number>(1);
   const [dialogOpen, setDialogOpen] = useState<boolean>(false);
   const [dialogData, setDialogData] = useState<Partial<CategoryType>>({});
@@ -274,8 +286,8 @@ const CategoryPage: React.FC = () => {
           color: "#FFFFFF",
           borderRadius: "12px",
           fontWeight: "bold",
-          fontSize: "1.8rem",
-          padding: "12px 24px",
+          fontSize: { md: '0.9rem', lg: '1rem', xl: '1.1rem' },
+          padding: { md: '8px 16px', lg: '10px 20px', xl: '12px 24px' },
           marginBottom: "20px",
           "&:hover": {
             backgroundColor: "#FFC700",
@@ -293,28 +305,19 @@ const CategoryPage: React.FC = () => {
           height: "70vh",
           display: "flex",
           flexDirection: "column",
-          p: 3, "& .MuiBox-root::-webkit-scrollbar": {
-            width: "6px",
-          },
-          "& .MuiBox-root::-webkit-scrollbar-thumb": {
-            backgroundColor: "#7e57c2",
-            borderRadius: "12px",
-          },
-          "& .MuiBox-root::-webkit-scrollbar-track": {
-            backgroundColor: "#f0f0f0",
-            borderRadius: "12px",
-          },
+          padding: { xs: 1.5, sm: 2, md: 2.5, lg: 3 },
         }}
       >
-        <Box sx={{ overflowY: "auto", flexGrow: 1 }}>
+        <Box sx={{ overflowY: "auto", flexGrow: 1, ...MuiBoxScrollbarStyles }}>
           <Table>
             <TableHead>
               <TableRow>
-                <TableCell sx={{ fontWeight: "bold", fontSize: "1.3rem", textAlign: "center" }}>Category Image</TableCell>
-                <TableCell sx={{ fontWeight: "bold", fontSize: "1.3rem", textAlign: "center" }}>Category Name</TableCell>
-                <TableCell sx={{ fontWeight: "bold", fontSize: "1.3rem", textAlign: "center" }}>Menu Items Count</TableCell>
-                {authEmployee?.employeeRole.isManager &&<TableCell sx={{ fontWeight: "bold", fontSize: "1.3rem", textAlign: "center" }}>Created By</TableCell>}
-                {authEmployee?.employeeRole.isManager &&<TableCell sx={{ fontWeight: "bold", fontSize: "1.3rem", textAlign: "center" }}>Last Updated</TableCell>}
+              <TableCell sx={{...tableHeaderCellStyles, textAlign: "center" }}>Category Image</TableCell>
+              <TableCell sx={{...tableHeaderCellStyles, textAlign: "center" }}>Category Name</TableCell>
+              <TableCell sx={{...tableHeaderCellStyles, textAlign: "center" }}>Menu Items Count</TableCell>
+              {authEmployee?.employeeRole.isManager && <TableCell sx={{...tableHeaderCellStyles, textAlign: "center" }}>Created By</TableCell>}
+              {authEmployee?.employeeRole.isManager && <TableCell sx={{...tableHeaderCellStyles, textAlign: "center" }}>Last Updated</TableCell>}
+              {authEmployee?.employeeRole.isManager && <TableCell sx={{...tableHeaderCellStyles, textAlign: "center", width: { md: '150px', lg: '180px' } }}>Actions</TableCell>}
               </TableRow>
             </TableHead>
             <TableBody>
@@ -325,41 +328,49 @@ const CategoryPage: React.FC = () => {
                       <img
                         src={getImageSrc(item.imageURL)}
                         alt={item.name}
-                        style={{ width: "90px", height: "90px", borderRadius: "50%" }}
+                        style={{
+                             width: parseInt(theme.spacing(7)), 
+                             height: parseInt(theme.spacing(7)),
+                             borderRadius: "50%",
+                             objectFit: "cover",
+                           }}
                       />
                     </TableCell>
-                    <TableCell sx={{ fontSize: "1.1rem", textAlign: "center" }}>{item.name}</TableCell>
-                    <TableCell sx={{ fontSize: "1.1rem", textAlign: "center" }}>{item.itemCount}</TableCell>
+                    <TableCell sx={tableBodyCellStyles}>{item.name}</TableCell>
+                    <TableCell sx={tableBodyCellStyles}>{item.itemCount}</TableCell>
                     {authEmployee?.employeeRole.isManager &&<TableCell sx={{ fontSize: "1.1rem", textAlign: "center" }}><Button
                                                                         variant="outlined"
-                                                                        sx={{ borderRadius: "20px", fontSize: { xs: "0.8rem", sm: "1.0rem", md: "1.1rem" } }}
+                                                                        sx={{...tableButtonStyles, borderColor: 'primary.main', color: 'primary.main'}}
                                                                       >
                                                                         {item.addedBy}
                                                                       </Button></TableCell>}
-                    {authEmployee?.employeeRole.isManager &&<TableCell sx={{ fontSize: "1.1rem", textAlign: "center" }}>{(item.dateAdded).toLocaleString()}</TableCell>}
-                    {authEmployee?.employeeRole.isManager &&<TableCell sx={{ textAlign: "center" }}>
+                    {authEmployee?.employeeRole.isManager &&<TableCell sx={tableBodyCellStyles}>{(item.dateAdded).toLocaleString()}</TableCell>}
+                    {authEmployee?.employeeRole.isManager &&<TableCell sx={{...tableBodyCellStyles, whiteSpace: 'nowrap'}}>
                       <Button
                         variant="contained"
                         color="secondary"
                         sx={{
-                          fontSize: "1rem",
-                          borderRadius: "50%",
-                          color: "#ffffff",
-                          padding: "10px",
-                          minWidth: "0",
-                          marginRight: 7,
-                        }}
+                                 ...tableButtonStyles,
+                                 '&:hover': { bgcolor: 'info.dark' },
+                                 borderRadius: "50%",
+                                 padding: { md: '6px', lg: '8px' },
+                                 minWidth: "0",
+                                 mr: { md: 0.5, lg: 1 },
+                               }}
                         onClick={(e) => {
                           e.stopPropagation();
                           handleDialogOpen(item, index);
                         }}
                       >
-                        <EditNoteIcon />
+                        <EditNoteIcon sx={{ fontSize: { md: '1rem', lg: '1.1rem' }, color: '#fff' }} />
                       </Button>
                       <Button
                         variant="contained"
                         color="warning"
-                        sx={{ fontSize: "1rem", borderRadius: "20px", color: "#ffffff" }}
+                        sx={{
+                                ...tableButtonStyles,
+                                color: "#ffffff"
+                               }}
                         onClick={(e) => {
                           e.stopPropagation();
                           handleDeleteOpen(index);
@@ -374,41 +385,12 @@ const CategoryPage: React.FC = () => {
             </TableBody>
           </Table>
         </Box>
-        <Box sx={{ p: 2 }}>
+        <Box sx={paginationContainerStyles}>
           <Pagination
             count={pageCount}
             page={page}
             onChange={handlePageChange}
-            sx={{
-              display: "flex",
-              justifyContent: "center",
-              "& .MuiPagination-ul": {
-                backgroundColor: "#f5f7fa",
-                borderRadius: "30px",
-                padding: "10px 20px",
-                boxShadow: "0px 4px 12px rgba(0, 0, 0, 0.1)",
-                width: "auto",
-                minWidth: `${Math.min(300, pageCount * 50)}px`,
-              },
-              "& .MuiPaginationItem-root": {
-                color: "#666666",
-                fontSize: "1rem",
-                minWidth: "40px",
-                height: "40px",
-              },
-              "& .MuiPaginationItem-root.Mui-selected": {
-                backgroundColor: "#8c9eff",
-                color: "#ffffff",
-                fontWeight: "bold",
-              },
-              "& .MuiPaginationItem-ellipsis": {
-                color: "#999999",
-              },
-              "& .MuiPaginationItem-icon": {
-                color: "#999999",
-                fontSize: "1.5rem",
-              },
-            }}
+            sx={paginationComponentStyles}
           />
         </Box>
       </TableContainer>
@@ -466,6 +448,16 @@ const CategoryPage: React.FC = () => {
           {snackbarMessage}
         </Alert>
       </Snackbar>
+      {authEmployee?.employeeRole.isManager ? <HelpBubble message={
+        "Manage your Categories here!\\n" +
+        "Create new categories to organize your menu, edit existing ones to keep things up to date, or delete those you no longer need.\\n" +
+        "Categories help customers navigate your menu more easily and improve their overall experience."
+      } /> : <HelpBubble message={
+        "Manage your Categories here!\\n" +
+        "Here you can view all existing categories used to organize the menu.\\n" +
+        "Familiarize yourself with how items are grouped to better assist customers during service."
+      } />}
+      
     </Box>
   );
 };
