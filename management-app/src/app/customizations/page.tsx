@@ -603,11 +603,7 @@ const CustomizationsPage: React.FC = () => {
           {snackbarMessage}
         </Alert>
       </Snackbar>
-      <HelpBubble message={
-        "Manage your Customizations here!\\n" +
-        "Here you can view available options for menu items, such as sizes or extra ingredients,\\n" +
-        "Familiarize yourself with the customization options to better assist customers in choosing their preferences."
-      } />
+
     </Box>
   );
 };

@@ -337,12 +337,6 @@ export default function LoyaltyProgramManager() {
           </CardContent>
         </Card>
       </Box>
-      <HelpBubble message={
-        "Welcome to the Loyalty page!\\n" +
-        "Here you can manage your customer rewards program.\\n" +
-        "Customers earn points by purchasing selected menu items, and they can redeem those points for rewards or free items.\\n" +
-        "Use this page to set up earning rules and redemption options to keep your customers coming back!"
-      } />
     </Box>
   );
 }

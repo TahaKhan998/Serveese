@@ -141,6 +141,30 @@ export const ordersData = [
   }
 ];
 
+export const ordersDataExt = [
+  { customer: "Wade Warren", tableNo: "Table 12", assignee: "Employee3" },
+  { customer: "James Wayne", tableNo: "Table 11", assignee: "Employee1" },
+  { customer: "Harry Potter", tableNo: "Table 03", assignee: "Employee2" },
+  { customer: "Sophia Parker", tableNo: "Table 05", assignee: "Employee4" },
+  { customer: "Liam Smith", tableNo: "Table 07", assignee: "Employee3" },
+  { customer: "Olivia Johnson", tableNo: "Table 02", assignee: "Employee4" },
+  { customer: "Ethan Davis", tableNo: "Table 09", assignee: "Assign Self" },
+  { customer: "Ava Taylor", tableNo: "Table 04", assignee: "Employee1" },
+  { customer: "Lucas Martinez", tableNo: "Table 10", assignee: "Employee2" },
+  { customer: "Mia Anderson", tableNo: "Table 06", assignee: "Assign Self" },
+  { customer: "Noah Wilson", tableNo: "Table 01", assignee: "Employee3" },
+  { customer: "Emma Moore", tableNo: "Table 08", assignee: "Employee4" },
+  { customer: "Benjamin Taylor", tableNo: "Table 13", assignee: "Assign Self" },
+  { customer: "Charlotte Lee", tableNo: "Table 15", assignee: "Employee1" },
+  { customer: "Amelia Brown", tableNo: "Table 14", assignee: "Employee2" },
+  { customer: "Henry Harris", tableNo: "Table 16", assignee: "Assign Self" },
+  { customer: "Zoe Clark", tableNo: "Table 17", assignee: "Employee3" },
+  { customer: "Jackson Lewis", tableNo: "Table 18", assignee: "Employee4" },
+  { customer: "Lily Walker", tableNo: "Table 19", assignee: "Assign Self" },
+  { customer: "David Young", tableNo: "Table 20", assignee: "Employee1" }
+];
+
+
 
 export const todoListData = [
   {

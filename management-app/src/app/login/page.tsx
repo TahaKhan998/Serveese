@@ -29,34 +29,6 @@ const LogIn: React.FC = () => {
       <div className="w-1/2 flex flex-col items-center justify-center bg-white p-4 sm:p-6 md:p-8 overflow-y-auto"> 
         
         <div className="w-full max-w-xs sm:max-w-sm md:max-w-md lg:max-w-lg xl:max-w-lg"> 
-          
-          <div className="mb-4 md:mb-6 p-3 sm:p-4 bg-yellow-100 border-l-4 border-yellow-500 text-yellow-900 rounded shadow-md">
-            <h3 className="text-xs sm:text-sm md:text-base font-semibold mb-1 sm:mb-2 flex items-center">
-              <span className="mr-1 sm:mr-2 text-base md:text-lg">🔑</span>Demo Credentials
-            </h3>
-
-            <div className="mb-2 sm:mb-3">
-              <h4 className="font-semibold text-xs sm:text-sm mb-0.5 sm:mb-1">Manager</h4>
-              <p className="text-xs sm:text-sm">
-                <strong>Username:</strong> <span className="font-mono">MNG100</span>
-              </p>
-              <p className="text-xs sm:text-sm">
-                <strong>Password:</strong> <span className="font-mono">mypassword78</span>
-              </p>
-            </div>
-
-            <div>
-              <h4 className="font-semibold text-xs sm:text-sm mb-0.5 sm:mb-1">Employee</h4>
-              <p className="text-xs sm:text-sm">
-                <strong>Username:</strong> <span className="font-mono">EMP100</span>
-              </p>
-              <p className="text-xs sm:text-sm">
-                <strong>Password:</strong> <span className="font-mono">mypassword78</span>
-              </p>
-            </div>
-          </div>
-          
-          
           <LogInForm />
         </div>
       </div>

@@ -25,7 +25,9 @@ import { Order } from "@/types/common";
 import { useTables } from '@/hooks/table/useTables';
 import useOrders from "@/hooks/order/useOrders";
 import { useRouter } from "next/navigation";
-import HelpBubble from "@/components/HelpBubble";
+import useOrder from "@/hooks/order/useOrder";
+import useUser from "@/hooks/user/useUser";
+import useUpdateOrder from "@/hooks/order/useUpdateOrder";
 
 const receivedIconPath = "/received.svg";
 const inProgressIconPath = "/inprogress.svg";
@@ -612,7 +614,7 @@ const DashboardPage: React.FC = () => {
                             >
                               Prepare
                             </Button>
-                          </TableCell>)}
+                          </TableCell>
                           {order.status === "Preparing" && (
                           <TableCell sx={{ textAlign: "center" }}>
                             <Button
@@ -780,17 +782,6 @@ const DashboardPage: React.FC = () => {
           </Grid>
         )}
       </Grid>
-      {authEmployee?.employeeRole.isManager ? <HelpBubble message={
-        "Welcome to your Dashboard!\\n" +
-        "Here you can quickly check active orders and their current statuses.\\n" +
-        "You’ll also find shortcuts to essential tools like editing your menu and viewing analytics.\\n" +
-        "Don't forget to check out the navbar on the left to easily navigate to other pages."
-      } /> : <HelpBubble message={
-        "Welcome to your Dashboard!\\n" +
-        "Here you can view and manage your assigned tables and active orders.\\n" +
-        "You can also browse the menu, explore categories, and check available customizations.\\n" +
-        "Use the navigation bar on the left to easily move between different sections."
-      } />}
     </Box>
   );
 };

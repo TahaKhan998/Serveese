@@ -281,11 +281,6 @@ export default function SettingsPage() {
           {snackbarMessage}
         </Alert>
       </Snackbar>
-      <HelpBubble message={
-        "Welcome to the Settings page!\\n" +
-        "Here you can update your personal information like name or phone number, and change your password to keep your account secure.\\n" +
-        "Make sure your details are always up to date!"
-      } />
     </Box>
   );
 }

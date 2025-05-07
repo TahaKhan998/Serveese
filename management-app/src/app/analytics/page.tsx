@@ -752,10 +752,6 @@ function Dashboard() {
       </Box>
     </TabPanel>
     </DashboardContainer>
-    <HelpBubble message={
-      "Welcome to Analytics page.\\n" +
-      "See how your restaurant is doing — your revenue, employee performance, and other statistics.\\n" +
-      "Dive into the numbers and spot new opportunities!"}/>
     </Box>
   );
 }

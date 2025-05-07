@@ -448,15 +448,7 @@ const CategoryPage: React.FC = () => {
           {snackbarMessage}
         </Alert>
       </Snackbar>
-      {authEmployee?.employeeRole.isManager ? <HelpBubble message={
-        "Manage your Categories here!\\n" +
-        "Create new categories to organize your menu, edit existing ones to keep things up to date, or delete those you no longer need.\\n" +
-        "Categories help customers navigate your menu more easily and improve their overall experience."
-      } /> : <HelpBubble message={
-        "Manage your Categories here!\\n" +
-        "Here you can view all existing categories used to organize the menu.\\n" +
-        "Familiarize yourself with how items are grouped to better assist customers during service."
-      } />}
+
       
     </Box>
   );

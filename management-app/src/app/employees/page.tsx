@@ -489,11 +489,6 @@ export default function EmployeeManagement() {
           </Button>
         </DialogActions>
       </Dialog>
-      <HelpBubble message={
-        "Manage your team here!\\n" +
-        "View employee details, change work statuses, and send kudos to appreciate outstanding effort.\\n" +
-        "Stay organized and keep your team motivated!"
-      } />
     </Box>
   );
 }
