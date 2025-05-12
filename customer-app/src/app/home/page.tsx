@@ -739,7 +739,13 @@ const Home = () => {
                     🎤{item.message}🎤
                   </Typography> :
                   <Typography sx={{ color: "black", whiteSpace: "pre-line" }}>
-                    {item.message}
+                    {item.message.split(/(\*\*[^*]+\*\*)/g).map((part, i) =>
+                      part.startsWith("**") && part.endsWith("**") ? (
+                        <b key={i}>{part.slice(2, -2)}</b>
+                      ) : (
+                        <React.Fragment key={i}>{part}</React.Fragment>
+                      )
+                    )}
                   </Typography>
                 }
                 <Typography

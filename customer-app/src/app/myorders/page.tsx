@@ -114,6 +114,13 @@ const OrderListPage: React.FC = () => {
       <Typography sx={{ textAlign: 'center', color: "black", backgroundColor: '#eee', borderBottomLeftRadius: 20, borderBottomRightRadius: 20, borderBottomWidth: '6px', borderBottomColor: '#462B9C', width: '100%', padding: 2, paddingLeft: 2, fontWeight: 'bold' }} variant="h5">
         My Orders
       </Typography>
+      {orders.length === 0 && (
+        <Box sx={{ textAlign: 'center', marginTop: 4 }}>
+          <Typography variant="h6" color="textSecondary">
+            No orders found. ☹️
+          </Typography>
+        </Box>
+      )}
       <Grid container spacing={2} sx={{ padding: 2 }}>
         {orders
           .map((order: Order, index) => (
