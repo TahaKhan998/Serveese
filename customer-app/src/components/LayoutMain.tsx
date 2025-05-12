@@ -21,7 +21,16 @@ import HomeIcon from "@mui/icons-material/Home";
 import PersonIcon from "@mui/icons-material/Person";
 import dynamic from "next/dynamic";
 const Lottie = dynamic(() => import("lottie-react"), { ssr: false });
-import Avatar from "../../public/lotties/Avatar.json";
+import Avatar0 from "../../public/lotties/Avatar (0).json";
+import Avatar1 from "../../public/lotties/Avatar (1).json";
+import Avatar2 from "../../public/lotties/Avatar (2).json";
+import Avatar3 from "../../public/lotties/Avatar (3).json";
+import Avatar4 from "../../public/lotties/Avatar (4).json";
+import Avatar5 from "../../public/lotties/Avatar (5).json";
+import Avatar6 from "../../public/lotties/Avatar (6).json";
+import Avatar7 from "../../public/lotties/Avatar (7).json";
+import Avatar8 from "../../public/lotties/Avatar (8).json";
+import Avatar9 from "../../public/lotties/Avatar (9).json";
 import anon_avatar from "../../public/lotties/anon_avatar.json";
 import FastfoodIcon from "@mui/icons-material/Fastfood";
 import FavoriteIcon from "@mui/icons-material/Favorite";
@@ -29,12 +38,7 @@ import DriveFileMoveIcon from "@mui/icons-material/DriveFileMove";
 import { useRouter } from "next/navigation";
 import { useCart } from "@/contexts/cartContext";
 import LoginIcon from "@mui/icons-material/Login";
-
-const AvatarOptions = {
-  animationData: Avatar,
-  loop: true,
-  autoplay: true,
-};
+import { get } from "http";
 
 const AnonAvatarOptions = {
   animationData: anon_avatar,
@@ -67,6 +71,39 @@ export default function LayoutMain({
   const handleFavorites = () => {
     const userID = 123;
     router.push(`/loyalty`);
+  };
+
+  const getAvatarAnimationData = (photoURL: string | null) => {
+    switch (photoURL) {
+      case "Avatar (0)":
+        return Avatar0;
+      case "Avatar (1)":
+        return Avatar1;
+      case "Avatar (2)":
+        return Avatar2;
+      case "Avatar (3)":
+        return Avatar3;
+      case "Avatar (4)":
+        return Avatar4;
+      case "Avatar (5)":
+        return Avatar5;
+      case "Avatar (6)":
+        return Avatar6;
+      case "Avatar (7)":
+        return Avatar7;
+      case "Avatar (8)":
+        return Avatar8;
+      case "Avatar (9)":
+        return Avatar9;
+      default:
+        return Avatar0;
+    }
+  }
+
+  const AvatarOptions = {
+    animationData: getAvatarAnimationData(user?.photoURL || "Avatar (0)"),
+    loop: true,
+    autoplay: true,
   };
 
   const drawerList = () => (
@@ -117,7 +154,7 @@ export default function LayoutMain({
             }}
             variant="h6"
           >
-            {user ? "Welcome Amir!" : "Welcome 😊"}
+            {user ? `Welcome ${user.displayName ? user.displayName.replace(/\b\w/g, c => c.toUpperCase()).replace(/\s+/g, '') : "😊"}!` : "Welcome 😊"}
           </Typography>
         </Box>
       )}

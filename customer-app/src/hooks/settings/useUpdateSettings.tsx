@@ -1,5 +1,6 @@
 import { collection, getDocs, query, limit, updateDoc } from "firebase/firestore";
-import { db } from "@/app/firebase/config";
+import { auth, db } from "@/app/firebase/config";
+import { updateProfile } from "firebase/auth";
 
 const useUpdateSettings = () => {
   const updateSetting = async (
@@ -33,4 +34,19 @@ const useUpdateSettings = () => {
   return updateSetting;
 };
 
-export default useUpdateSettings;
+
+const useUpdatePhotoURL = () => {
+  const updatePhotoURL = async (photoURL: string) => {
+    try {
+      if (!auth.currentUser) return;
+      await updateProfile(auth.currentUser, { photoURL });
+    } catch (err) {
+      console.error("Failed to update photoURL:", err);
+    }
+  };
+
+  return updatePhotoURL;
+};
+
+export  { useUpdateSettings} ;
+export { useUpdatePhotoURL };
