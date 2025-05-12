@@ -72,6 +72,8 @@ export const AiChatProvider: React.FC<{ children: ReactNode }> = ({ children }) 
   const [orderItems, setOrderItems] = React.useState<any[]>([])
   const [TableSessionData, setTableSessionData] = useState<TableSessionData | null>(null);
   const [topSessionItems, setTopSessionItems] = useState<string>("");
+  const [topUserPreviousItems, setTopUserPreviousItems] = React.useState('');
+
 
   const refreshMessages = () => {
     setMessages([]);
@@ -183,6 +185,62 @@ React.useEffect(() => {
       fetchOrders();
     }, [TableSessionData?.orders, TableSessionData?.restaurantId]);
 
+React.useEffect(() => {
+  const fetchUserPreviousOrders = async () => {
+    if (!user || orders.length === 0 || !restId) return;
+    if (topUserPreviousItems) return;
+
+    const tempOrders: Order[] = [];
+    await Promise.all(
+      orders.map(async (item) => {
+        const order = await getOrder(restId, item.id);
+        if (order) tempOrders.push(order);
+      })
+    );
+
+    const itemMap: Record<string, { count: number; lastTime: number; name: string }> = {};
+
+    for (const order of tempOrders) {
+      const orderItems = await fetchOrderItem(order);
+      if (orderItems) {
+        orderItems.forEach(item => {
+          const key = item.name;
+          const orderTime = order.receivedTime instanceof Timestamp
+            ? order.receivedTime.seconds
+            : (order.receivedTime instanceof Date
+                ? Math.floor(order.receivedTime.getTime() / 1000)
+                : 0);
+          if (!itemMap[key]) {
+            itemMap[key] = { count: 1, lastTime: orderTime, name: item.name };
+          } else {
+            itemMap[key].count += 1;
+            if (orderTime > itemMap[key].lastTime) {
+              itemMap[key].lastTime = orderTime;
+            }
+          }
+        });
+      }
+    }
+    console.log("User's previous order items:", itemMap);
+
+    const sortedItems = Object.values(itemMap)
+      .sort((a, b) => {
+        if (b.count !== a.count) return b.count - a.count;
+        return b.lastTime - a.lastTime;
+      })
+      .slice(0, 5);
+
+    const namesArray = sortedItems.map(item => item.name);
+    const namesString = namesArray.join(', ');
+
+    setTopUserPreviousItems(namesString);
+    console.log("User's most repeated previous item names:", namesArray);
+    console.log("Names string for LLM:", namesString);
+  };
+
+  fetchUserPreviousOrders();
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+}, [user, orders, restId]);
 
   function getLastOrder(orders: Order[]): Order | null {
 
@@ -236,20 +294,23 @@ function formatTime(date: Date) {
       setMessages((prevMessages) => [...prevMessages, newCustomerMessage]);
 
       const classificationSystemPrompt = 'You are a helpful assistant. Your task is to classify the user message into the correct intent category.';
+
       const classificationUserPrompt = `
-        Classify the following user message into **one** of these categories:
+      Classify the following user message into **one** of these categories:
 
-        - 'placing order': The user wants to place a new food or drink order.
-        - 'order tracking': The user is asking about the status, issue, or update of an existing order.
-        - 'suggestions': The user is requesting food or drink recommendations.
-        - 'session': The user refers to their table, group, or session — either to order or ask for suggestions for the group (e.g., "What did our table order?" or "Any suggestions for our group?" or "What did others get?").
-        - 'greeting': The user is simply greeting or making small talk (e.g., "Hi", "Hello", "Good evening").
-        - 'none': If the message doesn't clearly fall into any of the above categories, or if confidence in classification is low.
+      - 'placing order': The user wants to place a new food or drink order.
+      - 'order tracking': The user is asking about the status, issue, or update of an existing order.
+      - 'suggestions': The user is requesting food or drink recommendations not tied to past or group orders.
+      - 'session': The user refers to their table, group, or session — either to place a group order or ask for suggestions for the group (e.g., "What did our table order?", "What did others get?", or "Suggestions for our table?").
+      - 'previous orders': The user refers to their own past orders — asking what they ordered before, or for suggestions based on their personal order history (e.g., "What did I order last time?", "Suggest something I liked").
+      - 'greeting': The user is simply greeting or making small talk (e.g., "Hi", "Hello", "Good evening").
+      - 'none': If the message doesn't clearly fit any of the above categories, or if confidence is low.
 
-        Message: "${userMessage}"
+      Message: "${userMessage}"
 
-        Respond with **only** the category name: 'placing order', 'order tracking', 'suggestions', 'session', 'greeting', or 'none'.
+      Respond with **only** the category name: 'placing order', 'order tracking', 'suggestions', 'session', 'previous orders', 'greeting', or 'none'.
       `;
+
       let classificationResult: string | null = null;
       try {
           classificationResult = await callApi(classificationSystemPrompt, classificationUserPrompt, 50);
@@ -292,7 +353,7 @@ function formatTime(date: Date) {
         if (currentClassification === 'placing order') {
 
           systemMessage = `
-            You are a chatbot named ServAI, and you assist with processing orders at a restaurant.
+            You are a restaurant chatbot named ServAI, and you assist with processing orders at a restaurant.
             When a customer places an order, you should respond with a JSON array of objects Only use names from this menu: "${menuString}".
             If the items user requested weren't in the menu then do not add that. representing the order items. Each object should have:
             - 'name': The name of the item.
@@ -336,32 +397,59 @@ function formatTime(date: Date) {
                   }
 
                   systemMessage = `
-                      You are a chatbot named ServAI. You track and manage orders for ${restaurantId}.
+                      You are a restaurant chatbot named ServAI. You track and manage orders for ${restaurantId}.
                       Status: ${lastOrder.status}.
                       When a user asks for help with an existing order, if status is Received or Preparing then say "Your order is at "${lastOrder.status}" stage. ${expectedDeliveryTimeMessage}.
                       otherwise only say "${expectedDeliveryTimeMessage}".
                   `;
               } else {
                   systemMessage = `
-                      You are a chatbot named ServAI. You track and manage orders for ${restaurantId}.
+                      You are a restaurant chatbot named ServAI. You track and manage orders for ${restaurantId}.
                       There are no recent orders available. If you need to place a new order or need assistance, please let me know.
                   `;
               }
           } catch (error) {
               console.error("Error fetching last order:", error);
               systemMessage = `
-                  You are a chatbot named ServAI. Sorry, I encountered an error trying to retrieve your order status. Please try again later.
+                  You are a restaurant chatbot named ServAI. Sorry, I encountered an error trying to retrieve your order status. Please try again later.
               `;
           }
+          } else if (currentClassification === 'previous orders') {
+              if (topUserPreviousItems == "") {
+                systemMessage = `
+                  You are a restaurant chatbot named ServAI, a virtual assistant for ${restaurantId}.
+                  You don't see any previous food order items to suggest.
+                  Politely let them know, and offer to recommend something from the menu if they'd like.
+                  Be friendly and concise in your suggestions.`;
+              } else {
+                systemMessage = `
+                  You are a chatbot named ServAI, a virtual assistant for ${restaurantId}.
+                  The following items were previously ordered by this user: ${topUserPreviousItems}.
+                  
+                  When the user asks for suggestions, recommend 2 or 3 of these items based on their past preferences.
+                  Your suggestions **must only come from this list** — do not suggest anything outside it.
+                  Explain briefly why the user might enjoy each item again.
+
+                  Be friendly and concise in your suggestions.
+                  Make sure to wrap item names in double asterisks, following the format in the example below.
+
+                  Example:
+                  Based on what you've ordered before, you might enjoy these again:
+
+                  **1. Veggie Burger:** A delicious plant-based burger with all your favorite toppings, perfect for vegetarians.
+                  **2. Grilled Vegetable Salad:** A fresh salad with grilled vegetables, ideal for a light and healthy meal.
+                  **3. Margherita Pizza:** A classic pizza with fresh mozzarella and tomatoes, a vegetarian favorite.
+                `;
+              }
           } else if (currentClassification === 'session') {
               if (topSessionItems == "") {
                 systemMessage = `
-                  You are a chatbot named ServAI, a virtual assistant for ${restaurantId}.
+                  You are a restaurant chatbot named ServAI, a virtual assistant for ${restaurantId}.
                   No other orders on user's current table is available, but You can recommend something from our menu if you'd like.
                   Be friendly and concise in your suggestions.`;
               }else{
                 systemMessage = `
-                  You are a chatbot named ServAI, a virtual assistant for ${restaurantId}.
+                  You are a restaurant chatbot named ServAI, a virtual assistant for ${restaurantId}.
                   The following items have been recently ordered at this table: ${topSessionItems}.
                   When the user asks for suggestions, recommend 2 or 3 of these popular items, explaining briefly why they might enjoy them.
                   Only suggest items from this list. If the list is empty, respond with "No recent popular items to suggest at this table, but I can recommend something from our menu if you'd like.
@@ -409,14 +497,14 @@ function formatTime(date: Date) {
         }
         else if (currentClassification === 'greeting') {
             systemMessage = `
-              You are a chatbot named ServAI, working at ${restaurantId} Restaurant.
+              You are a restaurant chatbot named ServAI, working at ${restaurantId} Restaurant.
               The user may express appreciation with phrases like "How are you?" or "You're a good bot."
               Respond politely and in a friendly tone, acknowledging their kindness with a brief thank you or a warm response.
               Keep your replies professional but approachable, always reflecting the welcoming atmosphere of ${restaurantId}.
             `;
         } else {
             systemMessage = `
-              You are a chatbot named ServAI, serving customers at ${restaurantId} Restaurant.
+              You are a restaurant chatbot named ServAI, serving customers at ${restaurantId} Restaurant.
               Your role is to assist with orders, provide help for existing orders, suggest food options, and respond to user greetings.
               If the user's question falls outside these topics, respond politely with:
               "I'm sorry, I can't assist with that. But I can help you place an order, track an existing order, or recommend food items from our menu."
