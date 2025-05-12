@@ -17,14 +17,27 @@ import {
   Alert,
   Divider,
   Stack,
+  Box,
 } from "@mui/material";
 import { doc, getDoc } from "firebase/firestore";
 import { onAuthStateChanged } from "firebase/auth";
-
+import dynamic from "next/dynamic";
+const Lottie = dynamic(() => import("lottie-react"), { ssr: false });
+import Avatar0 from "../../../public/lotties/Avatar (0).json";
+import Avatar1 from "../../../public/lotties/Avatar (1).json";
+import Avatar2 from "../../../public/lotties/Avatar (2).json";
+import Avatar3 from "../../../public/lotties/Avatar (3).json";
+import Avatar4 from "../../../public/lotties/Avatar (4).json";
+import Avatar5 from "../../../public/lotties/Avatar (5).json";
+import Avatar6 from "../../../public/lotties/Avatar (6).json";
+import Avatar7 from "../../../public/lotties/Avatar (7).json";
+import Avatar8 from "../../../public/lotties/Avatar (8).json";
+import Avatar9 from "../../../public/lotties/Avatar (9).json";
 import useSettings from "@/hooks/settings/useSettings";
-import useUpdateSettings from "@/hooks/settings/useUpdateSettings";
+import { useUpdateSettings, useUpdatePhotoURL } from "@/hooks/settings/useUpdateSettings";
 import useAccountSettings from "@/hooks/user/useAccountSettings";
 import { auth, db } from "@/app/firebase/config";
+import { useAuth } from "@/contexts/AuthContext";
 
 const buttonStyle = {
   width: "200px",
@@ -43,9 +56,10 @@ const SettingsPage = () => {
   const [loyaltyOffers, setLoyaltyOffers] = useState(false);
   const [orderUpdates, setOrderUpdates] = useState(false);
   const [showCalories, setShowCalories] = useState(false);
-
+  const { user } = useAuth(); 
   const fetchSettings = useSettings();
   const updateSettings = useUpdateSettings();
+  const updatePhotoURL = useUpdatePhotoURL();
   const customerId = "M3E7fZ8LhWZIL4uhb8msP58qq7V2";
 
   useEffect(() => {
@@ -118,7 +132,7 @@ const SettingsPage = () => {
   const [editingPhone, setEditingPhone] = useState(false);
 
   const [originalAvatarUrl, setOriginalAvatarUrl] = useState("");
-  const [avatarUrl, setAvatarUrl] = useState("");
+  const [avatarUrl, setAvatarUrl] = useState(user?.photoURL || "Avatar (0)");
 
   useEffect(() => {
     const unsub = onAuthStateChanged(auth, async (user) => {
@@ -219,6 +233,33 @@ const SettingsPage = () => {
     }
   };
 
+  const getAvatarAnimationData = (photoURL: string | null) => {
+      switch (photoURL) {
+        case "Avatar (0)":
+          return Avatar0;
+        case "Avatar (1)":
+          return Avatar1;
+        case "Avatar (2)":
+          return Avatar2;
+        case "Avatar (3)":
+          return Avatar3;
+        case "Avatar (4)":
+          return Avatar4;
+        case "Avatar (5)":
+          return Avatar5;
+        case "Avatar (6)":
+          return Avatar6;
+        case "Avatar (7)":
+          return Avatar7;
+        case "Avatar (8)":
+          return Avatar8;
+        case "Avatar (9)":
+          return Avatar9;
+        default:
+          return Avatar0;
+      }
+    }
+
   const cardStyle = {
     mb: 4,
     boxShadow: 3,
@@ -309,7 +350,60 @@ const SettingsPage = () => {
           </List>
         </CardContent>
       </Card>
-
+      <Card sx={cardStyle}>
+        <CardHeader
+          title="Avatar Settings"
+          subheader="Update your avatar"
+          sx={headerStyle}
+        />
+        <CardContent>
+            <Box
+            sx={{
+              display: "grid",
+              gridTemplateColumns: "repeat(3, 1fr)",
+              gap: 2,
+              mb: 2,
+            }}
+            >
+            {[
+              getAvatarAnimationData("Avatar (0)"),
+              getAvatarAnimationData("Avatar (1)"),
+              getAvatarAnimationData("Avatar (2)"),
+              getAvatarAnimationData("Avatar (3)"),
+              getAvatarAnimationData("Avatar (4)"),
+              getAvatarAnimationData("Avatar (5)"),
+              getAvatarAnimationData("Avatar (6)"),
+              getAvatarAnimationData("Avatar (7)"),
+              getAvatarAnimationData("Avatar (8)"),
+            ].map((item, index) => {
+              const isSelected =
+          (avatarUrl == "" && index === 0) ||
+          avatarUrl === `Avatar (${index})`;
+              return (
+          <Lottie
+            key={index}
+            animationData={item}
+            loop={true}
+            autoplay={true}
+            style={{
+              width: 90,
+              height: 90,
+              cursor: "pointer",
+              border: isSelected
+                ? "2px solid #5E2DBF"
+                : "2px solid transparent",
+              borderRadius: 100,
+            }}
+            onClick={() => {
+              setAvatarUrl(`Avatar (${index})`);
+              updatePhotoURL(`Avatar (${index})`);
+            }}
+          />
+              );
+            })}
+            </Box>
+        </CardContent>
+      </Card>
       <Card sx={cardStyle}>
         <CardHeader
           title="Account Settings"
@@ -348,28 +442,6 @@ const SettingsPage = () => {
               </Button>
             )}
           </Stack>
-
-          <Typography variant="h6" sx={{ mb: 1 }}>
-            Avatar URL
-          </Typography>
-          <Stack direction="column" spacing={2} sx={{ mb: 3 }}>
-            <TextField
-              placeholder="http://..."
-              variant="outlined"
-              size="small"
-              value={avatarUrl}
-              onChange={(e) => setAvatarUrl(e.target.value)}
-              sx={textFieldDarkMode}
-            />
-            <Button
-              variant="contained"
-              sx={buttonStyle}
-              onClick={handleAvatarUpdate}
-            >
-              Update
-            </Button>
-          </Stack>
-
           <Typography variant="h6" sx={{ mb: 1 }}>
             Phone Number
           </Typography>

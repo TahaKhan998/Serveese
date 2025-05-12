@@ -23,7 +23,7 @@ const SignUpEmailForm: React.FC = () => {
   const [formData, setFormData] = useState<FormData>({ email: '', displayName: '', password: '' });
   const [error, setError] = useState<string>('');
   const [success, setSuccess] = useState<boolean>(false);
-  const [isPending, startTransition] = useTransition(); // Added useTransition for managing transitions
+  const [isPending, startTransition] = useTransition();
 
   const handleInputChange = (e: ChangeEvent<HTMLInputElement>): void => {
     const { name, value } = e.target;
@@ -44,8 +44,10 @@ const SignUpEmailForm: React.FC = () => {
         const userCredential = await createUserWithEmailAndPassword(auth, email, password);
         const user = userCredential.user;
         
+        const randomNumber = Math.floor(Math.random() * 10);
         await updateProfile(user, {
           displayName,
+          photoURL: `Avatar (${randomNumber})`,
         });
 
         setError('');
