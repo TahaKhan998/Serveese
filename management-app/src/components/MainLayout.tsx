@@ -50,6 +50,9 @@ import CheckCircleOutlineIcon from "@mui/icons-material/CheckCircleOutline";
 import { Notification, Employee, EmployeeStatus } from "@/types/common";
 import LoyaltyIcon from "@mui/icons-material/Loyalty";
 import Image from "next/image";
+import { useNotifications } from "@/hooks/notification/useNotifications";
+import { doc, updateDoc } from 'firebase/firestore';
+import { db } from '@/app/firebase/config';
 
 const drawerWidth = 270;
 
@@ -256,8 +259,7 @@ export const MainLayout = ({ children }: { children: React.ReactNode }) => {
   );
   const router = useRouter();
   const [anchorEl, setAnchorEl] = React.useState<null | HTMLElement>(null);
-  const [notifications, setNotifications] =
-    React.useState<Notification[]>(notificationsDummy);
+  const { notifications, loading, error } = useNotifications();
   const { authEmployee, updateEmployeeStatus, logOut } = useUserAuth();
 
   const routeTitles: { [key: string]: string } = {
@@ -284,12 +286,16 @@ export const MainLayout = ({ children }: { children: React.ReactNode }) => {
     setAnchorEl(null);
   };
 
-  const handleMarkAsRead = (id: number) => {
-    setNotifications(
-      notifications.filter(
-        (notification: Notification) => notification.id !== id
-      )
-    );
+  const handleMarkAsRead = async (notificationId: string) => {
+    try {
+      const notificationRef = doc(db, 'notifications', notificationId);
+      await updateDoc(notificationRef, {
+        read: true,
+      });
+      console.log(`Notification with ID ${notificationId} marked as read`);
+    } catch (error) {
+      console.error('Error marking notification as read: ', error);
+    }
   };
 
   const handleLogout = async () => {
@@ -448,7 +454,9 @@ export const MainLayout = ({ children }: { children: React.ReactNode }) => {
                   <Typography
                     variant="body2"
                     className="text-blue-600 cursor-pointer hover:underline"
-                    onClick={() => setNotifications([])}
+                    onClick={async ()=> await Promise.all(
+                      notifications.map(notification => handleMarkAsRead(notification.id))
+                    )}
                   >
                     Clear All
                   </Typography>
@@ -476,7 +484,7 @@ export const MainLayout = ({ children }: { children: React.ReactNode }) => {
                             variant="caption"
                             className="text-gray-400"
                           >
-                            {notification.timestamp}
+                            {notification.timestamp.toDate().toLocaleString()}
                           </Typography>
                         </Box>
                       </Box>

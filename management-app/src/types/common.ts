@@ -139,10 +139,13 @@ export interface Table {
 }
 
 export interface Notification {
-  id: number;
+  id: string;
+  restaurantId: string;
+  toEmployeeId: string;
+  isCustomerCall: boolean;
   title: string;
-  description?: string;
-  timestamp: string;
+  description: string;
+  timestamp: Timestamp;
   read: boolean;
 }
 
