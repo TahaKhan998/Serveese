@@ -360,7 +360,7 @@ function formatTime(date: Date) {
             - 'quantity': The quantity of the item ordered.
             - 'customizations': An array of customizations for the item, if any.
 
-            For example, if the user orders "2 Cheese Burgers with extra pepper and 1 Fries with no salt", your output should be:
+            For example, if the user orders "Two Cheese Burgers with extra pepper and Fries with no salt", your output should be:
 
             [
               {
@@ -561,6 +561,7 @@ function formatTime(date: Date) {
                     console.warn("Skipping invalid order item:", orderItem);
                     return null; 
                 }
+                console.log("Order item:", orderItem);
 
                 const menuItem = filteredMenuItemsWithCustomizations.find(item => item.name.toLowerCase() === orderItem.name.toLowerCase());
 
@@ -568,7 +569,7 @@ function formatTime(date: Date) {
                     console.warn(`Menu item "${orderItem.name}" not found for customizations.`);
                      return {
                         name: orderItem.name,
-                        quantity: orderItem.quantity || 1,
+                        quantity: orderItem.quantity,
                         customizations: [], 
                         note: `Item not found in menu for customization check. Requested: ${JSON.stringify(orderItem.customizations)}`
                      };
@@ -582,7 +583,7 @@ function formatTime(date: Date) {
                         console.error(`Error fetching customizations for ${menuItem.name}:`, custFetchError);
                         return {
                             name: orderItem.name,
-                            quantity: orderItem.quantity || 1,
+                            quantity: orderItem.quantity,
                             customizations: [],
                             note: `Error fetching customization options. Requested: ${JSON.stringify(orderItem.customizations)}`
                         };
@@ -608,14 +609,14 @@ function formatTime(date: Date) {
                             If no requested customizations can be mapped, the 'customizations' array should be empty.
 
                             Example Input:
-                            Item Name: Bacon Burger
+                            Item Name: Bacon Burger, quantity: ${orderItem.quantity}
                             Requested Customizations: ["extra mayo", "barbeque sauce", "cheddar cheese", "extra bacon"]
                             Available Customizations: [{"name": "Condiment", "options": ["Mayo", "Ketchup", "BBQ"]}, {"name": "Cheese", "options": ["Cheddar", "Swiss"]}]
 
                             Example Output JSON:
                             {
                               "name": "Bacon Burger",
-                              "quantity": ${orderItem.quantity || 1},
+                              "quantity": ${orderItem.quantity},
                               "customizations": [
                                 {"name": "Condiment", "options": ["Mayo", "BBQ"]},
                                 {"name": "Cheese", "options": ["Cheddar"]}
@@ -632,9 +633,8 @@ function formatTime(date: Date) {
 
                             if (potentialJson) {
                                 const parsedItem = JSON.parse(potentialJson);
-                                if (!parsedItem.quantity && orderItem.quantity) {
-                                    parsedItem.quantity = orderItem.quantity;
-                                }
+                                parsedItem.quantity = orderItem.quantity;
+                                console.log("Parsed customization API response:", parsedItem);
                                 return parsedItem;
                             } else {
                                 console.error("Could not extract valid JSON from customization API response:", customizationApiResponse);
@@ -644,7 +644,7 @@ function formatTime(date: Date) {
                             console.error("Failed during customization mapping API call or parsing:", customizationError);
                             return {
                                 name: orderItem.name,
-                                quantity: orderItem.quantity || 1,
+                                quantity: orderItem.quantity,
                                 customizations: [],
                                 note: `Failed to map customizations. Requested: ${JSON.stringify(orderItem.customizations)}`
                             };
@@ -652,7 +652,7 @@ function formatTime(date: Date) {
                     } else {
                          return {
                              name: orderItem.name,
-                             quantity: orderItem.quantity || 1,
+                             quantity: orderItem.quantity,
                              customizations: [],
                              note: `Requested: ${JSON.stringify(orderItem.customizations)}`
                          };
@@ -661,7 +661,7 @@ function formatTime(date: Date) {
                 } else {
                   return {
                         name: orderItem.name,
-                        quantity: orderItem.quantity || 1,
+                        quantity: orderItem.quantity,
                         customizations: [],
                         note: ""
                     };
@@ -671,6 +671,7 @@ function formatTime(date: Date) {
 
             const validOrderItems = matchedOrder.filter(item => item !== null);
             setOrderItems(validOrderItems); 
+            console.log("Valid order items:", validOrderItems);
 
             const orderSummarySystemPrompt = 'You are a helpful assistant. Format the final order details nicely for the user.';
             const orderSummaryUserPrompt = `
