@@ -146,7 +146,7 @@ export interface Notification {
   title: string;
   description: string;
   timestamp: Timestamp;
-  read: boolean;
+  status: "sent" | "read" | "resolved";
 }
 
 export interface Earning {

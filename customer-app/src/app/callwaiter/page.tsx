@@ -56,7 +56,7 @@ export default function CallWaiterPage() {
 
     if (!tableNumber || !restaurantId) return;
 
-    const title = "Customer Request";
+    const title = `🛎️ Table ${tableNumber}: Customer Request`;
     const description = `Customer at table ${tableNumber} has requested assistance.`;
 
     try {
@@ -67,9 +67,8 @@ export default function CallWaiterPage() {
         title,
         description,
         timestamp: serverTimestamp(),
-        read: false,
+        status: "sent",
       });
-      console.log(notification);
     } catch (error) {
       console.error("Failed to send notification:", error);
     }
@@ -119,24 +118,9 @@ export default function CallWaiterPage() {
           height={150}
         />
       </Box>
-
-      
-      
+         
       {hasCalled && 
       <>
-        <Typography
-        variant="h2"
-        sx={{
-          fontWeight: "500",
-          color: "#5E35B1",
-          fontStyle: "italic",
-          fontSize: "1.7rem",
-          marginBottom: 0.5,
-          marginTop: 0.5,
-        }}
-      >
-        Waiting time
-      </Typography>
       <Typography
         variant="h4"
         sx={{

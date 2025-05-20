@@ -27,8 +27,9 @@ export const useNotifications = () => {
         const combined = [...prev.filter(n => !data.some(d => d.id === n.id)), ...data];
         const unique = Array.from(new Map(combined.map(n => [n.id, n])).values());
 
-        // Filter for unread notifications
-        const unreadNotifications = unique.filter((notification) => !notification.read);
+        // Filter for unread or unresolved notifications
+        const unreadNotifications = unique.filter(
+          (notification) => notification.status === "sent" || (notification.status === "read" && notification.isCustomerCall));
 
         // Sort by timestamp DESC
         return unreadNotifications.sort((a, b) => b.timestamp.toDate().getTime() - a.timestamp.toDate().getTime());

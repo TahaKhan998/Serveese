@@ -286,17 +286,26 @@ export const MainLayout = ({ children }: { children: React.ReactNode }) => {
     setAnchorEl(null);
   };
 
-  const handleMarkAsRead = async (notificationId: string) => {
+  const updateNotificationStatus = async (notificationId: string, newStatus: string) => {
     try {
       const notificationRef = doc(db, 'notifications', notificationId);
       await updateDoc(notificationRef, {
-        read: true,
+        status: newStatus,
       });
-      console.log(`Notification with ID ${notificationId} marked as read`);
     } catch (error) {
-      console.error('Error marking notification as read: ', error);
+      console.error('Error updating notification status: ', error);
     }
+  }
+  
+  const handleNotification = async (notificationId: string, status: string) => {
+    const nextStatus = status == 'sent' ? 'read' : 'resolved';
+    await updateNotificationStatus(notificationId, nextStatus);
   };
+
+  const handleClearAll = async (notificationId: string, isCustomerCall: boolean) => {
+    const nextStatus = isCustomerCall ? 'resolved' : 'read';
+    await updateNotificationStatus(notificationId, nextStatus);
+  }
 
   const handleLogout = async () => {
     localStorage.removeItem("personStatus");
@@ -455,7 +464,7 @@ export const MainLayout = ({ children }: { children: React.ReactNode }) => {
                     variant="body2"
                     className="text-blue-600 cursor-pointer hover:underline"
                     onClick={async ()=> await Promise.all(
-                      notifications.map(notification => handleMarkAsRead(notification.id))
+                      notifications.map(notification => handleClearAll(notification.id, notification.isCustomerCall))
                     )}
                   >
                     Clear All
@@ -490,12 +499,12 @@ export const MainLayout = ({ children }: { children: React.ReactNode }) => {
                       </Box>
                       <Button
                         size="small"
-                        onClick={() => handleMarkAsRead(notification.id)}
+                        onClick={() => handleNotification(notification.id, notification.status)}
                         variant="outlined"
                         sx={{
                           textTransform: "none",
-                          color: "gray",
-                          borderColor: "gray",
+                          color: notification.status === 'sent' ? 'green' : 'purple',
+                          borderColor: notification.status === 'sent' ? 'green' : 'purple',
                           borderRadius: 2,
                           transition: "all 0.3s ease",
                           "&:hover": {
@@ -505,7 +514,7 @@ export const MainLayout = ({ children }: { children: React.ReactNode }) => {
                           },
                         }}
                       >
-                        Read
+                        {notification.status === 'sent' ? 'Read' : 'Resolve'}
                       </Button>
                     </Box>
                   ))
