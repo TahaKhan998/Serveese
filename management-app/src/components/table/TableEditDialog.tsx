@@ -14,16 +14,29 @@ import {
     MenuItem,
     Typography,
     Chip,
+    IconButton,
+    Collapse,
 } from '@mui/material';
 import LinkIcon from '@mui/icons-material/Link';
 import CloseIcon from '@mui/icons-material/Close';
 import AddIcon from '@mui/icons-material/Add';
 import PersonRemoveIcon from '@mui/icons-material/PersonRemove';
-import { doc, addDoc, updateDoc, deleteDoc, collection, serverTimestamp } from 'firebase/firestore';
+import ExpandMoreIcon from '@mui/icons-material/ExpandMore';
+import ExpandLessIcon from '@mui/icons-material/ExpandLess';
+import QrCode2Icon from '@mui/icons-material/QrCode2';
+import {
+    doc,
+    addDoc,
+    updateDoc,
+    deleteDoc,
+    collection,
+    serverTimestamp,
+} from 'firebase/firestore';
 import { db } from '@/app/firebase/config';
 import { Employee } from '@/types/common';
 import Link from 'next/link';
 import { useTable } from '@/hooks/table/useTable';
+import { createTableSession } from "@/hooks/session/useCreateTableSession";
 
 interface TableEditDialogProps {
     open: boolean;
@@ -46,7 +59,11 @@ const TableEditDialog: React.FC<TableEditDialogProps> = ({
     const [assignedEmployeeName, setAssignedEmployeeName] = useState<
         string | null
     >(null);
+    // Default employee (optional)
+    const [defaultEmployeeId, setDefaultEmployeeId] = useState<string | null>(null);
+    const [defaultEmployeeName, setDefaultEmployeeName] = useState<string | null>(null);
     const [size, setSize] = useState(1);
+    const [expanded, setExpanded] = useState(false);
     const [startWeight, setStartWeight] = useState(5);
     const [servingWeight, setServingWeight] = useState(4);
     const [paymentWeight, setPaymentWeight] = useState(1);
@@ -56,6 +73,8 @@ const TableEditDialog: React.FC<TableEditDialogProps> = ({
             setName(table.name);
             setAssignedEmployeeId(table.assignedEmployeeId || null);
             setAssignedEmployeeName(table.assignedEmployeeName || null);
+            setDefaultEmployeeId(table.defaultEmployeeId || null);
+            setDefaultEmployeeName(table.defaultEmployeeName || null);
             setSize(table.capacity);
             setStartWeight(table.expectedWorkWeight?.start || 5);
             setServingWeight(table.expectedWorkWeight?.serving || 4);
@@ -64,8 +83,7 @@ const TableEditDialog: React.FC<TableEditDialogProps> = ({
     }, [table]);
 
     const handleSave = async () => {
-        if (!table)
-            return ;
+        if (!table) return;
         // Firestore reference to the table document
         const tableRef = doc(db, 'tables', table.id);
 
@@ -75,6 +93,8 @@ const TableEditDialog: React.FC<TableEditDialogProps> = ({
                 name,
                 assignedEmployeeId,
                 assignedEmployeeName,
+                defaultEmployeeId,
+                defaultEmployeeName,
                 capacity: size,
                 expectedWorkWeight: {
                     start: startWeight,
@@ -82,15 +102,18 @@ const TableEditDialog: React.FC<TableEditDialogProps> = ({
                     payment: paymentWeight,
                 },
             });
-            console.log('Table updated successfully!');
 
             // Update Table Session as well
-            if (table.currentTableSessionId){
-                const tableSessionRef = doc(db, 'tableSessions', table.currentTableSessionId);
+            if (table.currentTableSessionId) {
+                const tableSessionRef = doc(
+                    db,
+                    'tableSessions',
+                    table.currentTableSessionId
+                );
                 await updateDoc(tableSessionRef, {
                     assignedEmployeeId,
                     assignedEmployeeName,
-                })
+                });
             }
             onClose();
         } catch (error) {
@@ -99,46 +122,35 @@ const TableEditDialog: React.FC<TableEditDialogProps> = ({
     };
 
     const handleCreateSession = async () => {
-        if (!table)
-            return ;
-        try {
-            // Create Table Session
-            const tableSessionsRef = collection(db, "tableSessions");
-            const tableSessionRef = await addDoc(tableSessionsRef, {
-                restaurantId: table.restaurantId,
-                restaurantName: table.restaurantName,
-                tableId: table.id,
-                tableName: table.name,
-                isActive: true,
-                startedAt: serverTimestamp(),
-                assignedEmployeeId,
-                assignedEmployeeName,
-            });
-            const tableSessionId = tableSessionRef.id;
-            // Update Table
-            const tableRef = doc(db, "tables", table.id);
-            await updateDoc(tableRef, { currentTableSessionId: tableSessionId });
-        } catch (error) {
-            console.error("Error creating table session:", error);
-        }
-    }
+        if (!table) return;
+        await createTableSession(table);
+    };
 
     const handleCloseSession = async () => {
-        if (!table)
-            return ;
+        if (!table || !table.currentTableSessionId) return;
         const tableRef = doc(db, 'tables', table.id);
+        const sesRef = doc(db, 'tableSessions', table.currentTableSessionId);
 
         try {
-            await updateDoc(tableRef, {
+          try {
+            // Update session
+            await updateDoc(sesRef, {
+              isActive: false,
+              completedAt: serverTimestamp()
+            })
+          } catch {}
+          
+
+          // Update table
+          await updateDoc(tableRef, {
                 currentTableSessionId: null,
                 assignedEmployeeId: null,
                 assignedEmployeeName: null,
             });
-            console.log('Session closed successfully!');
         } catch (error) {
             console.error('Error closing session:', error);
         }
-    }
+    };
 
     const handleClearAssignment = () => {
         setAssignedEmployeeId(null);
@@ -147,8 +159,7 @@ const TableEditDialog: React.FC<TableEditDialogProps> = ({
 
     // Delete table function
     const handleDelete = async () => {
-        if (!table)
-            return ;
+        if (!table) return;
         try {
             const tableRef = doc(db, 'tables', table.id);
             await deleteDoc(tableRef); // Delete the table from Firestore
@@ -177,34 +188,52 @@ const TableEditDialog: React.FC<TableEditDialogProps> = ({
                     required
                     sx={{ mt: 2 }}
                 />
+                <Button
+                    variant="contained"
+                    color="primary"
+                    size="large"
+                    endIcon={<QrCode2Icon />}
+                    sx={{ width: 'fit-content' }}
+                >
+                    <Link
+                        href={`qr-code/${tableId}`}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                    >
+                        QR Code
+                    </Link>
+                </Button>
                 {table?.currentTableSessionId ? (
                     <Typography
                         variant="h6"
                         component="h2"
                     >
-                        <Box display="flex" gap={2}>
-                        <Button
-                            variant="outlined"
-                            color="primary"
-                            size="large"
-                            endIcon={<LinkIcon />}
+                        <Box
+                            display="flex"
+                            gap={2}
                         >
-                            <Link
-                                href={`table-sessions/${table.currentTableSessionId}`}
+                            <Button
+                                variant="outlined"
+                                color="primary"
+                                size="large"
+                                endIcon={<LinkIcon />}
                             >
-                                Current Session
-                            </Link>
-                        </Button>
+                                <Link
+                                    href={`table-sessions/${table.currentTableSessionId}`}
+                                >
+                                    Current Session
+                                </Link>
+                            </Button>
 
-                        <Button
-                            variant="outlined"
-                            size="large"
-                            color="error"
-                            endIcon={<CloseIcon />}
-                            onClick={handleCloseSession}
-                        >
-                            Close Session
-                        </Button>
+                            <Button
+                                variant="outlined"
+                                size="large"
+                                color="error"
+                                endIcon={<CloseIcon />}
+                                onClick={handleCloseSession}
+                            >
+                                Close Session
+                            </Button>
                         </Box>
                     </Typography>
                 ) : (
@@ -237,15 +266,18 @@ const TableEditDialog: React.FC<TableEditDialogProps> = ({
                                     <Chip
                                         label={assignedEmployeeName}
                                         color="primary"
-                                        sx={{ marginRight: 2, fontSize: '18px' }}
+                                        sx={{
+                                            marginRight: 2,
+                                            fontSize: '18px',
+                                        }}
                                     />
                                     <Button
                                         onClick={handleClearAssignment}
                                         color="error"
-                                        variant='outlined'
-                                        endIcon={<PersonRemoveIcon/>}
-                                        >
-                                            Unassign
+                                        variant="outlined"
+                                        endIcon={<PersonRemoveIcon />}
+                                    >
+                                        Unassign
                                     </Button>
                                 </>
                             ) : (
@@ -296,8 +328,35 @@ const TableEditDialog: React.FC<TableEditDialogProps> = ({
                                 </MenuItem>
                             ))}
                         </Select>
-                    </FormControl>
+                    </FormControl>                    
                 </Box>
+
+                <FormControl>
+                      <InputLabel>Default Employee (Optional)</InputLabel>
+                      <Select
+                        value={defaultEmployeeId || ''}
+                        // label="Default Employee (Optional)"
+                        displayEmpty
+                        onChange={(e) => {
+                          const selectedEmployee = employees.find(
+                            (emp) => emp.employeeID === e.target.value
+                          );
+                          if (selectedEmployee) {
+                            setDefaultEmployeeName(selectedEmployee.employeeName);
+                            setDefaultEmployeeId(selectedEmployee.employeeID);
+                          } else {
+                            setDefaultEmployeeName(null);
+                            setDefaultEmployeeId(null);
+                          }
+                        }}
+                      >
+                        {employees.map((emp) => (
+                          <MenuItem key={emp.employeeID} value={emp.employeeID}>
+                            {emp.employeeName}
+                          </MenuItem>
+                        ))}
+                      </Select>
+                    </FormControl>
 
                 <FormControl fullWidth>
                     <TextField
@@ -314,44 +373,63 @@ const TableEditDialog: React.FC<TableEditDialogProps> = ({
                     component="fieldset"
                     fullWidth
                 >
-                    <Typography
-                        variant="subtitle1"
-                        sx={{ mb: 1 }}
+                    <Box
+                        display="flex"
+                        alignItems="center"
+                        sx={{ cursor: 'pointer', mb: 1 }}
+                        onClick={() => setExpanded(!expanded)}
                     >
-                        Expected Work Weight
-                    </Typography>
-                    <FormGroup
-                        row
-                        sx={{ gap: 2 }}
-                    >
-                        <TextField
-                            type="number"
-                            value={startWeight}
-                            label="Start"
-                            onChange={(e) => setStartWeight(+e.target.value)}
-                            required
-                            inputProps={{ min: 1 }}
-                            sx={{ flex: 1 }}
-                        />
-                        <TextField
-                            type="number"
-                            value={servingWeight}
-                            label="Serving"
-                            onChange={(e) => setServingWeight(+e.target.value)}
-                            required
-                            inputProps={{ min: 1 }}
-                            sx={{ flex: 1 }}
-                        />
-                        <TextField
-                            type="number"
-                            value={paymentWeight}
-                            label="Payment"
-                            onChange={(e) => setPaymentWeight(+e.target.value)}
-                            required
-                            inputProps={{ min: 1 }}
-                            sx={{ flex: 1 }}
-                        />
-                    </FormGroup>
+                        <IconButton
+                            size="small"
+                            sx={{ p: 0, mr: 1 }}
+                        >
+                            {expanded ? <ExpandLessIcon /> : <ExpandMoreIcon />}
+                        </IconButton>
+                        <Typography variant="subtitle1">
+                            Expected Work Weight (Advanced)
+                        </Typography>
+                    </Box>
+
+                    <Collapse in={expanded}>
+                        <FormGroup
+                            row
+                            sx={{ gap: 2 }}
+                        >
+                            <TextField
+                                type="number"
+                                value={startWeight}
+                                label="Start"
+                                onChange={(e) =>
+                                    setStartWeight(+e.target.value)
+                                }
+                                required
+                                inputProps={{ min: 1 }}
+                                sx={{ flex: 1 }}
+                            />
+                            <TextField
+                                type="number"
+                                value={servingWeight}
+                                label="Serving"
+                                onChange={(e) =>
+                                    setServingWeight(+e.target.value)
+                                }
+                                required
+                                inputProps={{ min: 1 }}
+                                sx={{ flex: 1 }}
+                            />
+                            <TextField
+                                type="number"
+                                value={paymentWeight}
+                                label="Payment"
+                                onChange={(e) =>
+                                    setPaymentWeight(+e.target.value)
+                                }
+                                required
+                                inputProps={{ min: 1 }}
+                                sx={{ flex: 1 }}
+                            />
+                        </FormGroup>
+                    </Collapse>
                 </FormControl>
             </DialogContent>
             <DialogActions>

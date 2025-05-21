@@ -123,7 +123,7 @@ const TableGridView = ({ tables, employees }: { tables: Table[], employees: Empl
                                         width:
                                             status === 'available'
                                                 ? '0%'
-                                                : table.status === 'received'
+                                                : table.status === 'start'
                                                 ? '33%'
                                                 : table.status === 'serving'
                                                 ? '66%'

@@ -10,7 +10,6 @@ export interface Employee {
   employeeRole: { isEmployee: boolean, isManager: boolean };
   restaurantId: string;
   employeeStatus: EmployeeStatus;
-  tableNumbers?: string[];
   profileImageURL?: string;
 }
 
@@ -123,11 +122,12 @@ export interface Customer {
   name: string;
 }
 
-export type TableStatus = 'received' | 'serving' | 'payment';
+export type TableStatus = 'start' | 'serving' | 'payment';
 
 export interface Table {
   id: string;
   name: string;
+  number: number;
   currentTableSessionId: string | null;
   category: string; //must come from a predefined set of given values by manager (cant be random strings)
   capacity: number;
@@ -135,10 +135,11 @@ export interface Table {
   restaurantName: string;
   assignedEmployeeId?: string | null;
   assignedEmployeeName?: string | null;
-  defaultEmployee?: string | null;
+  defaultEmployeeId?: string | null;
+  defaultEmployeeName?: string | null;
   orders: string[];
-  status?: TableStatus;
-  expectedWorkWeight?: {
+  status: TableStatus;
+  expectedWorkWeight: {
     start: number,
     serving: number,
     payment: number,
