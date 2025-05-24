@@ -880,6 +880,7 @@ const OrdersPage: React.FC = () => {
                                   variant="contained"
                                   color="secondary"
                                   sx={tableButtonStyles}
+                                  onClick={() => handleOpenOrderDetails(order)}
                                 >
                                   Details
                                 </Button>
