@@ -74,7 +74,6 @@ const AddCustomizationForm = () => {
         };
 
         await setDoc(customizationRef, newCustomization);
-        console.log("Customization added successfully:", newCustomization);
 
         const optionsCollectionRef = collection(customizationRef, "options");
         await Promise.all(
@@ -86,8 +85,6 @@ const AddCustomizationForm = () => {
             })
           )
         );
-
-        console.log("Options added successfully.");
 
 
       } catch (err: unknown) {
