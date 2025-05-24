@@ -42,7 +42,6 @@ const useOrderItem = () => {
 
         return orderItem as OrderItem;
       } else {
-        console.log("No such order item!");
         return null;
       }
     } catch (err) {

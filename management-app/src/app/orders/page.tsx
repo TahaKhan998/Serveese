@@ -39,6 +39,11 @@ import { ordersData } from "../data";
 import { Employee, Order } from "@/types/common";
 import useOrders from "@/hooks/order/useOrders";
 import HelpBubble from "@/components/HelpBubble";
+import useTableSession from "@/hooks/tableSession/useTableSession";
+import { useTables } from "@/hooks/table/useTables";
+import { and } from "firebase/firestore";
+import useUser from "@/hooks/user/useUser";
+import useUpdateOrder from "@/hooks/order/useUpdateOrder";
 
 const receivedIconPath = "/received.svg";
 const inProgressIconPath = "/inprogress.svg";
@@ -53,6 +58,7 @@ interface OrderExtended extends Order {
 
 const OrdersPage: React.FC = () => {
   const [orders, setOrders] = useState<OrderExtended[]>([])
+  const [employeeOrders, setEmployeeOrders] = useState<OrderExtended[]>([])
   const itemsPerPage = 4;
   const [expanded, setExpanded] = useState<string | null>('panel1');
   const [pageMy, setPageMy] = useState<number>(1);
@@ -65,7 +71,11 @@ const OrdersPage: React.FC = () => {
   const [pageAcCount, setPageAcCount] = useState<number>(1);
   const { authEmployee, fetchEmployeeList } = useUserAuth();
   const [employeeList, setEmployeeList] = useState<Employee[] | null>([])
+  const getTableSessionByID = useTableSession(); 
+  const { tables, loading, error } = useTables();
   const getOrders = useOrders()
+  const getUserByID = useUser();
+  const updateOrderStatus = useUpdateOrder();
 
 
   const loadEmployeeList = async () => {
@@ -95,10 +105,46 @@ const OrdersPage: React.FC = () => {
     }
     fetchOrders()
   }, [])
+  
+  React.useEffect(() => {
+  const fetchEmployeeOrders = async () => {
+    if (!authEmployee) return;
+    const assignedTables = tables.filter(
+      (table) => table.assignedEmployeeId === authEmployee.employeeID
+    );
+    let employeeOrders: OrderExtended[] = [];
+
+    for (const table of assignedTables) {
+      const session = await getTableSessionByID(table.currentTableSessionId || "");
+      if (session && session.orders && session.orders.length > 0 && session.isActive) {
+        const tempOrders = await getOrders(authEmployee.restaurantId);
+        if (tempOrders) {
+          const sessionOrders = tempOrders.filter((order) =>
+            session.orders.includes(order.id)
+          );
+
+          const extendedOrders = await Promise.all(
+            sessionOrders.map(async (order) => ({
+              ...order,
+              customer: (await getUserByID(order.customerId)) ?? "Wade Warren",
+              tableNo: table.number ? `Table ${table.number}` : table.name,
+              assignee: table.assignedEmployeeId || "Assign Self",
+            }))
+          );
+
+          employeeOrders = [...employeeOrders, ...extendedOrders];
+        }
+      }
+    }
+    setEmployeeOrders(employeeOrders);
+  };
+
+  fetchEmployeeOrders();
+}, [authEmployee, tables]);
 
   // Update page count when orders change
   React.useEffect(() => {
-    const ordersAssignedToEmployee = orders.filter(order => order.assignee === authEmployee?.employeeID && order.status !== "Done");
+    const ordersAssignedToEmployee = employeeOrders.filter(order => order.status !== "Done");
     const ordersAssignedToSelf = orders.filter(order => order.assignee === "Assign Self" && order.status !== "Done");
     const completedOrders = orders.filter(order => order.status === "Done" && order.assignee !== "Assign Self");
     const nonCompletedOrders = orders.filter(order => order.status !== "Done" && order.assignee !== "Assign Self");
@@ -130,7 +176,7 @@ const OrdersPage: React.FC = () => {
     if (pageAc > newPageCountAc) {
       setPageAc(newPageCountAc);
     }
-  }, [orders, pageMy, pageUn, pageCo, pageAc, authEmployee]);
+  }, [orders, pageMy, pageUn, pageCo, pageAc, authEmployee, employeeOrders]);
 
   const handlePageChangeMy = (event: React.ChangeEvent<unknown>, value: number) => {
     setPageMy(value);
@@ -148,7 +194,7 @@ const OrdersPage: React.FC = () => {
     setPageAc(value);
   };
 
-  const ordersAssignedToEmployee = orders.filter(
+  const ordersAssignedToEmployee = employeeOrders.filter(
     (order => order.assignee === authEmployee?.employeeID && order.status !== "Done")
   );
 
@@ -171,7 +217,6 @@ const OrdersPage: React.FC = () => {
       const orderIndex = orders.findIndex(order => order.customer === orderCustomer);
       // Get the specific order to update
       const orderToUpdate = updatedOrders.find(order => order.customer === orderCustomer);
-      console.log("orderToUpdate assignee:", orderToUpdate?.assignee); // For debugging
       // Update the assignee to the logged-in user
       if (orderToUpdate?.assignee === "Assign Self") {
         updatedOrders[orderIndex] = {
@@ -179,12 +224,20 @@ const OrdersPage: React.FC = () => {
           assignee: authEmployee?.employeeID || "Employee4", // Assign to logged-in employee or default
         };
       }
-      console.log("current assignee:", authEmployee?.employeeID);
-      console.log("Updated assignee:", updatedOrders[orderIndex].assignee); // For debugging
-
       return updatedOrders; // Return the updated orders array
     });
   };
+
+  const handleUpdateStatus = async (orderid: string, status: Exclude<Order["status"], "Received">) => {
+      const restId = authEmployee?.restaurantId;
+      if (!restId) return;
+      await updateOrderStatus(restId, orderid, status);
+      setEmployeeOrders((prevOrders) =>
+        prevOrders.map((order) =>
+          order.id === orderid ? { ...order, status: status } : order
+        )
+      );
+    };
 
   const getStatusIcon = (status: string) => {
     switch (status) {
@@ -393,6 +446,50 @@ const OrdersPage: React.FC = () => {
                                     Details
                                   </Button>
                                 </TableCell>
+                                {order.status === "Received" && (
+                                  <TableCell sx={{ textAlign: "center", py: { xs: 0.5, sm: 1, md: 1.25 } }}>
+                                    <Button
+                                      variant="contained"
+                                      color="secondary"
+                                      sx={tableButtonStyles}
+                                      onClick={() => handleUpdateStatus(order.id, "Preparing")}
+                                    >
+                                      Prepare
+                                    </Button>
+                                  </TableCell>)}
+                                  {order.status === "Preparing" && (
+                                  <TableCell sx={{ textAlign: "center" }}>
+                                    <Button
+                                      variant="contained"
+                                      color="secondary"
+                                      sx={tableButtonStyles}
+                                      onClick={() => handleUpdateStatus(order.id, "Serving")}
+                                    >
+                                      Serve
+                                    </Button>
+                                  </TableCell>)}
+                                  {order.status === "Serving" && (
+                                  <TableCell sx={{ textAlign: "center" }}>
+                                    <Button
+                                      variant="contained"
+                                      color="secondary"
+                                      sx={tableButtonStyles}
+                                      onClick={() => handleUpdateStatus(order.id, "Payment")}
+                                    >
+                                      Payment
+                                    </Button>
+                                  </TableCell>)}
+                                  {order.status === "Payment" && (
+                                  <TableCell sx={{ textAlign: "center" }}>
+                                    <Button
+                                      variant="contained"
+                                      color="secondary"
+                                      sx={tableButtonStyles}
+                                      onClick={() => handleUpdateStatus(order.id, "Done")}
+                                    >
+                                      Done
+                                    </Button>
+                                  </TableCell>)}
                               </TableRow>
                             ))}
                         </TableBody>

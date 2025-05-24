@@ -60,7 +60,6 @@ const TableEditDialog: React.FC<TableEditDialogProps> = ({
                 capacity: size,
             });
 
-            console.log('Table updated successfully!');
             onClose();
         } catch (error) {
             console.error('Error updating table:', error);
@@ -78,7 +77,6 @@ const TableEditDialog: React.FC<TableEditDialogProps> = ({
             const tableRef = doc(db, 'tables', table.id);
             await deleteDoc(tableRef);  // Delete the table from Firestore
 
-            console.log('Table deleted successfully!');
             onClose();
         } catch (error) {
             console.error('Error deleting table:', error);

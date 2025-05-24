@@ -28,6 +28,7 @@ import { useRouter } from "next/navigation";
 import useOrder from "@/hooks/order/useOrder";
 import useUser from "@/hooks/user/useUser";
 import useUpdateOrder from "@/hooks/order/useUpdateOrder";
+import useTableSession from "@/hooks/tableSession/useTableSession";
 
 const receivedIconPath = "/received.svg";
 const inProgressIconPath = "/inprogress.svg";
@@ -57,10 +58,7 @@ const DashboardPage: React.FC = () => {
   const { tables } = useTables();
   const getUserByID = useUser();
   const updateOrderStatus = useUpdateOrder();
-
-  React.useEffect(() => {
-    console.log("Auth context:", authEmployee)
-  }, [authEmployee])
+  const getTableSessionByID = useTableSession(); 
 
   const handlePageChange = (
     event: React.ChangeEvent<unknown>,
@@ -69,44 +67,40 @@ const DashboardPage: React.FC = () => {
     setPage(value);
   };
 
-  React.useEffect(() => {
-    const fetchExtendedOrders = async () => {
-      console.log("Tables:", tables);
-      if (!authEmployee?.employeeID || !tables || tables.length === 0) return;
+ React.useEffect(() => {
+   const fetchEmployeeOrders = async () => {
+     if (!authEmployee) return;
+     const assignedTables = tables.filter(
+       (table) => table.assignedEmployeeId === authEmployee.employeeID
+     );
+     let employeeOrders: OrderExtended[] = [];
+ 
+     for (const table of assignedTables) {
+       const session = await getTableSessionByID(table.currentTableSessionId || "");
+       if (session && session.orders && session.orders.length > 0 && session.isActive) {
+         const tempOrders = await getOrders(authEmployee.restaurantId);
+         if (tempOrders) {
+           const sessionOrders = tempOrders.filter((order) =>
+             session.orders.includes(order.id)
+           );
+ 
+           const extendedOrders = await Promise.all(
+             sessionOrders.map(async (order) => ({
+               ...order,
+               customer: (await getUserByID(order.customerId)) ?? "Wade Warren",
+               tableNo: table.number ? `Table ${table.number}` : table.name,
+               assignee: table.assignedEmployeeId || "Assign Self",
+             }))
+           );
+ 
+           employeeOrders = [...employeeOrders, ...extendedOrders];
+         }
+       }
+     }
+     setOrders(employeeOrders);
+   };
   
-      const restId = authEmployee.restaurantId;
-      if (!restId) return;
-  
-      const assignedTables = tables.filter(
-        (table) => table.assignedEmployeeId === authEmployee.employeeID
-      );
-
-      console.log("Assigned tables:", assignedTables);
-  
-      const orderFetches = assignedTables.flatMap((table) =>
-        table.orders.map(async (orderId) => {
-          const order = await getOrderByID(restId, orderId);
-          if (!order) return null;
-  
-          const user = order.customerId
-            ? await getUserByID(order.customerId)
-            : null;
-  
-          return {
-            ...order,
-            customer: user?.name || "Anonymous Customer",
-            tableNo: table.name,
-            assignee: authEmployee.employeeID,
-          } as OrderExtended;
-        })
-      );
-  
-      const results = await Promise.all(orderFetches);
-      console.log("Fetched orders:", results);
-      setOrders(results.filter(Boolean) as OrderExtended[]);
-    };
-  
-    fetchExtendedOrders();
+    fetchEmployeeOrders();
   }, [tables, authEmployee]);
 
   const handleUpdateStatus = async (orderid: string, status: Exclude<Order["status"], "Received">) => {
@@ -601,6 +595,7 @@ const DashboardPage: React.FC = () => {
                               Details
                             </Button>
                           </TableCell>
+                          {order.status === "Received" && (
                           <TableCell sx={{ textAlign: "center", py: { xs: 0.5, sm: 1, md: 1.25 } }}>
                             <Button
                               variant="contained"
@@ -614,7 +609,7 @@ const DashboardPage: React.FC = () => {
                             >
                               Prepare
                             </Button>
-                          </TableCell>
+                          </TableCell>)}
                           {order.status === "Preparing" && (
                           <TableCell sx={{ textAlign: "center" }}>
                             <Button
@@ -651,7 +646,7 @@ const DashboardPage: React.FC = () => {
                               variant="contained"
                               color="secondary"
                               sx={{
-                                fontSize: "1rem",
+                                fontSize: { xs: "0.3rem", sm: "0.35rem", md: "0.4rem", lg: "0.45rem", xl: "0.5rem" },
                                 borderRadius: "20px",
                                 color: "#ffffff",
                               }}
