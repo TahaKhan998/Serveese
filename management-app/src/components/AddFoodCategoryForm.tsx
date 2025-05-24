@@ -42,7 +42,6 @@ const AddFoodCategoryForm = () => {
         };
 
         await setDoc(newFoodCategoryRef, newFoodCategory);
-        console.log("Category added successfully:", newFoodCategory);
       } catch (err: unknown) {
         if (err instanceof Error) {
           setErrors((prev) => ({ ...prev, general: err.message }));

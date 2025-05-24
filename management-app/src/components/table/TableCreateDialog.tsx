@@ -43,7 +43,6 @@ const TableCreateDialog: React.FC<TableCreateDialogProps> = ({ restaurantId, ope
 
                 // Add the new table to Firestore
                 await addDoc(tableRef, newTable);
-                console.log('Table created successfully!');
                 setName('');
                 setSize(1);
                 onClose(); 

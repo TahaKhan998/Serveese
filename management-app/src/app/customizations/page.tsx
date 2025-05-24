@@ -145,7 +145,6 @@ const CustomizationsPage: React.FC = () => {
   const handleDialogSave = async (e: React.MouseEvent<HTMLButtonElement>) => {
     e.preventDefault();
     setErrors({ name: "", options: "", general: "" });
-    console.log("Dialog data:", dialogData)
     if (!restaurantId || !authEmployee?.employeeID) {
       console.error("Restaurant ID or employee ID is missing.");
       return;
@@ -291,10 +290,6 @@ const CustomizationsPage: React.FC = () => {
     }
   };
 
-  // React.useEffect(() => {
-  //   console.log("Custs changes:", customizationItems)
-  // }, [customizationItems])
-
   const handleDeleteOpen = (index: number) => {
     setDeleteConfirmOpen(true);
     setDeleteIndex(index);
@@ -309,7 +304,6 @@ const CustomizationsPage: React.FC = () => {
     if (deleteIndex !== null) {
 
       const selectedCustomization = paginatedItems[deleteIndex];
-      console.log("cust to delete:", selectedCustomization)
       try {
         const customizationRef = doc(db, `restaurant/${restaurantId}/customizations/${selectedCustomization.id}`);
         await deleteDoc(customizationRef);

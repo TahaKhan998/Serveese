@@ -17,17 +17,24 @@ import {
   TableRow,
   Paper,
   Pagination,
+  Dialog,
+  DialogTitle,
+  DialogContent,
+  Divider,
+  DialogActions,
 } from "@mui/material";
 import ListAltIcon from "@mui/icons-material/ListAlt";
 import { ordersData, todoListData } from "./data";
 import { useUserAuth } from "../contexts/UserAuthContext";
-import { Order } from "@/types/common";
+import { Order, OrderItem } from "@/types/common";
 import { useTables } from '@/hooks/table/useTables';
 import useOrders from "@/hooks/order/useOrders";
 import { useRouter } from "next/navigation";
 import useOrder from "@/hooks/order/useOrder";
 import useUser from "@/hooks/user/useUser";
 import useUpdateOrder from "@/hooks/order/useUpdateOrder";
+import useTableSession from "@/hooks/tableSession/useTableSession";
+import useOrderItem from "@/hooks/orderitem/useOrderItem";
 
 const receivedIconPath = "/received.svg";
 const inProgressIconPath = "/inprogress.svg";
@@ -57,10 +64,14 @@ const DashboardPage: React.FC = () => {
   const { tables } = useTables();
   const getUserByID = useUser();
   const updateOrderStatus = useUpdateOrder();
+  const getTableSessionByID = useTableSession(); 
 
-  React.useEffect(() => {
-    console.log("Auth context:", authEmployee)
-  }, [authEmployee])
+    const [openOrderDetails, setOpenOrderDetails] = useState(false);
+    const [orderItems, setOrderItems] = useState<OrderItem[]>([]);
+    const [loadingOrderItems, setLoadingOrderItems] = useState(false);
+    const [selectedOrder, setSelectedOrder] = useState<OrderExtended | null>(null);
+  
+    const getOrderItem = useOrderItem();
 
   const handlePageChange = (
     event: React.ChangeEvent<unknown>,
@@ -69,44 +80,40 @@ const DashboardPage: React.FC = () => {
     setPage(value);
   };
 
-  React.useEffect(() => {
-    const fetchExtendedOrders = async () => {
-      console.log("Tables:", tables);
-      if (!authEmployee?.employeeID || !tables || tables.length === 0) return;
+ React.useEffect(() => {
+   const fetchEmployeeOrders = async () => {
+     if (!authEmployee) return;
+     const assignedTables = tables.filter(
+       (table) => table.assignedEmployeeId === authEmployee.employeeID
+     );
+     let employeeOrders: OrderExtended[] = [];
+ 
+     for (const table of assignedTables) {
+       const session = await getTableSessionByID(table.currentTableSessionId || "");
+       if (session && session.orders && session.orders.length > 0 && session.isActive) {
+         const tempOrders = await getOrders(authEmployee.restaurantId);
+         if (tempOrders) {
+           const sessionOrders = tempOrders.filter((order) =>
+             session.orders.includes(order.id)
+           );
+ 
+           const extendedOrders = await Promise.all(
+             sessionOrders.map(async (order) => ({
+               ...order,
+               customer: (await getUserByID(order.customerId)) ?? "Wade Warren",
+               tableNo: table.number ? `Table ${table.number}` : table.name,
+               assignee: table.assignedEmployeeId || "Assign Self",
+             }))
+           );
+ 
+           employeeOrders = [...employeeOrders, ...extendedOrders];
+         }
+       }
+     }
+     setOrders(employeeOrders);
+   };
   
-      const restId = authEmployee.restaurantId;
-      if (!restId) return;
-  
-      const assignedTables = tables.filter(
-        (table) => table.assignedEmployeeId === authEmployee.employeeID
-      );
-
-      console.log("Assigned tables:", assignedTables);
-  
-      const orderFetches = assignedTables.flatMap((table) =>
-        table.orders.map(async (orderId) => {
-          const order = await getOrderByID(restId, orderId);
-          if (!order) return null;
-  
-          const user = order.customerId
-            ? await getUserByID(order.customerId)
-            : null;
-  
-          return {
-            ...order,
-            customer: user?.name || "Anonymous Customer",
-            tableNo: table.name,
-            assignee: authEmployee.employeeID,
-          } as OrderExtended;
-        })
-      );
-  
-      const results = await Promise.all(orderFetches);
-      console.log("Fetched orders:", results);
-      setOrders(results.filter(Boolean) as OrderExtended[]);
-    };
-  
-    fetchExtendedOrders();
+    fetchEmployeeOrders();
   }, [tables, authEmployee]);
 
   const handleUpdateStatus = async (orderid: string, status: Exclude<Order["status"], "Received">) => {
@@ -136,6 +143,30 @@ const DashboardPage: React.FC = () => {
       return updatedOrders;
     });
   };
+
+
+    const handleOpenOrderDetails = async (order: OrderExtended) => {
+      setOpenOrderDetails(true);
+      setSelectedOrder(order);
+      setLoadingOrderItems(true);
+      try {
+        const restId = authEmployee?.restaurantId;
+        if (!restId) return;
+        const items = await Promise.all(
+          order.orderItemIds.map((id) => getOrderItem(restId, id))
+        );
+        setOrderItems(items.filter(Boolean) as OrderItem[]);
+      } catch (err) {
+        setOrderItems([]);
+      }
+      setLoadingOrderItems(false);
+    };
+  
+    const handleCloseOrderDetails = () => {
+      setOpenOrderDetails(false);
+      setOrderItems([]);
+      setSelectedOrder(null);
+    };
 
   // Use Image component for status icons
   const getStatusIcon = (status: string) => {
@@ -597,10 +628,12 @@ const DashboardPage: React.FC = () => {
                                 borderRadius: "20px",
                                 color: "#ffffff",
                               }}
+                              onClick={() => handleOpenOrderDetails(order)}
                             >
                               Details
                             </Button>
                           </TableCell>
+                          {order.status === "Received" && (
                           <TableCell sx={{ textAlign: "center", py: { xs: 0.5, sm: 1, md: 1.25 } }}>
                             <Button
                               variant="contained"
@@ -614,7 +647,7 @@ const DashboardPage: React.FC = () => {
                             >
                               Prepare
                             </Button>
-                          </TableCell>
+                          </TableCell>)}
                           {order.status === "Preparing" && (
                           <TableCell sx={{ textAlign: "center" }}>
                             <Button
@@ -651,7 +684,7 @@ const DashboardPage: React.FC = () => {
                               variant="contained"
                               color="secondary"
                               sx={{
-                                fontSize: "1rem",
+                                fontSize: { xs: "0.3rem", sm: "0.35rem", md: "0.4rem", lg: "0.45rem", xl: "0.5rem" },
                                 borderRadius: "20px",
                                 color: "#ffffff",
                               }}
@@ -782,6 +815,126 @@ const DashboardPage: React.FC = () => {
           </Grid>
         )}
       </Grid>
+      <Dialog
+        open={openOrderDetails}
+        onClose={handleCloseOrderDetails}
+        maxWidth="md"
+        fullWidth
+        PaperProps={{
+          sx: {
+            borderRadius: 4,
+            background: "#f3eafe",
+            boxShadow: 8,
+            p: 2,
+          },
+        }}
+      >
+        <DialogTitle
+          sx={{
+            color: "#663399",
+            fontWeight: "bold",
+            fontSize: { xs: "1.5rem", sm: "2rem" },
+            pb: 1,
+            borderBottom: "1px solid #e1d5f7",
+            background: "#f8f3ff",
+            borderTopLeftRadius: 16,
+            borderTopRightRadius: 16,
+          }}
+        >
+          Order Details
+        </DialogTitle>
+        <DialogContent sx={{ py: 3 }}>
+          {loadingOrderItems ? (
+            <Typography color="secondary" sx={{ textAlign: "center", py: 4 }}>
+              Loading...
+            </Typography>
+          ) : orderItems.length === 0 ? (
+            <Typography color="text.secondary" sx={{ textAlign: "center", py: 4 }}>
+              No order items found.
+            </Typography>
+          ) : (
+            <Box>
+              {orderItems.map((item, idx) => (
+                <Paper
+                  key={item.id}
+                  elevation={2}
+                  sx={{
+                    mb: 3,
+                    mt: 3,
+                    p: 3,
+                    borderRadius: 3,
+                    background: "#fff",
+                    border: "1px solid #e1d5f7",
+                  }}
+                >
+                  <Box sx={{ display: "flex", alignItems: "center", mb: 1 }}>
+                    <Typography
+                      variant="h6"
+                      sx={{ color: "#663399", fontWeight: 600, flexGrow: 1 }}
+                    >
+                      {item.name}
+                    </Typography>
+                    <Typography
+                      variant="body2"
+                      sx={{
+                        color: "#7e57c2",
+                        background: "#f3eafe",
+                        px: 2,
+                        py: 0.5,
+                        borderRadius: 2,
+                        fontWeight: 500,
+                        fontSize: "1rem",
+                      }}
+                    >
+                      x{item.quantity}
+                    </Typography>
+                  </Box>
+                  <Divider sx={{ mb: 1 }} />
+                  <Typography sx={{ mb: 1 }}>
+                    <b>Note:</b> {item.note ? item.note : <span style={{ color: "#bbb" }}>None</span>}
+                  </Typography>
+                  <Typography sx={{ fontWeight: 500, color: "#663399", mb: 1 }}>
+                    Customizations:
+                  </Typography>
+                  {item.selectedCustomizations.length === 0 ? (
+                    <Typography color="text.secondary" sx={{ ml: 2 }}>
+                      None
+                    </Typography>
+                  ) : (
+                    <Box component="ul" sx={{ pl: 3, mb: 0 }}>
+                      {item.selectedCustomizations.map((sc, scIdx) => (
+                        <li key={scIdx} style={{ marginBottom: 4 }}>
+                          <Typography variant="body2" sx={{ color: "#7e57c2" }}>
+                            <b>{sc.customizationName}:</b>{" "}
+                            {sc.customizationOptions.map(opt => opt.name).join(", ")}
+                          </Typography>
+                        </li>
+                      ))}
+                    </Box>
+                  )}
+                </Paper>
+              ))}
+            </Box>
+          )}
+        </DialogContent>
+        <DialogActions sx={{ background: "#f8f3ff", borderBottomRightRadius: 16, borderBottomLeftRadius: 16 }}>
+          <Button
+            onClick={handleCloseOrderDetails}
+            variant="contained"
+            color="secondary"
+            sx={{
+              borderRadius: 3,
+              fontWeight: 600,
+              px: 4,
+              background: "#7e57c2",
+              color: "#fff",
+              "&:hover": { background: "#663399" },
+            }}
+          >
+            Close
+          </Button>
+        </DialogActions>
+      </Dialog>
     </Box>
   );
 };

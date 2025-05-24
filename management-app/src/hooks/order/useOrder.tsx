@@ -13,7 +13,6 @@ const useOrder = () => {
         const order = orderSnapshot.data() as Order;
         return order;
       } else {
-        console.log("No such order!");
         return null;
       }
     } catch (err) {
