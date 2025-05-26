@@ -215,11 +215,6 @@ const MenuPage: React.FC = () => {
     fetchAllCategories()
   }, [restaurantId])
 
-
-  React.useEffect(() => {
-    console.log("menuItemCustomizations", menuItemCustomizations);
-  }, [menuItemCustomizations])
-
   const fetchMenuItems = async () => {
     if (!restaurantId) {
       throw new Error('Restaurant ID is undefined');
@@ -332,9 +327,7 @@ const MenuPage: React.FC = () => {
 
         if (hasMenuItemChanged) {
           try {
-            console.log("selectedMenuItem.id:", selectedMenuItem.id)
             const menuItemRef = doc(db, `restaurant/${restaurantId}/menuItems/${selectedMenuItem.id}`);
-            console.log("dialogdata:", dialogData)
             await updateDoc(menuItemRef, {
               name: dialogData.name,
               categoryId: dialogData.categoryId,
@@ -814,7 +807,6 @@ const MenuPage: React.FC = () => {
         "Here you can browse all available menu items, including their names, prices, descriptions, and customizations.\\n" +
         "Use this page to stay familiar with the offerings and help customers make informed choices."
       } />}
-      
     </Box>
   );
 };

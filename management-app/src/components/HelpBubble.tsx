@@ -16,7 +16,6 @@ const HelpBubble = ({ message }: HelpBubbleProps) => {
 
   // Split message into an array of lines
   const messageLines = message.split('\\n');
-  console.log(messageLines)
 
   return (
     <>

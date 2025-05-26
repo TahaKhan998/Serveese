@@ -33,6 +33,7 @@ import TableRestaurantIcon from '@mui/icons-material/TableRestaurant';
 import PersonIcon from '@mui/icons-material/Person';
 import SupportAgentIcon from '@mui/icons-material/SupportAgent';
 import { dummyTables, employeesDummy } from '../data';
+import HelpBubble from '@/components/HelpBubble';
 
 const TablesPage = () => {
   const [tables, setTables] = useState<Table[]>(dummyTables);
@@ -103,6 +104,7 @@ const TablesPage = () => {
       assignedEmployeeId: assignedEmployee,
       orders: [],
       currentTableSessionId: null,
+      number: 1,
     };
     setTables([...tables, newTable]);
     handleCloseAddDialog();
@@ -155,7 +157,6 @@ const TablesPage = () => {
           : table
       );
       setTables(updatedTables);
-      console.log('Updated Tables:', updatedTables); // Log the updated tables
     }
     
     handleCloseEditDialog();
@@ -578,6 +579,14 @@ const TablesPage = () => {
             <Button onClick={handleSaveEditTable} color="primary" variant="contained">Save</Button>
           </DialogActions>
         </Dialog>
+        <HelpBubble message={
+              "Welcome to the Tables page!\\n" +
+              "Here you can view and manage all your tables.\\n" +
+              "Green means the table is available, while red indicates it's currently occupied.\\n" +
+              "Click on any table to edit its details or assign an employee.\\n" +
+              "To create a new table, just click the button at the top left."
+            } />
+
       </Box>
     </Box>
   );

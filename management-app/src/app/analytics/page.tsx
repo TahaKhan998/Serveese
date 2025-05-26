@@ -207,7 +207,6 @@ function Dashboard() {
         if (monthlyOrderRevenue.length > 0) {
           setMonthlyRevenue(monthlyOrderRevenue[monthlyOrderRevenue.length - 1].revenue);
         }
-        console.log(dailyOrderRevenue,monthlyOrderRevenue )
       }
       fetchRevenue()
       const fetchEmployees = async () => {
@@ -220,7 +219,6 @@ function Dashboard() {
 
       const fetchAverages = async () => {
         const data = await getOrderAverages(restaurantId);
-        console.log(data)
         if (data) {
           const received = Math.round(data.receivedAverage);
           const preparing = Math.round(data.preparingAverage);

@@ -369,11 +369,11 @@ export default function EmployeeManagement() {
                     height: '100%',
                   },
                   '& .MuiInputBase-input': {
-                  fontSize: '0.55rem',
+                  fontSize: '0.85rem',
                   padding: '10px 14px',
                   },
                   '& .MuiInputLabel-root': {
-                  fontSize: '0.55rem',
+                  fontSize: '0.85rem',
                   padding: '5px 14px',
                   },
                 }}
@@ -382,7 +382,7 @@ export default function EmployeeManagement() {
               renderOption={(props, option, state) => {
                 const { index, ...rest } = state;
                 return (
-                <li {...props} key={index} style={{ fontSize: '0.45rem' }}>
+                <li {...props} key={index} style={{ fontSize: '0.85rem', }}>
                   {option}
                 </li>
                 );
@@ -404,11 +404,11 @@ export default function EmployeeManagement() {
                   height: '100%',
                 },
                 '& .MuiInputBase-input': {
-                  fontSize: '0.55rem',
+                  fontSize: '0.85rem',
                   padding: '10px 14px',
                 },
                 '& .MuiInputLabel-root': {
-                  fontSize: '0.55rem',
+                  fontSize: '0.85rem',
                 },
               }}
             />
@@ -497,3 +497,4 @@ export default function EmployeeManagement() {
     </Box>
   );
 }
+
