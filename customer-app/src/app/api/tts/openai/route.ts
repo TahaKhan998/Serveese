@@ -1,15 +1,11 @@
 import { NextRequest, NextResponse } from 'next/server';
 import OpenAI from 'openai';
 
-const openaiApiKey = process.env.OPENAI_API_KEY;
 
-const openai = new OpenAI(); 
+
 
 export async function POST(request: NextRequest) {
-  if (!openaiApiKey) {
-     return NextResponse.json({ error: 'Server configuration error: OpenAI API key not set.' }, { status: 500 });
-  }
-
+  const openai = new OpenAI({ apiKey: process.env.OPENAI_API_KEY })
   try {
     const body = await request.json();
     const text = body.text;
@@ -26,7 +22,6 @@ export async function POST(request: NextRequest) {
       voice: voice,
       input: text,
       response_format: responseFormat,
-      instructions: "Please generate a natural-sounding and friendly speech from the provided text.",
     });
     
 
