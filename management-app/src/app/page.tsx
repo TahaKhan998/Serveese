@@ -22,6 +22,7 @@ import {
   DialogContent,
   Divider,
   DialogActions,
+  TextField,
 } from "@mui/material";
 import ListAltIcon from "@mui/icons-material/ListAlt";
 import { ordersData, todoListData } from "./data";
@@ -35,6 +36,7 @@ import useUser from "@/hooks/user/useUser";
 import useUpdateOrder from "@/hooks/order/useUpdateOrder";
 import useTableSession from "@/hooks/tableSession/useTableSession";
 import useOrderItem from "@/hooks/orderitem/useOrderItem";
+import { tableHeaderCellStyles } from "@/styles/tableStyles";
 
 const receivedIconPath = "/received.svg";
 const inProgressIconPath = "/inprogress.svg";
@@ -59,6 +61,8 @@ const DashboardPage: React.FC = () => {
   const [orders, setOrders] = useState<OrderExtended[]>([])
   const pageCount = Math.ceil(orders.length / rowsPerPage);
   const { user, authEmployee } = useUserAuth();
+  const [todos, setTodos] = useState(todoListData);
+  const [newTodo, setNewTodo] = useState("");
   const getOrders = useOrders();
   const getOrderByID = useOrder();
   const { tables } = useTables();
@@ -78,6 +82,33 @@ const DashboardPage: React.FC = () => {
     value: number
   ) => {
     setPage(value);
+  };
+
+
+  const formatDate = (date: Date) => {
+    const months = [
+      "Jan", "Feb", "Mar", "Apr", "May", "Jun",
+      "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"
+    ];
+    const hours = date.getHours();
+    const minutes = date.getMinutes().toString().padStart(2, "0");
+    const ampm = hours >= 12 ? "pm" : "am";
+    const formattedHour = hours % 12 || 12;
+
+    return `${months[date.getMonth()]} ${date.getDate()} at ${formattedHour}:${minutes} ${ampm}`;
+  };
+
+  const handleAddTodo = () => {
+    if (newTodo.trim() === "") return;
+
+    const now = new Date();
+    const formattedDate = formatDate(now);
+
+    setTodos([
+      ...todos,
+      { title: newTodo.trim(), date: formattedDate }
+    ]);
+    setNewTodo("");
   };
 
  React.useEffect(() => {
@@ -333,45 +364,45 @@ const DashboardPage: React.FC = () => {
                   <TableHead>
                     <TableRow>
                       <TableCell
-                        sx={{
+                        sx={{...tableHeaderCellStyles,
                           fontWeight: "bold",
-                          fontSize: { xs: "0.4rem", sm: "0.45rem", md: "0.5rem", lg: "0.55rem", xl: "0.6rem" },
+                          fontSize: { xs: "0.5rem", sm: "0.55rem", md: "0.6rem", lg: "0.7rem", xl: "0.8rem" },
                           textAlign: "center",
                         }}
                       >
                         Customer
                       </TableCell>
                       <TableCell
-                        sx={{
+                        sx={{...tableHeaderCellStyles,
                           fontWeight: "bold",
-                          fontSize: { xs: "0.4rem", sm: "0.45rem", md: "0.5rem", lg: "0.55rem", xl: "0.6rem" },
+                          fontSize: { xs: "0.5rem", sm: "0.55rem", md: "0.6rem", lg: "0.7rem", xl: "0.8rem" },
                           textAlign: "center",
                         }}
                       >
                         Table No
                       </TableCell>
                       <TableCell
-                        sx={{
+                        sx={{...tableHeaderCellStyles,
                           fontWeight: "bold",
-                          fontSize: { xs: "0.4rem", sm: "0.45rem", md: "0.5rem", lg: "0.55rem", xl: "0.6rem" },
+                          fontSize: { xs: "0.5rem", sm: "0.55rem", md: "0.6rem", lg: "0.7rem", xl: "0.8rem" },
                           textAlign: "center",
                         }}
                       >
                         Assignee
                       </TableCell>
                       <TableCell
-                        sx={{
+                        sx={{...tableHeaderCellStyles,
                           fontWeight: "bold",
-                          fontSize: { xs: "0.4rem", sm: "0.45rem", md: "0.5rem", lg: "0.55rem", xl: "0.6rem" },
+                          fontSize: { xs: "0.5rem", sm: "0.55rem", md: "0.6rem", lg: "0.7rem", xl: "0.8rem" },
                           textAlign: "center",
                         }}
                       >
                         Order Time
                       </TableCell>
                       <TableCell
-                        sx={{
+                        sx={{...tableHeaderCellStyles,
                           fontWeight: "bold",
-                          fontSize: { xs: "0.4rem", sm: "0.45rem", md: "0.5rem", lg: "0.55rem", xl: "0.6rem" },
+                          fontSize: { xs: "0.5rem", sm: "0.55rem", md: "0.6rem", lg: "0.7rem", xl: "0.8rem" },
                           textAlign: "center",
                         }}
                       >
@@ -385,12 +416,12 @@ const DashboardPage: React.FC = () => {
                       .map((order, index) => (
                         <TableRow key={index}>
                           <TableCell
-                            sx={{ fontSize: { xs: "0.3rem", sm: "0.4rem", md: "0.5rem" }, textAlign: "center" }}
+                            sx={{ fontSize: { xs: "0.5rem", sm: "0.55rem", md: "0.6rem", lg: "0.7rem", xl: "0.8rem" }, textAlign: "center" }}
                           >
                             {order.customer}
                           </TableCell>
                           <TableCell
-                            sx={{ fontSize: { xs: "0.3rem", sm: "0.4rem", md: "0.5rem" }, textAlign: "center" }}
+                            sx={{ fontSize: { xs: "0.5rem", sm: "0.55rem", md: "0.6rem", lg: "0.7rem", xl: "0.8rem" }, textAlign: "center" }}
                           >
                             {order.tableNo}
                           </TableCell>
@@ -406,7 +437,7 @@ const DashboardPage: React.FC = () => {
                                 sx={{
                                   backgroundColor: "#ff9800",
                                   borderRadius: "20px",
-                                  fontSize: { xs: "0.3rem", sm: "0.35rem", md: "0.4rem", lg: "0.45rem", xl: "0.5rem" },
+                                  fontSize: { xs: "0.5rem", sm: "0.55rem", md: "0.6rem", lg: "0.7rem", xl: "0.8rem" },
                                 }}
                               >
                                 {order.assignee}
@@ -414,14 +445,14 @@ const DashboardPage: React.FC = () => {
                             ) : (
                               <Button
                                 variant="outlined"
-                                sx={{ borderRadius: "20px", fontSize: { xs: "0.3rem", sm: "0.35rem", md: "0.4rem", lg: "0.45rem", xl: "0.5rem" }, }}
+                                sx={{ borderRadius: "20px", fontSize: { xs: "0.5rem", sm: "0.55rem", md: "0.6rem", lg: "0.7rem", xl: "0.8rem" }, }}
                               >
                                 {order.assignee}
                               </Button>
                             )}
                           </TableCell>
                           <TableCell
-                            sx={{ fontSize: { xs: "0.3rem", sm: "0.35rem", md: "0.4rem", lg: "0.45rem", xl: "0.5rem" }, textAlign: "center" }}
+                            sx={{ fontSize: { xs: "0.5rem", sm: "0.55rem", md: "0.6rem", lg: "0.7rem", xl: "0.8rem" }, textAlign: "center" }}
                           >
                             {order.receivedTime instanceof Date
                               ? order.receivedTime.toLocaleString()
@@ -437,7 +468,7 @@ const DashboardPage: React.FC = () => {
                               variant="contained"
                               color="secondary"
                               sx={{
-                                fontSize: { xs: "0.3rem", sm: "0.35rem", md: "0.4rem", lg: "0.45rem", xl: "0.5rem" },
+                                fontSize: { xs: "0.5rem", sm: "0.55rem", md: "0.6rem", lg: "0.7rem", xl: "0.8rem" },
                                 borderRadius: "20px",
                                 color: "#ffffff",
                               }}
@@ -762,6 +793,7 @@ const DashboardPage: React.FC = () => {
                 p: 3,
               }}
             >
+              
               <CardContent
                 sx={{
                   maxHeight: "100%",
@@ -779,7 +811,26 @@ const DashboardPage: React.FC = () => {
                   },
                 }}
               >
-                {todoListData.map((task: Todo, index: number) => (
+                <Box sx={{ display: "flex", gap: 1, mb: 2 }}>
+              <TextField
+                fullWidth
+                size="small"
+                variant="outlined"
+                placeholder="Add new task"
+                value={newTodo}
+                onChange={(e) => setNewTodo(e.target.value)}
+                sx={{ flexGrow: 1 }}
+              />
+              <Button
+                variant="contained"
+                sx={{ bgcolor: "#663399", color: "#fff", fontWeight: "bold" }}
+                onClick={handleAddTodo}
+              >
+                Add
+              </Button>
+            </Box>
+                
+                {[...todos].reverse().map((task: Todo, index: number) => (
                   <Box
                     key={index}
                     sx={{ mb: 3, display: "flex", alignItems: "center" }}

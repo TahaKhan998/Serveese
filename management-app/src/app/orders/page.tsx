@@ -478,7 +478,7 @@ const OrdersPage: React.FC = () => {
                                   <Button
                                     variant="contained"
                                     color="secondary"
-                                    sx={tableButtonStyles}
+                                    sx={{...tableButtonStyles, color: "#ffffff"}}
                                     onClick={() => handleOpenOrderDetails(order)}
                                   >
                                     Details
@@ -713,7 +713,7 @@ const OrdersPage: React.FC = () => {
                                 <Button
                                   variant="contained"
                                   color="secondary"
-                                  sx={tableButtonStyles}
+                                  sx={{...tableButtonStyles, color: "#ffffff"}}
                                   onClick={() => handleOpenOrderDetails(order)}
                                 >
                                   Details
@@ -879,7 +879,7 @@ const OrdersPage: React.FC = () => {
                                 <Button
                                   variant="contained"
                                   color="secondary"
-                                  sx={tableButtonStyles}
+                                  sx={{...tableButtonStyles, color: "#ffffff"}}
                                   onClick={() => handleOpenOrderDetails(order)}
                                 >
                                   Details
@@ -1034,7 +1034,7 @@ const OrdersPage: React.FC = () => {
                                 <Button
                                   variant="contained"
                                   color="secondary"
-                                  sx={tableButtonStyles}
+                                  sx={{...tableButtonStyles, color: "#ffffff"}}
                                 >
                                   Details
                                 </Button>
