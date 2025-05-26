@@ -29,7 +29,7 @@ import { useAuth } from "@/contexts/AuthContext";
 const OrderListPage: React.FC = () => {
   const router = useRouter();
   const { user } = useAuth();
-  const getOrders = useOrders();
+  const watchOrders = useOrders();
   const getOrderById = useOrder()
   const getOrderItem = useOrderItem()
   const cart = useCart()
@@ -46,14 +46,15 @@ const OrderListPage: React.FC = () => {
   }, [restaurantId])
 
   React.useEffect(() => {
-    const fetchOrders = async () => {
-      if (restId && user) {
-        const orders = await getOrders(restId, user.uid);
-        if (orders)
-          setOrders(orders);
-      }
+    let unsubscribe: (() => void) | undefined;
+    if (restId && user) {
+      unsubscribe = watchOrders(restId, user.uid, (updatedOrders) => {
+        setOrders(updatedOrders);
+      });
     }
-    fetchOrders();
+    return () => {
+      if (unsubscribe) unsubscribe();
+    };
 
   }, [restId, user])
 
@@ -113,21 +114,13 @@ const OrderListPage: React.FC = () => {
       <Typography sx={{ textAlign: 'center', color: "black", backgroundColor: '#eee', borderBottomLeftRadius: 20, borderBottomRightRadius: 20, borderBottomWidth: '6px', borderBottomColor: '#462B9C', width: '100%', padding: 2, paddingLeft: 2, fontWeight: 'bold' }} variant="h5">
         My Orders
       </Typography>
-      {orders.length === 0 ? (
-        <Box sx={{ textAlign: 'center', padding: 2, marginTop: 2 }}>
-          <Typography variant="h6" sx={{color: 'black'}}>
-            No orders yet for {restId} 🥲
-            <Box sx={{display: 'flex', flexDirection: 'column',}}>
-              <Button onClick={() => router.push("/mycart")} sx={{backgroundColor: '#462B9C', color: '#fff', marginTop: 4, padding: 2, borderRadius: 5}}>
-                Go to My Cart 🛒
-              </Button>
-              <Button onClick={() => router.push("/home")} sx={{backgroundColor: '#462B9C', color: '#fff', marginTop: 4, padding: 2, borderRadius: 5}}>
-                Back to Home ⬅️
-              </Button>
-            </Box>
+      {orders.length === 0 && (
+        <Box sx={{ textAlign: 'center', marginTop: 4 }}>
+          <Typography variant="h6" color="textSecondary">
+            No orders found. ☹️
           </Typography>
         </Box>
-      ) : (
+      )}
       <Grid container spacing={2} sx={{ padding: 2 }}>
         {orders
           .map((order: Order, index) => (
@@ -308,7 +301,7 @@ const OrderListPage: React.FC = () => {
             </Grid>
           ))}
 
-      </Grid>)}
+      </Grid>
     </Box >
   );
 };

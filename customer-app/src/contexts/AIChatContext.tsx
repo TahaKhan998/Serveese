@@ -3,9 +3,13 @@ import { useTableSession } from './TableSessionContext';
 import useOrders from '@/hooks/order/useOrders';
 import useMenuItems from '@/hooks/menuitem/useMenuItems';
 import { useAuth } from './AuthContext';
-import { MenuItem, Order } from '@/types/common';
-import { Timestamp } from 'firebase/firestore';
+import { MenuItem, Order, OrderItem, TableSessionData  } from '@/types/common';
+import { doc, getDoc, Timestamp } from 'firebase/firestore';
 import useOneMenuItemCustomizations from '@/hooks/customization/useOneMenuItemCustomizations';
+import useOrder from '@/hooks/order/useOrder';
+import { db } from "@/app/firebase/config";
+import useOrderItem from '@/hooks/orderitem/useOrderItem';
+
 
 interface ChatMessages {
   message: string;
@@ -51,7 +55,7 @@ async function callApi(systemPrompt: string, userPrompt: string, tokens: number)
 
 export const AiChatProvider: React.FC<{ children: ReactNode }> = ({ children }) => {
   const [messages, setMessages] = useState<ChatMessages[]>([{
-    message: "Hi There 😊, I'm ServAI, I can help you with order placement and tracking, as well as food suggestions. How can I assist you today?", 
+    message: "Hi There 😊, I'm ServAI, I can help you with order placement and tracking, as well as food suggestions. How can I assist you today?",
     timestamp: new Date().toISOString(),
     isCustomer: false,
     isAud: false
@@ -68,6 +72,13 @@ export const AiChatProvider: React.FC<{ children: ReactNode }> = ({ children }) 
   const [orders, setOrders] = React.useState<Order[]>([])
   const getOneMenuItemCustomizations = useOneMenuItemCustomizations()
   const [orderItems, setOrderItems] = React.useState<any[]>([])
+  const getOrder = useOrder();
+  const { tableSessionId } = useTableSession();
+  const [sessionOrders, setSessionOrders] = useState<Order[]>([]);
+  const getOrderItemByID = useOrderItem();
+  const [TableSessionData, setTableSessionData] = useState<TableSessionData | null>(null);
+  const [topSessionItems, setTopSessionItems] = useState<string>("");
+  const [topUserPreviousItems, setTopUserPreviousItems] = React.useState('');
 
   const refreshMessages = () => {
     setMessages([]);
@@ -92,9 +103,10 @@ export const AiChatProvider: React.FC<{ children: ReactNode }> = ({ children }) 
   React.useEffect(() => {
       const fetchOrders = async () => {
         if (restId && user) {
-          const orders = await getOrders(restId, user.uid);
+          await getOrders(restId, user.uid, (orders: Order[]) => {
           if (orders)
             setOrders(orders);
+          });
         }
       }
       fetchOrders();
@@ -153,15 +165,23 @@ function formatTime(date: Date) {
 
       setMessages((prevMessages) => [...prevMessages, newCustomerMessage]);
 
-      const classificationSystemPrompt = 'You are a helpful assistant. Classify the user message into a category.';
+      const classificationSystemPrompt = 'You are a helpful assistant. Your task is to classify the user message into the correct intent category.';
       const classificationUserPrompt = `
-        Classify the following message into one of the following categories:
-        - Placing an order
-        - Getting help for an existing order
-        - Asking for food suggestions
-        Message: "${userMessage}"
-        Provide just the category: 'placing order', 'order tracking', 'suggestions', 'greeting', or 'none' if scores for first three are lower than a threshold.
+      Classify the following user message into **one** of these categories:
+
+      - 'placing order': The user wants to place a new food or drink order.
+      - 'order tracking': The user is asking about the status, issue, or update of an existing order.
+      - 'suggestions': The user is requesting food or drink recommendations not tied to past or group orders.
+      - 'session': The user refers to their table, group, or session — either to place a group order or ask for suggestions for the group (e.g., "What did our table order?", "What did others get?", or "Suggestions for our table?").
+      - 'previous orders': The user refers to their own past orders — asking what they ordered before, or for suggestions based on their personal order history (e.g., "What did I order last time?", "Suggest something I liked").
+      - 'greeting': The user is simply greeting or making small talk (e.g., "Hi", "Hello", "Good evening").
+      - 'none': If the message doesn't clearly fit any of the above categories, or if confidence is low.
+
+      Message: "${userMessage}"
+
+      Respond with **only** the category name: 'placing order', 'order tracking', 'suggestions', 'session', 'previous orders', 'greeting', or 'none'.
       `;
+
 
       let classificationResult: string | null = null;
       try {
@@ -209,14 +229,14 @@ function formatTime(date: Date) {
         if (currentClassification === 'placing order') {
 
           systemMessage = `
-            You are a chatbot named ServAI, and you assist with processing orders at a restaurant.
+            You are a restaurant chatbot named ServAI, and you assist with processing orders at a restaurant.
             When a customer places an order, you should respond with a JSON array of objects Only use names from this menu: "${menuString}".
             If the items user requested weren't in the menu then do not add that. representing the order items. Each object should have:
             - 'name': The name of the item.
             - 'quantity': The quantity of the item ordered.
             - 'customizations': An array of customizations for the item, if any.
 
-            For example, if the user orders "2 Cheese Burgers with extra pepper and 1 Fries with no salt", your output should be:
+            For example, if the user orders "Two Cheese Burgers with extra pepper and Fries with no salt", your output should be:
 
             [
               {
@@ -233,6 +253,7 @@ function formatTime(date: Date) {
 
             Please ensure that your output strictly follows this format and only returns the JSON array of items, no extra text or explanation.
             `;
+
         } else if (currentClassification === 'order tracking') {
           try {
               const lastOrder = await getLastOrder(orders);
@@ -253,64 +274,112 @@ function formatTime(date: Date) {
                   }
 
                   systemMessage = `
-                      You are a chatbot named ServAI. You track and manage orders for ${restaurantId}.
+                      You are a restaurant  chatbot named ServAI. You track and manage orders for ${restaurantId}.
                       Status: ${lastOrder.status}.
                       When a user asks for help with an existing order, if status is Received or Preparing then say "Your order is at "${lastOrder.status}" stage. ${expectedDeliveryTimeMessage}.
                       otherwise only say "${expectedDeliveryTimeMessage}".
                   `;
               } else {
                   systemMessage = `
-                      You are a chatbot named ServAI. You track and manage orders for ${restaurantId}.
+                      You are a restaurant  chatbot named ServAI. You track and manage orders for ${restaurantId}.
                       There are no recent orders available. If you need to place a new order or need assistance, please let me know.
                   `;
               }
           } catch (error) {
               console.error("Error fetching last order:", error);
               systemMessage = `
-                  You are a chatbot named ServAI. Sorry, I encountered an error trying to retrieve your order status. Please try again later.
+                  You are a restaurant chatbot named ServAI. Sorry, I encountered an error trying to retrieve your order status. Please try again later.
               `;
           }
+          } else if (currentClassification === 'previous orders') {
+              if (topUserPreviousItems == "") {
+                systemMessage = `
+                  You are a restaurant chatbot named ServAI, a virtual assistant for ${restaurantId}.
+                  You don't see any previous food order items to suggest.
+                  Politely let them know, and offer to recommend something from the menu if they'd like.
+                  Be friendly and concise in your suggestions.`;
+              } else {
+                systemMessage = `
+                  You are a chatbot named ServAI, a virtual assistant for ${restaurantId}.
+                  The following items were previously ordered by this user: ${topUserPreviousItems}.
+                  
+                  When the user asks for suggestions, recommend 2 or 3 of these items based on their past preferences.
+                  Your suggestions **must only come from this list** — do not suggest anything outside it.
+                  Explain briefly why the user might enjoy each item again.
+                  Be friendly and concise in your suggestions.
+                  Make sure to wrap item names in double asterisks, following the format in the example below.
+                  Example:
+                  Based on what you've ordered before, you might enjoy these again:
+                  **1. Veggie Burger:** A delicious plant-based burger with all your favorite toppings, perfect for vegetarians.
+                  **2. Grilled Vegetable Salad:** A fresh salad with grilled vegetables, ideal for a light and healthy meal.
+                  **3. Margherita Pizza:** A classic pizza with fresh mozzarella and tomatoes, a vegetarian favorite.
+                `;
+              }
+          } else if (currentClassification === 'session') {
+              if (topSessionItems == "") {
+                systemMessage = `
+                  You are a restaurant chatbot named ServAI, a virtual assistant for ${restaurantId}.
+                  No other orders on user's current table is available, but You can recommend something from our menu if you'd like.
+                  Be friendly and concise in your suggestions.`;
+              }else{
+                systemMessage = `
+                  You are a restaurant chatbot named ServAI, a virtual assistant for ${restaurantId}.
+                  The following items have been recently ordered at this table: ${topSessionItems}.
+                  When the user asks for suggestions, recommend 2 or 3 of these popular items, explaining briefly why they might enjoy them.
+                  Only suggest items from this list. If the list is empty, respond with "No recent popular items to suggest at this table, but I can recommend something from our menu if you'd like.
+                  Be friendly and concise in your suggestions.
+                  Make sure to wrap item names in double asteriks same as example provided below.
+                  Example:
+                    These are some of the popular items from your current session:\n
+                    **1. Veggie Burger:** A delicious plant-based burger with all your favorite toppings, perfect for vegetarians.\n
+                    **2. Grilled Vegetable Salad:** A fresh salad with grilled vegetables, ideal for a light and healthy meal.\n
+                    **3. Margherita Pizza:** A classic pizza with fresh mozzarella and tomatoes, a vegetarian favorite.\n
+                  `
+                ;
+              }
+              
         }
           else if (currentClassification === 'suggestions') {
           systemMessage = `
               You are ServAI, a chatbot designed to recommend food items from the menu at ${restaurantId}.
               When a user asks for suggestions, you should:
 
-              1. Analyze the user's preferences, dietary restrictions, or any specific request they may have mentioned (e.g., vegetarian, gluten-free, spicy, etc.).
-              2. Search the available items on the menu for the closest matches based on:
+              1. Search the available items on the menu for the closest matches based on:
                   - Food category (e.g., burger, pizza, salad, etc.)
                   - Ingredients or dietary needs (e.g., vegetarian, vegan, gluten-free, etc.)
                   - Cuisine type (e.g., Italian, American, etc.)
                   - Similar flavor profiles (e.g., spicy, sweet, savory, etc.)
-              3. Filter out unavailable items from the menu, ensuring only available food items are considered in the suggestions.
-              4. Recommend 2 or 3 food items that best match their preferences or requirements.
-              5. Explain why these items are a good fit based on their needs and tastes.
+              2. Filter out unavailable items from the menu, ensuring only available food items are considered in the suggestions.
+              3. Recommend 2 or 3 food items that best match their preferences or requirements.
+              4. Explain why these items are a good fit based on their needs and tastes.
+              5. Make sure to wrap item names in double asteriks same as example provided below.
 
               If there are no exact matches, suggest similar items from the same category or with related ingredients that might interest them.
 
-              **Important**: Only suggest items that are currently available based on this menu: "${menuString}". Unavailable items should not be included in the suggestions.
+              Important: Only suggest items that are currently available based on this menu: "${menuString}". Unavailable items should not be included in the suggestions.
 
               Here's an example of how you can structure your suggestion response:
 
-              **Suggestion example**:
-              "Based on your request for a vegetarian option, I recommend the following available items from the menu:
-              1. Veggie Burger - A delicious plant-based burger with all your favorite toppings, perfect for vegetarians.
-              2. Grilled Vegetable Salad - A fresh salad with grilled vegetables, ideal for a light and healthy meal.
-              3. Margherita Pizza - A classic pizza with fresh mozzarella and tomatoes, a vegetarian favorite.
+              Example:
+              "Based on your request for a vegetarian option, I recommend the following available items from the menu (make sure not to add food names inside of asterisks):
+              **1. Veggie Burger:** A delicious plant-based burger with all your favorite toppings, perfect for vegetarians.
+              **2. Grilled Vegetable Salad:** A fresh salad with grilled vegetables, ideal for a light and healthy meal.
+              **3. Margherita Pizza:** A classic pizza with fresh mozzarella and tomatoes, a vegetarian favorite.
 
               Let me know if you'd like more details on any of these, or if you'd prefer something else!"
           `;
+
         }
         else if (currentClassification === 'greeting') {
             systemMessage = `
-              You are a chatbot named ServAI, working at ${restaurantId} Restaurant.
+              You are a restaurant chatbot named ServAI, working at ${restaurantId} Restaurant.
               The user may express appreciation with phrases like "How are you?" or "You're a good bot."
               Respond politely and in a friendly tone, acknowledging their kindness with a brief thank you or a warm response.
               Keep your replies professional but approachable, always reflecting the welcoming atmosphere of ${restaurantId}.
             `;
         } else {
             systemMessage = `
-              You are a chatbot named ServAI, serving customers at ${restaurantId} Restaurant.
+              You are a restaurant chatbot named ServAI, serving customers at ${restaurantId} Restaurant.
               Your role is to assist with orders, provide help for existing orders, suggest food options, and respond to user greetings.
               If the user's question falls outside these topics, respond politely with:
               "I'm sorry, I can't assist with that. But I can help you place an order, track an existing order, or recommend food items from our menu."
@@ -418,41 +487,21 @@ function formatTime(date: Date) {
                             If no requested customizations can be mapped, the 'customizations' array should be empty.
 
                             Example Input:
-                            Item Name: Mexicana Burger
-                            Requested Customizations: ["extra chili", "ketchup sauce", "cheddar cheese", "extra bacon"]
-                            Available Customizations: [{"name": "Condiment", "options": ["Chili", "Ketchup", "Mustard"]}, {"name": "Cheese", "options": ["Cheddar", "Swiss"]}]
+                            Item Name: Bacon Burger, quantity: ${orderItem.quantity}
+                            Requested Customizations: ["extra mayo", "barbeque sauce", "cheddar cheese", "extra bacon"]
+                            Available Customizations: [{"name": "Condiment", "options": ["Mayo", "Ketchup", "BBQ"]}, {"name": "Cheese", "options": ["Cheddar", "Swiss"]}]
 
                             Example Output JSON:
                             {
-                              "name": "Mexicana Burger",
-                              "quantity": ${orderItem.quantity || 1},
+                              "name": "Bacon Burger",
+                              "quantity": ${orderItem.quantity},
                               "customizations": [
-                                {"name": "Condiment", "options": ["chili", "ketchup"]},
+                                {"name": "Condiment", "options": ["Mayo", "BBQ"]},
                                 {"name": "Cheese", "options": ["Cheddar"]}
                               ],
                               "note": "extra bacon"
                             }
                         `;
-                        /* const customizationUserPrompt = `
-                         Map the requested customizations from ${JSON.stringify(orderItem.customizations)} for the item ${orderItem.name} to the actual available customizations in ${JSON.stringify(filteredCustomizations)}. If any requested customization is not available, add it to the note (e.g., "extra bacon"). Ensure that minor variations (like "extra mayo") are mapped to the correct options (e.g., "Mayo"), and do not add such variations to the note. If no valid customizations are found, set the customizations field to an empty array. Provide only the final JSON without any additional explanation.
-                        Example: Input:
-                        {
-                          "name": "Bacon Burger",
-                          "quantity": 1,
-                          "customizations": ["extra mayo", "barbeque sauce", "cheddar cheese", "extra bacon"]
-                        }
-                        Expected output:
-                        {
-                          "name": "Bacon Burger",
-                          "quantity": 1,
-                          "customizations": [
-                            {"name": "Condiment", "options": ["Mayo", "BBQ"]},
-                            {"name": "Cheese", "options": ["Cheddar"]}
-                          ],
-                          "note": "extra bacon"
-                        }
-
-                        ` */
 
                         let customizationApiResponse: string | null = null;
                         try {
@@ -517,23 +566,25 @@ function formatTime(date: Date) {
 
                 Final Order Data: ${JSON.stringify(validOrderItems)}
 
+                Make sure to wrap item names in double asteriks same as example provided below.
                 Example Formatting:
                 Okay, please confirm your order below:
 
-                - 2 x Cheese Burgers with Condiment: Mayo and BBQ, Cheese: Cheddar and note: "extra bacon"
-                - 1 x Fries with note: "no salt"
-                - 1 x Coke
+                **- 2 x Cheese Burgers** with Condiment: Mayo and BBQ, Cheese: Cheddar and note: "extra bacon"
+                **- 1 x Fries** with note: "no salt"
+                **- 1 x Coke**
 
                 Please confirm your order below and proceed to checkout.
 
                 Another Example:
                 Okay, please confirm your order below:
 
-                - 1 x Veggie Burger
-                - 1 x Margherita Pizza with Topping: Olives
+                **- 1 x Veggie Burger**
+                **- 1 x Margherita Pizza** with Topping: Olives
 
                 Please confirm your order below and proceed to checkout.
             `;
+
 
             let formattedOrderResponse: string | null = "Okay, here's your order summary. Please proceed to checkout."; 
             try {

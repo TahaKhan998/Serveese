@@ -30,14 +30,6 @@ import useOrderItem from "@/hooks/orderitem/useOrderItem";
 import useRateOrder from "@/hooks/order/useRateOrder";
 import { useTableSession } from "@/contexts/TableSessionContext";
 
-// Order and Item Interfaces
-
-// Example static list of order items
-// const orderItems: OrderItem[] = [
-//   { id: "28", name: 'Margherita Pizza', imgURL: 'https://images.unsplash.com/photo-1600028068383-ea11a7a101f3?q=80&w=2574&auto=format&fit=crop&ixlib=rb-4.0.3&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D', price: 12.99, calories: 350, quantity: 2 },
-//   { id: "35", name: 'Alfredo Pasta', imgURL: 'https://images.unsplash.com/photo-1662197480393-2a82030b7b83?q=80&w=2576&auto=format&fit=crop&ixlib=rb-4.0.3&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D', price: 12.49, calories: 380, quantity: 1 },
-//   { id: "50", name: 'Corona 33CL', imgURL: 'https://images.unsplash.com/photo-1600213903598-25be92abde40?q=80&w=2574&auto=format&fit=crop&ixlib=rb-4.0.3&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D', price: 4.79, calories: 160, quantity: 3 }
-// ];
 
 const steps = [
   {
@@ -172,6 +164,7 @@ export default function FoodOrderStepper() {
     if (rating !== -1 && order && restId) {
       rateOrder(restId, order.id, rating);
     }
+    console.log("Rating changed:", order);
   }, [rating]);
 
   React.useEffect(() => {
@@ -242,7 +235,6 @@ export default function FoodOrderStepper() {
                   if (order?.paymentMethod === "Card") {
                     router.push(`/payment?orderid=${orderid}`);
                   } else {
-                    // If it's Cash, go to the call-waiter page
                     router.push(`/callwaiter?orderid=${orderid}`);
                   }
                 }}

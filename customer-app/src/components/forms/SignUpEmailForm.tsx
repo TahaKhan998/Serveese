@@ -46,9 +46,10 @@ const SignUpEmailForm: React.FC = () => {
       try {
         const userCredential = await createUserWithEmailAndPassword(auth, email, password);
         const user = userCredential.user;
-        
+        const randomNumber = Math.floor(Math.random() * 10);
         await updateProfile(user, {
           displayName,
+          photoURL: `Avatar (${randomNumber})`,
         });
 
         setError('');
@@ -182,3 +183,6 @@ const SignUpEmailForm: React.FC = () => {
 };
 
 export default SignUpEmailForm;
+
+
+

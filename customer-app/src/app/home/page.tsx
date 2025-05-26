@@ -6,13 +6,15 @@ declare global {
     webkitSpeechRecognition: any;
   }
 }
-import { Box, Typography, IconButton, Grid, Container, Button, Chip, TextField, Tooltip, Dialog, DialogTitle, DialogContent, DialogActions } from "@mui/material";
+import { Box, Typography, IconButton, Grid, Container, Button, Chip, TextField, Tooltip, CircularProgress, Dialog, DialogTitle, DialogContent, DialogActions } from "@mui/material";
 import AutoAwesomeIcon from '@mui/icons-material/AutoAwesome';
 import AddShoppingCartIcon from '@mui/icons-material/AddShoppingCart';
 import ChevronRightIcon from '@mui/icons-material/ChevronRight';
 import "../home/home.css"
 import { useRouter } from "next/navigation";
 import useMenuItems from "@/hooks/menuitem/useMenuItems";
+import PlayArrowIcon from '@mui/icons-material/PlayArrow';
+import ReplayIcon from '@mui/icons-material/Replay';
 import useOrders from "@/hooks/order/useOrders";
 import { Category, CustomizationSelection, MenuItem, Order } from "@/types/common";
 import LoadingAnimation from "@/components/loading";
@@ -98,6 +100,9 @@ const Home = () => {
   const [micVolume, setMicVolume] = React.useState(0);
   const [AIParsedOrder, setAIParsedOrder] = React.useState<any[]>([]);
   const [menuItems, setMenuItems] = React.useState<MenuItem[]>([])
+  const [aiButtonTT, setAiButtonTT] = React.useState(true)
+  const watchOrders = useOrders();
+  const getSingleMenuItem = useSingleMenuItems();
   const getOrders = useOrders();
   const getMenuItems = useMenuItems();
   const getAllCategories = useCategories()
@@ -115,6 +120,129 @@ const Home = () => {
   const getOneMenuItemCustomizations = useOneMenuItemCustomizations()
 
 
+  type PlaybackState = 'loading' | 'playing' | 'error' | null;
+  const [playbackState, setPlaybackState] = React.useState<{ index: number | null, state: PlaybackState }>({ index: null, state: null });
+  const audioRef = useRef<HTMLAudioElement | null>(null);
+  const manualEndTriggeredRef = useRef<boolean>(false);
+  const handlePlayToggleBackend = async (
+      text: string,
+      index: number,
+      useOpenAI: boolean = false
+  ) => {
+      if (playbackState.index === index && (playbackState.state === 'loading' || playbackState.state === 'playing')) {
+          if (audioRef.current) {
+              audioRef.current.pause();
+              audioRef.current.currentTime = 0;
+              if (audioRef.current.src && audioRef.current.src.startsWith('blob:')) {
+                  URL.revokeObjectURL(audioRef.current.src);
+              }
+              audioRef.current = null;
+          }
+          setPlaybackState({ index: null, state: null });
+          return;
+      }
+      if (audioRef.current) {
+          audioRef.current.pause();
+          if (audioRef.current.src && audioRef.current.src.startsWith('blob:')) {
+              URL.revokeObjectURL(audioRef.current.src);
+          }
+          audioRef.current = null;
+          setPlaybackState((prev) => ({ index: prev.index, state: null }));
+      }
+      manualEndTriggeredRef.current = false;
+      setPlaybackState({ index: index, state: 'loading' });
+      try {
+          const apiUrl = useOpenAI ? '/api/tts/openai' : '/api/tts';
+          const requestBody = JSON.stringify({
+              text: text,
+              ...(useOpenAI && { voice: 'nova', model: null})
+          });
+          const response = await fetch(apiUrl, {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: requestBody,
+          });
+          if (!response.ok) {
+              let errorMsg = `TTS API request to ${apiUrl} failed with status ${response.status}`;
+              try {
+                  const errorData = await response.json();
+                  if (errorData && errorData.error) errorMsg += ` - ${errorData.error}`;
+              } catch (e) {
+                  errorMsg += ` - ${response.statusText || 'Server returned an error'}`;
+              }
+              throw new Error(errorMsg);
+          }
+          const audioBlob = await response.blob();
+          const audioUrl = URL.createObjectURL(audioBlob);
+          audioRef.current = new Audio(audioUrl);
+          const handleAudioEndCleanup = (triggerSource: 'onended' | 'ontimeupdate' | 'onerror' | 'manualstop') => {
+              if (playbackState.index === index) {
+                  setPlaybackState({ index: null, state: null });
+              } else {
+                  setPlaybackState((prev) => ({ index: prev.index, state: null }));
+              }
+              URL.revokeObjectURL(audioUrl);
+              if (audioRef.current && audioRef.current.src === audioUrl) {
+                  audioRef.current.onplaying = null;
+                  audioRef.current.onloadedmetadata = null;
+                  audioRef.current.ontimeupdate = null;
+                  audioRef.current.onended = null;
+                  audioRef.current.onerror = null;
+                  audioRef.current = null;
+              }
+          };
+          audioRef.current.onplaying = () => {
+              if (playbackState.index === index) {
+                  setPlaybackState({ index: index, state: 'playing' });
+              }
+          };
+          audioRef.current.onended = () => {
+              if (!manualEndTriggeredRef.current) {
+                  manualEndTriggeredRef.current = true;
+                  handleAudioEndCleanup('onended');
+              }
+          };
+          audioRef.current.onerror = (e) => {
+              if (playbackState.index === index) {
+                  setPlaybackState({ index: index, state: 'error' });
+              }
+              handleAudioEndCleanup('onerror');
+          };
+          audioRef.current.ontimeupdate = () => {
+              if (audioRef.current && !manualEndTriggeredRef.current) {
+                  const currentTime = audioRef.current.currentTime;
+                  const duration = audioRef.current.duration;
+                  if (duration && isFinite(duration) && duration > 0 && (duration - currentTime < 0.2)) {
+                      manualEndTriggeredRef.current = true;
+                      handleAudioEndCleanup('ontimeupdate');
+                  }
+              }
+          };
+          await audioRef.current.play();
+      } catch (error) {
+          if (playbackState.index === index && playbackState.state === 'loading') {
+              setPlaybackState({ index: index, state: 'error' });
+          }
+          if (audioRef.current) {
+              if (audioRef.current.src && audioRef.current.src.startsWith('blob:')) {
+                  URL.revokeObjectURL(audioRef.current.src);
+              }
+              audioRef.current = null;
+          }
+          manualEndTriggeredRef.current = false;
+      }
+  };
+  React.useEffect(() => {
+      return () => {
+          if (audioRef.current) {
+              audioRef.current.pause();
+              if (audioRef.current.src && audioRef.current.src.startsWith('blob:')) {
+                  URL.revokeObjectURL(audioRef.current.src);
+              }
+              audioRef.current = null;
+          }
+      };
+  }, []);
 
   React.useEffect(() => {
     if (chatContainerRef.current) {
@@ -184,13 +312,12 @@ const Home = () => {
       }
     };
 
-    const fetchOrders = async () => {
-      if (restId && user) {
-        const orders = await getOrders(restId, user.uid);
-        if (orders)
-          setOrders(orders);
-      }
-    };
+    let unsubscribe: (() => void) | undefined;
+    if (restId && user) {
+      unsubscribe = watchOrders(restId, user.uid, (updatedOrders) => {
+        setOrders(updatedOrders);
+      });
+    }
     const fetchCategoryItems = async () => {
       if(restId) {
       const categoryitems = await getAllCategories(restId);
@@ -200,11 +327,12 @@ const Home = () => {
     }
     fetchCategoryItems();
     fetchMenuItems();
-    fetchOrders();
-
-    console.log(menuItems)
+    return () => {
+      if (unsubscribe) unsubscribe();
+    };
 
   }, [restId, user])
+
 
   const handleSendMessage = () => {
     if (inputFieldMessage.trim()) {
@@ -632,7 +760,13 @@ const Home = () => {
                     🎤{item.message}🎤
                   </Typography> :
                   <Typography sx={{ color: "black", whiteSpace: "pre-line" }}>
-                    {item.message}
+                    {item.message.split(/(\*\*[^*]+\*\*)/g).map((part, i) =>
+                      part.startsWith("**") && part.endsWith("**") ? (
+                        <b key={i}>{part.slice(2, -2)}</b>
+                      ) : (
+                        <React.Fragment key={i}>{part}</React.Fragment>
+                      )
+                    )}
                   </Typography>
                 }
                 <Typography
@@ -656,14 +790,14 @@ const Home = () => {
                 {!item.isCustomer && index === chatMessages.length - 1 && AIClassification !== "" && (
                   <>
                     {AIClassification === "placing order" && (
-                      <>
+                      <Box sx={{ display: "flex", flexDirection: "column", gap: 2, marginTop: 2 }}>
                         <Button onClick={handleAddToCart} sx={{ backgroundColor: "#462B9C", color: "white", width: "100%" }}>
-                          Go to Cart 🛒
+                          Add to Cart 🛒
                         </Button>
                         <Button onClick={() => {setInputFieldMessage("When will my order arrive im super hungry?"); handleSendMessage}} sx={{ backgroundColor: "#462B9C", color: "white",marginTop:2, width: "100%" }}>
                           Order Track Demo ⏲️
                         </Button>
-                      </>
+                      </Box>
                     )}
                     {AIClassification === "order tracking" && (
                       <>
@@ -693,6 +827,41 @@ const Home = () => {
                   </>
                 )}
               </Box>
+              {!item.isCustomer && (
+                <IconButton
+                  size="small"
+                  sx={{
+                  borderRadius: '50%',
+                  backgroundColor: '#462B9C',
+                  color: 'white',
+                  '&:hover': { backgroundColor: '#5E3BBF' },
+                  '&:active': { backgroundColor: '#462B9C' },
+                  '&:focus': { outline: 'none' },
+                  marginLeft: 1,
+                  height: 40,
+                  width: 40,
+                  opacity: (playbackState.index !== null && playbackState.index !== index) || playbackState.state === 'error' ? 0.5 : 1,
+                  }}
+                  onClick={() => handlePlayToggleBackend(item.message, index,true)}
+                  disabled={
+                    (playbackState.state === 'loading' || playbackState.state === 'playing') && playbackState.index !== index
+                  }
+                >
+                  {playbackState.index === index && playbackState.state === 'loading' ? (
+                  <CircularProgress
+                    size={24}
+                    sx={{ color: 'white' }}
+                    
+                  />
+                  ) : playbackState.index === index && playbackState.state === 'playing' ? (
+                  <StopIcon />
+                  ) : playbackState.index === index && playbackState.state === 'error' ? (
+                  <ReplayIcon />
+                  ) : (
+                  <PlayArrowIcon />
+                  )}
+                </IconButton>
+              )}
             </Box>
           ))}
 
