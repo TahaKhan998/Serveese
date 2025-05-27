@@ -50,6 +50,9 @@ import CheckCircleOutlineIcon from "@mui/icons-material/CheckCircleOutline";
 import { Notification, Employee, EmployeeStatus } from "@/types/common";
 import LoyaltyIcon from "@mui/icons-material/Loyalty";
 import Image from "next/image";
+import { useNotifications } from "@/hooks/notification/useNotifications";
+import { doc, updateDoc } from 'firebase/firestore';
+import { db } from '@/app/firebase/config';
 
 const drawerWidth = 270;
 
@@ -256,8 +259,7 @@ export const MainLayout = ({ children }: { children: React.ReactNode }) => {
   );
   const router = useRouter();
   const [anchorEl, setAnchorEl] = React.useState<null | HTMLElement>(null);
-  const [notifications, setNotifications] =
-    React.useState<Notification[]>(notificationsDummy);
+  const { notifications, loading, error } = useNotifications();
   const { authEmployee, updateEmployeeStatus, logOut } = useUserAuth();
 
   const routeTitles: { [key: string]: string } = {
@@ -284,13 +286,26 @@ export const MainLayout = ({ children }: { children: React.ReactNode }) => {
     setAnchorEl(null);
   };
 
-  const handleMarkAsRead = (id: number) => {
-    setNotifications(
-      notifications.filter(
-        (notification: Notification) => notification.id !== id
-      )
-    );
+  const updateNotificationStatus = async (notificationId: string, newStatus: string) => {
+    try {
+      const notificationRef = doc(db, 'notifications', notificationId);
+      await updateDoc(notificationRef, {
+        status: newStatus,
+      });
+    } catch (error) {
+      console.error('Error updating notification status: ', error);
+    }
+  }
+  
+  const handleNotification = async (notificationId: string, status: string) => {
+    const nextStatus = status == 'sent' ? 'read' : 'resolved';
+    await updateNotificationStatus(notificationId, nextStatus);
   };
+
+  const handleClearAll = async (notificationId: string, isCustomerCall: boolean) => {
+    const nextStatus = isCustomerCall ? 'resolved' : 'read';
+    await updateNotificationStatus(notificationId, nextStatus);
+  }
 
   const handleLogout = async () => {
     localStorage.removeItem("personStatus");
@@ -448,7 +463,9 @@ export const MainLayout = ({ children }: { children: React.ReactNode }) => {
                   <Typography
                     variant="body2"
                     className="text-blue-600 cursor-pointer hover:underline"
-                    onClick={() => setNotifications([])}
+                    onClick={async ()=> await Promise.all(
+                      notifications.map(notification => handleClearAll(notification.id, notification.isCustomerCall))
+                    )}
                   >
                     Clear All
                   </Typography>
@@ -476,18 +493,18 @@ export const MainLayout = ({ children }: { children: React.ReactNode }) => {
                             variant="caption"
                             className="text-gray-400"
                           >
-                            {notification.timestamp}
+                            {notification.timestamp.toDate().toLocaleString()}
                           </Typography>
                         </Box>
                       </Box>
                       <Button
                         size="small"
-                        onClick={() => handleMarkAsRead(notification.id)}
+                        onClick={() => handleNotification(notification.id, notification.status)}
                         variant="outlined"
                         sx={{
                           textTransform: "none",
-                          color: "gray",
-                          borderColor: "gray",
+                          color: notification.status === 'sent' ? 'green' : 'purple',
+                          borderColor: notification.status === 'sent' ? 'green' : 'purple',
                           borderRadius: 2,
                           transition: "all 0.3s ease",
                           "&:hover": {
@@ -497,7 +514,7 @@ export const MainLayout = ({ children }: { children: React.ReactNode }) => {
                           },
                         }}
                       >
-                        Read
+                        {notification.status === 'sent' ? 'Read' : 'Resolve'}
                       </Button>
                     </Box>
                   ))

@@ -109,6 +109,8 @@ export interface TableSessionData {
   completedAt?: { seconds: number };
   customers: Customer[];
   orders: string[];
+  assignedEmployeeId?: string | null;
+  assignedEmployeeName?: string | null;
 }
 
 export interface Customer {
