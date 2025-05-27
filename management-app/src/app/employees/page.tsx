@@ -44,6 +44,8 @@ import { useUserAuth } from "@/contexts/UserAuthContext";
 import useEmployees from "@/hooks/employee/useEmployee";
 import useUpdateStatus from "@/hooks/employee/useUpdateStatus";
 import HelpBubble from "@/components/HelpBubble";
+import { addDoc, collection, serverTimestamp } from "firebase/firestore";
+import { db } from "@/app/firebase/config";
 
 const SORT_OPTIONS = {
   ALPHABETICAL: "alphabetical",
@@ -62,7 +64,9 @@ export default function EmployeeManagement() {
   const [employees, setEmployees] = useState<Employee[]>([]);
 
   const [notification, setNotification] = useState("");
-  const [selectedEmployee, setSelectedEmployee] = useState<string | null>(null);
+  const [selectedEmployeeId, setSelectedEmployeeId] = useState<string | null>(
+    null
+  );
   const [openDialog, setOpenDialog] = useState(false);
   const [showOffDuty, setShowOffDuty] = useState<boolean>(true);
   const [showBreak, setShowBreak] = useState<boolean>(true);
@@ -145,15 +149,25 @@ export default function EmployeeManagement() {
     }
   };
 
-  const sendNotification = () => {
-    if (selectedEmployee && notification.trim()) {
-      alert(
-        `Notification sent to ${
-          employees.find((e) => e.employeeID === selectedEmployee)?.employeeName
-        }: ${notification}`
-      );
+  const sendNotification = async () => {
+    if (!selectedEmployeeId || !notification.trim() || !authEmployee) return;
+
+    try {
+      await addDoc(collection(db, "notifications"), {
+        restaurantId: authEmployee.restaurantId,
+        toEmployeeId: selectedEmployeeId,
+        title: "Message from Manager", // or let the manager enter a subject
+        description: notification.trim(),
+        status: "sent",
+        isCustomerCall: false,
+        timestamp: serverTimestamp(),
+      });
+
+      // reset form
       setNotification("");
-      setSelectedEmployee(null);
+      setSelectedEmployeeId(null);
+    } catch (err) {
+      console.error("Failed to send notification", err);
     }
   };
 
@@ -264,7 +278,12 @@ export default function EmployeeManagement() {
           gap: 2,
         }}
       >
-        <Typography sx={{ fontSize: { md: '1.75rem', lg: '2rem', xl: '2.25rem' } }} variant="h4" fontWeight="bold" color="textPrimary">
+        <Typography
+          sx={{ fontSize: { md: "1.75rem", lg: "2rem", xl: "2.25rem" } }}
+          variant="h4"
+          fontWeight="bold"
+          color="textPrimary"
+        >
           Staff Manager
         </Typography>
         <Box
@@ -288,7 +307,11 @@ export default function EmployeeManagement() {
                   size="small"
                 />
               }
-              label={<Typography sx={{ fontSize: { md: '0.875rem', lg: '0.9rem' } }}>Show Off Duty</Typography>}
+              label={
+                <Typography sx={{ fontSize: { md: "0.875rem", lg: "0.9rem" } }}>
+                  Show Off Duty
+                </Typography>
+              }
             />
             <FormControlLabel
               control={
@@ -299,7 +322,11 @@ export default function EmployeeManagement() {
                   size="small"
                 />
               }
-              label={<Typography sx={{ fontSize: { md: '0.875rem', lg: '0.9rem' } }}>Show Break</Typography>}
+              label={
+                <Typography sx={{ fontSize: { md: "0.875rem", lg: "0.9rem" } }}>
+                  Show Break
+                </Typography>
+              }
             />
           </Box>
           {/* Sorting Options */}
@@ -315,7 +342,10 @@ export default function EmployeeManagement() {
                   setSortOption(e.target.value);
                   applySorting();
                 }}
-                sx={{ backgroundColor: "white", fontSize: {md: '0.875rem', lg: '0.9rem'} }}
+                sx={{
+                  backgroundColor: "white",
+                  fontSize: { md: "0.875rem", lg: "0.9rem" },
+                }}
               >
                 <MenuItem value={SORT_OPTIONS.ALPHABETICAL}>
                   Sort by Name (A-Z)
@@ -333,10 +363,11 @@ export default function EmployeeManagement() {
           <Button
             variant="contained"
             sx={{
-                 fontSize: { md: '0.8rem', lg: '0.9rem', xl: '0.95rem' },
-                 padding: { md: '6px 12px', lg: '8px 16px' },
-                 bgcolor: "#4caf50", "&:hover": { bgcolor: "#388e3c" } ,
-              }}
+              fontSize: { md: "0.8rem", lg: "0.9rem", xl: "0.95rem" },
+              padding: { md: "6px 12px", lg: "8px 16px" },
+              bgcolor: "#4caf50",
+              "&:hover": { bgcolor: "#388e3c" },
+            }}
             onClick={handleDialogOpen}
           >
             Add Employee
@@ -346,47 +377,47 @@ export default function EmployeeManagement() {
       {/* Notification System */}
       <Card sx={{ mb: 4, boxShadow: 3 }}>
         <CardContent>
-          <Typography variant="h6" sx={{ fontSize: { md: '1rem', lg: '1.1rem', xl: '1.15rem' } }} gutterBottom color="textPrimary">
+          <Typography
+            variant="h6"
+            sx={{ fontSize: { md: "1rem", lg: "1.1rem", xl: "1.15rem" } }}
+            gutterBottom
+            color="textPrimary"
+          >
             Send Notification
           </Typography>
-          <Box sx={{ display: "flex", gap: 2, flexWrap: {xs: "wrap", md: "nowrap"} }}>
-            <FormControl sx={{display: "flex", flex: 1 }}>
-              <Autocomplete
-              options={employees.map((employee) => employee.employeeName)}
-              getOptionLabel={(option) => option || ""}
-              value={selectedEmployee}
-              onChange={(event, newValue) =>
-                setSelectedEmployee(newValue || null)
-              }
-              renderInput={(params) => (
-                <TextField
-                {...params}
-                label="Select Employee"
-                size="small"
-                sx={{
-                  height: '40px',
-                  '& .MuiInputBase-root': {
-                    height: '100%',
-                  },
-                  '& .MuiInputBase-input': {
-                  fontSize: '0.85rem',
-                  padding: '10px 14px',
-                  },
-                  '& .MuiInputLabel-root': {
-                  fontSize: '0.85rem',
-                  padding: '5px 14px',
-                  },
-                }}
-                />
-              )}
-              renderOption={(props, option, state) => {
-                const { index, ...rest } = state;
-                return (
-                <li {...props} key={index} style={{ fontSize: '0.85rem', }}>
-                  {option}
-                </li>
-                );
-              }}
+          <Box
+            sx={{
+              display: "flex",
+              gap: 2,
+              flexWrap: { xs: "wrap", md: "nowrap" },
+            }}
+          >
+            <FormControl sx={{ display: "flex", flex: 1 }}>
+              <Autocomplete<Employee, false, false, false> // 👈 give Autocomplete the right generic
+                options={employees}
+                getOptionLabel={(emp) => emp.employeeName}
+                isOptionEqualToValue={(opt, val) =>
+                  opt.employeeID === val.employeeID
+                }
+                value={
+                  employees.find((e) => e.employeeID === selectedEmployeeId) ||
+                  null
+                }
+                onChange={(_e, emp) =>
+                  setSelectedEmployeeId(emp?.employeeID || null)
+                }
+                renderInput={(params) => (
+                  <TextField {...params} label="Select Employee" size="small" />
+                )}
+                renderOption={(props, option) => (
+                  <li
+                    {...props}
+                    key={option.employeeID}
+                    style={{ fontSize: "0.85rem" }}
+                  >
+                    {option.employeeName}
+                  </li>
+                )}
               />
             </FormControl>
             <TextField
@@ -394,26 +425,27 @@ export default function EmployeeManagement() {
               value={notification}
               onChange={(e) => setNotification(e.target.value)}
               multiline
-              minRows={1} 
-              size="small" 
+              minRows={1}
+              size="small"
               sx={{
-                height: '40px',
+                height: "40px",
                 flexGrow: { xs: 1, md: 3 },
-                '& .MuiOutlinedInput-root': {
-                  backgroundColor: '#fff',
-                  height: '100%',
+                "& .MuiOutlinedInput-root": {
+                  backgroundColor: "#fff",
+                  height: "100%",
                 },
-                '& .MuiInputBase-input': {
-                  fontSize: '0.85rem',
-                  padding: '10px 14px',
+                "& .MuiInputBase-input": {
+                  fontSize: "0.85rem",
+                  padding: "10px 14px",
                 },
-                '& .MuiInputLabel-root': {
-                  fontSize: '0.85rem',
+                "& .MuiInputLabel-root": {
+                  fontSize: "0.85rem",
                 },
               }}
             />
             <Button
               variant="contained"
+              disabled={!selectedEmployeeId || !notification.trim()}
               sx={{ bgcolor: "#2196f3", "&:hover": { bgcolor: "#1976d2" } }}
               onClick={sendNotification}
             >
