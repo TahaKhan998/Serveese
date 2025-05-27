@@ -136,6 +136,7 @@ export interface Table {
   defaultEmployee?: string | null;
   orders: string[];
   status?: string;
+  number: number;
 }
 
 export interface Notification {

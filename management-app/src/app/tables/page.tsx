@@ -103,6 +103,7 @@ const TablesPage = () => {
       assignedEmployeeId: assignedEmployee,
       orders: [],
       currentTableSessionId: null,
+      number: 1,
     };
     setTables([...tables, newTable]);
     handleCloseAddDialog();
@@ -155,7 +156,6 @@ const TablesPage = () => {
           : table
       );
       setTables(updatedTables);
-      console.log('Updated Tables:', updatedTables); // Log the updated tables
     }
     
     handleCloseEditDialog();

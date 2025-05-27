@@ -124,7 +124,6 @@ const AddMenuItemForm = () => {
         };
 
         await setDoc(newMenuItemRef, newMenuItem);
-        console.log("Menu item added successfully:", newMenuItem);
       } catch (err: unknown) {
         if (err instanceof Error) {
           setErrors((prev) => ({ ...prev, general: err.message }));
