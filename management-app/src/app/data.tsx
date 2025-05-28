@@ -1,35 +1,3 @@
-import { Table } from "@/types/common";
-
-
-export const dummyTables: Table[] = [
-    // Main Hall
-    { id: 0, name:"Table 0" , category: 'Main Hall', size: 12, occupied: false, assignedEmployee: null, orders: [] },
-    { id: 1, name:"Table 1" , category: 'Main Hall', size: 2, occupied: false, assignedEmployee: null, orders: []},
-    { id: 2, name:"Table 2" , category: 'Main Hall', size: 4, occupied: true, assignedEmployee: 'Mary Kong', orders: ['Order 1', 'Order 2'] , status: "payment"},
-    { id: 3, name:"Table 3" , category: 'Main Hall', size: 2, occupied: false, assignedEmployee: null, orders: [] },
-    { id: 4, name:"Table 4" , category: 'Main Hall', size: 10, occupied: true, assignedEmployee: 'Jane Smith', orders: ['Order 3'], status: "payment" },
-    { id: 5, name:"Table 5" , category: 'Main Hall', size: 4, occupied: false, assignedEmployee: null, orders: [] },
-    { id: 6, name:"Table 6" , category: 'Main Hall', size: 2, occupied: true, assignedEmployee: 'Kane Lynch', orders: ['Order 4'] , status: "received"},
-    { id: 7, name:"Table 7" , category: 'Main Hall', size: 4, occupied: false, assignedEmployee: null, orders: [] },
-    { id: 8, name:"Table 8" , category: 'Main Hall', size: 10, occupied: false, assignedEmployee: null, orders: [] },
-    { id: 9, name:"Table 9" , category: 'Main Hall', size: 2, occupied: true, assignedEmployee: 'Mary Kong', orders: ['Order 5', 'Order 6'], status: "serving" },
-    { id: 10, name:"Table 10" , category: 'Main Hall', size: 4, occupied: false, assignedEmployee: null, orders: [] },
-  
-    // Yard
-    { id: 11, name:"Table 11" , category: 'Yard', size: 2, occupied: false, assignedEmployee: null, orders: [] },
-    { id: 12, name:"Table 12" , category: 'Yard', size: 4, occupied: true, assignedEmployee: 'Jane Smith', orders: ['Order 7'], status: "serving" },
-    { id: 13, name:"Table 13" , category: 'Yard', size: 2, occupied: false, assignedEmployee: null, orders: [] },
-    { id: 14, name:"Table 14" , category: 'Yard', size: 12, occupied: false, assignedEmployee: null, orders: [] },
-    { id: 15, name:"Table 15" , category: 'Yard', size: 4, occupied: true, assignedEmployee: 'Kane Lynch', orders: ['Order 8'] , status: "received"},
-  
-    // Terrace
-    { id: 16, name:"Table 16" ,category: 'Terrace', size: 2, occupied: true, assignedEmployee: 'Mary Kong', orders: ['Order 9'], status: "serving" },
-    { id: 17, name:"Table 17" , category: 'Terrace', size: 12, occupied: false, assignedEmployee: null, orders: [] },
-    { id: 18, name:"Table 18" , category: 'Terrace', size: 2, occupied: false, assignedEmployee: null, orders: [] },
-    { id: 19, name:"Table 19" , category: 'Terrace', size: 8, occupied: true, assignedEmployee: 'Jane Smith', orders: ['Order 10', 'Order 11'] , status: "payment" },
-    { id: 20, name:"Table 20" , category: 'Terrace', size: 4, occupied: false, assignedEmployee: null, orders: [] },
-  ];
-
 export const ordersData = [
   {
     customer: "Wade Warren",
@@ -172,6 +140,30 @@ export const ordersData = [
     status: "completed",
   }
 ];
+
+export const ordersDataExt = [
+  { customer: "Wade Warren", tableNo: "Table 12", assignee: "Employee3" },
+  { customer: "James Wayne", tableNo: "Table 11", assignee: "Employee1" },
+  { customer: "Harry Potter", tableNo: "Table 03", assignee: "Employee2" },
+  { customer: "Sophia Parker", tableNo: "Table 05", assignee: "Employee4" },
+  { customer: "Liam Smith", tableNo: "Table 07", assignee: "Employee3" },
+  { customer: "Olivia Johnson", tableNo: "Table 02", assignee: "Employee4" },
+  { customer: "Ethan Davis", tableNo: "Table 09", assignee: "Assign Self" },
+  { customer: "Ava Taylor", tableNo: "Table 04", assignee: "Employee1" },
+  { customer: "Lucas Martinez", tableNo: "Table 10", assignee: "Employee2" },
+  { customer: "Mia Anderson", tableNo: "Table 06", assignee: "Assign Self" },
+  { customer: "Noah Wilson", tableNo: "Table 01", assignee: "Employee3" },
+  { customer: "Emma Moore", tableNo: "Table 08", assignee: "Employee4" },
+  { customer: "Benjamin Taylor", tableNo: "Table 13", assignee: "Assign Self" },
+  { customer: "Charlotte Lee", tableNo: "Table 15", assignee: "Employee1" },
+  { customer: "Amelia Brown", tableNo: "Table 14", assignee: "Employee2" },
+  { customer: "Henry Harris", tableNo: "Table 16", assignee: "Assign Self" },
+  { customer: "Zoe Clark", tableNo: "Table 17", assignee: "Employee3" },
+  { customer: "Jackson Lewis", tableNo: "Table 18", assignee: "Employee4" },
+  { customer: "Lily Walker", tableNo: "Table 19", assignee: "Assign Self" },
+  { customer: "David Young", tableNo: "Table 20", assignee: "Employee1" }
+];
+
 
 
 export const todoListData = [
@@ -783,4 +775,30 @@ export const employeesDummy = [
       restaurantId: "rest1",
       employeeStatus: 'off duty',
     },
+  ]
+
+  export const dummyTables = [
+    { id: '0', name: 'Table 1', category: 'Main Hall', capacity: 12, currentTableSessionId: null, assignedEmployeeId: null, assignedEmployeeName: null, defaultEmployee: null, orders: [], status: 'payment', number: 1},
+    { id: '1', name: 'Table 2', category: 'Main Hall', capacity: 2, currentTableSessionId: null, assignedEmployeeId: null, assignedEmployeeName: null, defaultEmployee: null, orders: [], status: 'payment', number: 2},
+    { id: '2', name: 'Table 3', category: 'Main Hall', capacity: 4, currentTableSessionId: null, assignedEmployeeId: 'emp1', assignedEmployeeName: 'Alice', defaultEmployee: null, orders: ['Order 1', 'Order 2'], status: 'received', number: 3 },
+    { id: '3', name: 'Table 4', category: 'Main Hall', capacity: 2, currentTableSessionId: null, assignedEmployeeId: null, assignedEmployeeName: null, defaultEmployee: null, orders: [], status: 'payment', number: 4},
+    { id: '4', name: 'Table 5', category: 'Main Hall', capacity: 10, currentTableSessionId: null, assignedEmployeeId: 'emp2', assignedEmployeeName: 'Bob', defaultEmployee: null, orders: ['Order 3'], status: 'serving', number: 5},
+    { id: '5', name: 'Table 6', category: 'Main Hall', capacity: 4, currentTableSessionId: null, assignedEmployeeId: null, assignedEmployeeName: null, defaultEmployee: null, orders: [], status: 'payment', number: 6},
+    { id: '6', name: 'Table 7', category: 'Main Hall', capacity: 2, currentTableSessionId: null, assignedEmployeeId: 'emp3', assignedEmployeeName: 'Charlie', defaultEmployee: null, orders: ['Order 4'], status: 'payment', number: 7 },
+    { id: '7', name: 'Table 8', category: 'Main Hall', capacity: 4, currentTableSessionId: null, assignedEmployeeId: null, assignedEmployeeName: null, defaultEmployee: null, orders: [], status: 'payment', number: 8},
+    { id: '8', name: 'Table 9', category: 'Main Hall', capacity: 10, currentTableSessionId: null, assignedEmployeeId: null, assignedEmployeeName: null, defaultEmployee: null, orders: [], status: 'payment', number: 9},
+    { id: '9', name: 'Table 10', category: 'Main Hall', capacity: 2, currentTableSessionId: null, assignedEmployeeId: 'emp1', assignedEmployeeName: 'Alice', defaultEmployee: null, orders: ['Order 5', 'Order 6'], status: 'received', number: 10 },
+    { id: '10', name: 'Table 11', category: 'Main Hall', capacity: 4, currentTableSessionId: null, assignedEmployeeId: null, assignedEmployeeName: null, defaultEmployee: null, orders: [], status: 'payment', number: 11},
+  
+    { id: '11', name: 'Table 12', category: 'Yard', capacity: 2, currentTableSessionId: null, assignedEmployeeId: null, assignedEmployeeName: null, defaultEmployee: null, orders: [], status: 'payment', number: 12},
+    { id: '12', name: 'Table 13', category: 'Yard', capacity: 4, currentTableSessionId: null, assignedEmployeeId: 'emp3', assignedEmployeeName: 'Charlie', defaultEmployee: null, orders: ['Order 7'], status: 'serving', number: 13 },
+    { id: '13', name: 'Table 14', category: 'Yard', capacity: 2, currentTableSessionId: null, assignedEmployeeId: null, assignedEmployeeName: null, defaultEmployee: null, orders: [], status: 'payment', number: 14 },
+    { id: '14', name: 'Table 15', category: 'Yard', capacity: 12, currentTableSessionId: null, assignedEmployeeId: null, assignedEmployeeName: null, defaultEmployee: null, orders: [], status: 'payment', number: 15},
+    { id: '15', name: 'Table 16', category: 'Yard', capacity: 4, currentTableSessionId: null, assignedEmployeeId: 'emp4', assignedEmployeeName: 'Eve', defaultEmployee: null, orders: ['Order 8'], status: 'received', number: 16 },
+  
+    { id: '16', name: 'Table 17', category: 'Terrace', capacity: 2, currentTableSessionId: null, assignedEmployeeId: 'emp1', assignedEmployeeName: 'Alice', defaultEmployee: null, orders: ['Order 9'], status: 'payment', number: 17 },
+    { id: '17', name: 'Table 18', category: 'Terrace', capacity: 12, currentTableSessionId: null, assignedEmployeeId: null, assignedEmployeeName: null, defaultEmployee: null, orders: [], status: 'payment', number: 18},
+    { id: '18', name: 'Table 19', category: 'Terrace', capacity: 2, currentTableSessionId: null, assignedEmployeeId: null, assignedEmployeeName: null, defaultEmployee: null, orders: [], status: 'payment', number: 19},
+    { id: '19', name: 'Table 20', category: 'Terrace', capacity: 8, currentTableSessionId: null, assignedEmployeeId: 'emp4', assignedEmployeeName: 'Eve', defaultEmployee: null, orders: ['Order 10', 'Order 11'], status: 'serving', number: 20 },
+    { id: '20', name: 'Table 21', category: 'Terrace', capacity: 4, currentTableSessionId: null, assignedEmployeeId: null, assignedEmployeeName: null, defaultEmployee: null, orders: [], status: 'payment', number: 21},
   ]

@@ -12,6 +12,7 @@ import {
   InputLabel,
   Select,
   MenuItem,
+  Grid,
 } from "@mui/material";
 import { 
   ChartBarIcon, 
@@ -29,6 +30,7 @@ import { useUserAuth } from "@/contexts/UserAuthContext";
 import { Employee } from "@/types/common";
 import useOrderAverages from "@/hooks/order/useOrderAverages";
 import useOrderRevenue from "@/hooks/order/useOrderRevenue";
+import HelpBubble from "@/components/HelpBubble";
 
 type EmployeeData = {
   id: number;
@@ -205,7 +207,6 @@ function Dashboard() {
         if (monthlyOrderRevenue.length > 0) {
           setMonthlyRevenue(monthlyOrderRevenue[monthlyOrderRevenue.length - 1].revenue);
         }
-        console.log(dailyOrderRevenue,monthlyOrderRevenue )
       }
       fetchRevenue()
       const fetchEmployees = async () => {
@@ -218,7 +219,6 @@ function Dashboard() {
 
       const fetchAverages = async () => {
         const data = await getOrderAverages(restaurantId);
-        console.log(data)
         if (data) {
           const received = Math.round(data.receivedAverage);
           const preparing = Math.round(data.preparingAverage);
@@ -399,29 +399,115 @@ function Dashboard() {
               </Box> ))} 
             </Box>
             <Box className="grid md:grid-cols-2 gap-8">
-              <Box className="space-y-6">
-                <Typography className="text-2xl font-bold text-gray-800">
-                  <EmojiEventsIcon className="h-12 w-12 text-blue-600" /> Top Employees</Typography> {employeePerformanceData.map((employee, index) => (
-                <Box key={employee.name} className="bg-white rounded-2xl shadow-md p-6 flex items-center space-x-6 hover:shadow-xl transition-all"> <img src={employee.avatar} alt={employee.name} className="w-20 h-20 rounded-full border-4 border-blue-100" />
-                  <Box className="flex-grow">
-                    <h3 className="text-xl font-semibold text-gray-800">{employee.name}</h3>
-                    <Box className="flex justify-between mt-2">
-                      <Box>
-                        <Typography className="text-sm text-gray-500">Orders</Typography>
-                        <Typography className="font-bold text-blue-600">{employee.ordersServed}</Typography>
-                      </Box>
-                      <Box>
-                        <Typography className="text-sm text-gray-500">Avg Time</Typography>
-                        <Typography className="font-bold text-green-600">{employee.averageOrderTime} min</Typography>
-                      </Box>
-                      <Box>
-                        <Typography className="text-sm text-gray-500">Revenue</Typography>
-                        <Typography className="font-bold text-purple-600">${employee.totalTips}</Typography>
+            <Box sx={{ py: { xs: 2, md: 3 } }}> 
+              <Typography
+                variant="h4" 
+                component="h2" 
+                className="text-gray-800"
+                sx={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  fontWeight: 'bold',
+                  fontSize: { xs: '1.5rem', sm: '1.75rem', md: '1.875rem', lg: '2rem' }, 
+                }}
+              >
+                <EmojiEventsIcon className="text-blue-600" sx={{
+                  fontSize: { xs: '2.25rem', sm: '2.5rem', md: '2.75rem', lg: '3rem' }, 
+                  mr: { xs: 1, sm: 1.5 }, 
+                }} />
+                Top Employees
+              </Typography>
+
+              <Box sx={{ display: 'flex', flexDirection: 'column', gap: { xs: 2, md: 3 } }}> {/* Replaces space-y-6 for cards */}
+                {employeePerformanceData.map((employee, index) => (
+                  <Box
+                    key={employee.name}
+                    className="shadow-md hover:shadow-xl"
+                    sx={{
+                      backgroundColor: 'background.paper', 
+                      borderRadius: '16px', 
+                      p: { xs: 2, sm: 2.5, md: 3 },
+                      display: 'flex',
+                      alignItems: 'center',
+                      gap: { xs: 2, sm: 2.5, md: 3 },
+                      transition: 'all 0.3s ease-in-out',
+                    }}
+                  >
+                    {/* Avatar */}
+                    <Box
+                      component="img"
+                      src={employee.avatar}
+                      alt={employee.name}
+                      className="border-4 border-blue-100"
+                      sx={{
+                        // Responsive avatar size
+                        width: { xs: 56, sm: 64, md: 72, lg: 80 }, 
+                        height: { xs: 56, sm: 64, md: 72, lg: 80 },
+                        borderRadius: '50%',
+                        objectFit: 'cover',
+                      }}
+                    />
+
+                    {/* Employee Info */}
+                    <Box sx={{ flexGrow: 1 }}>
+                      <Typography
+                        variant="h6" // Suitable for a name heading within a card
+                        component="h3"
+                        sx={{
+                          fontWeight: 'semibold', // MUI uses 'medium' or 'bold'
+                          color: 'text.primary', // "text-gray-800"
+                          // Responsive font size for employee name
+                          fontSize: { xs: '1rem', sm: '1.1rem', md: '1.15rem', lg: '1.25rem' }, // Tailwind text-xl is 1.25rem
+                          mb: 0.5, // Small margin below name
+                        }}
+                      >
+                        {employee.name}
+                      </Typography>
+
+                      {/* Stats Container */}
+                      <Box sx={{
+                        display: 'flex',
+                        justifyContent: 'space-between', // Keeps items spaced out
+                        alignItems: 'baseline', // Aligns text nicely
+                        mt: { xs: 1, sm: 1.5 }, // "mt-2"
+                        flexWrap: 'wrap', // Allow stats to wrap on smaller laptop screens
+                        gap: { xs: 2, md: 3 } // Spacing between stat items when inline or wrapped
+                      }}>
+                        {/* Stat Block 1: Orders */}
+                        <Box sx={{ textAlign: { xs: 'left', sm: 'left' }, minWidth: {xs: '70px', sm:'80px'} /* Help with wrapping */ }}>
+                          <Typography variant="caption" sx={{ color: 'text.secondary', fontSize: {xs: '0.7rem', sm: '0.75rem', md: '0.8rem'} }}> {/* Tailwind text-sm */}
+                            Orders
+                          </Typography>
+                          <Typography variant="subtitle1" sx={{ fontWeight: 'bold', color: 'primary.main', fontSize: {xs: '0.85rem', sm: '0.9rem', md: '1rem'} }}>
+                            {employee.ordersServed}
+                          </Typography>
+                        </Box>
+
+                        {/* Stat Block 2: Avg Time */}
+                        <Box sx={{ textAlign: { xs: 'left', sm: 'left' }, minWidth: {xs: '70px', sm:'80px'} }}>
+                          <Typography variant="caption" sx={{ color: 'text.secondary', fontSize: {xs: '0.7rem', sm: '0.75rem', md: '0.8rem'} }}>
+                            Avg Time
+                          </Typography>
+                          <Typography variant="subtitle1" sx={{ fontWeight: 'bold', color: 'success.main', fontSize: {xs: '0.85rem', sm: '0.9rem', md: '1rem'} }}> {/* text-green-600 */}
+                            {employee.averageOrderTime} min
+                          </Typography>
+                        </Box>
+
+                        {/* Stat Block 3: Revenue */}
+                        <Box sx={{ textAlign: { xs: 'left', sm: 'left' }, minWidth: {xs: '70px', sm:'80px'} }}>
+                          <Typography variant="caption" sx={{ color: 'text.secondary', fontSize: {xs: '0.7rem', sm: '0.75rem', md: '0.8rem'} }}>
+                            Revenue
+                          </Typography>
+                          <Typography variant="subtitle1" sx={{ fontWeight: 'bold', color: 'secondary.main', /* Assuming purple is secondary */ fontSize: {xs: '0.85rem', sm: '0.9rem', md: '1rem'} }}> {/* text-purple-600 */}
+                            ${employee.totalTips} {/* Assuming totalTips is the revenue metric */}
+                          </Typography>
+                        </Box>
                       </Box>
                     </Box>
                   </Box>
-                </Box> ))} 
+                ))}
               </Box>
+            </Box>
               <MonthlyRevenueChart /> 
               </Box>
           </Box>
@@ -450,27 +536,132 @@ function Dashboard() {
                     <ArrowUpIcon className="h-4 w-4" /> :
                     <ArrowDownIcon className="h-4 w-4" /> )} </Button> ))} </Box>
               </Box>
-              <Box className="grid md:grid-cols-3 gap-6"> {sortedEmployees.slice(0, visibleEmployees).map((employee, index) => (
-                <Box key={employee.id} className="bg-gray-50 rounded-2xl shadow-md p-6 flex items-center space-x-6 hover:shadow-xl transition-all"> <img src={employee.avatar} alt={employee.name} className="w-20 h-20 rounded-full border-4 border-blue-100" />
-                  <Box className="flex-grow">
-                    <h3 className="text-xl font-semibold text-gray-800">{employee.name}</h3>
-                    <Box className="flex justify-between mt-2">
-                      <Box>
-                        <Typography className="text-sm text-gray-500">Orders</Typography>
-                        <Typography className="font-bold text-blue-600">{employee.ordersServed}</Typography>
-                      </Box>
-                      <Box>
-                        <Typography className="text-sm text-gray-500">Avg Time</Typography>
-                        <Typography className="font-bold text-green-600">{employee.averageOrderTime} min</Typography>
-                      </Box>
-                      <Box>
-                        <Typography className="text-sm text-gray-500">Tips</Typography>
-                        <Typography className="font-bold text-purple-600">${employee.totalTips}</Typography>
+              <Grid container spacing={{ xs: 2, md: 3 }}> 
+                {sortedEmployees.slice(0, visibleEmployees).map((employee, index) => (
+                  <Grid item xs={12} sm={12} md={6} lg={4} key={employee.id}>
+                    <Box
+                      sx={{
+                        backgroundColor: '#f9fafb', 
+                        borderRadius: '1rem', 
+                        boxShadow: '0 4px 6px -1px rgb(0 0 0 / 0.1), 0 2px 4px -2px rgb(0 0 0 / 0.1)', 
+                        p: { xs: 2, sm: 2.5, md: 3 },
+                        display: 'flex',
+                        alignItems: 'center',
+                        gap: { xs: 2, sm: 2.5, md: 3 }, 
+                        transition: 'all 0.3s ease-in-out',
+                        '&:hover': {
+                          boxShadow: '0 10px 15px -3px rgb(0 0 0 / 0.1), 0 4px 6px -4px rgb(0 0 0 / 0.1)', 
+                        },
+                        height: '100%', 
+                      }}
+                    >
+                      {/* Avatar */}
+                      <Box
+                        component="img"
+                        src={employee.avatar}
+                        alt={employee.name}
+                        sx={{
+                          width: { xs: 56, sm: 64, md: 72, lg: 80 },  
+                          height: { xs: 56, sm: 64, md: 72, lg: 80 }, 
+                          borderRadius: '50%',
+                          border: '4px solid #dbeafe', 
+                          objectFit: 'cover',
+                        }}
+                      />
+
+                      <Box sx={{ flexGrow: 1 }}>
+                        <Typography 
+                          variant="h6" 
+                          component="h3"
+                          sx={{
+                            fontSize: { xs: '1rem', sm: '1.1rem', md: '1.15rem', lg: '1.25rem' }, 
+                            fontWeight: 600, 
+                            color: '#1f2937',    
+                            mb: 0.5, 
+                          }}
+                        >
+                          {employee.name}
+                        </Typography>
+
+                        <Box sx={{
+                          display: 'flex',
+                          justifyContent: 'space-between',
+                          alignItems: 'baseline',
+                          mt: { xs: 1, sm: 1.5 },
+                          flexWrap: 'wrap',  
+                          gap: { xs: 1.5, md: 2 } 
+                        }}>
+                          <Box sx={{ textAlign: { xs: 'left', sm: 'left' }, minWidth: {xs: '70px', sm: '80px'} }}>
+                            <Typography
+                              variant="caption"
+                              sx={{
+                                fontSize: { xs: '0.7rem', sm: '0.75rem', md: '0.8rem' }, 
+                                color: '#6b7280', 
+                              }}
+                            >
+                              Orders
+                            </Typography>
+                            <Typography
+                              variant="subtitle1" 
+                              sx={{
+                                fontWeight: 'bold',
+                                color: '#2563eb', 
+                                fontSize: { xs: '0.85rem', sm: '0.9rem', md: '1rem' },
+                              }}
+                            >
+                              {employee.ordersServed}
+                            </Typography>
+                          </Box>
+
+                          <Box sx={{ textAlign: { xs: 'left', sm: 'left' }, minWidth: {xs: '70px', sm: '80px'} }}>
+                            <Typography
+                              variant="caption"
+                              sx={{
+                                fontSize: { xs: '0.7rem', sm: '0.75rem', md: '0.8rem' },
+                                color: '#6b7280',
+                              }}
+                            >
+                              Avg Time
+                            </Typography>
+                            <Typography
+                              variant="subtitle1"
+                              sx={{
+                                fontWeight: 'bold',
+                                color: '#16a34a', 
+                                fontSize: { xs: '0.85rem', sm: '0.9rem', md: '1rem' },
+                              }}
+                            >
+                              {employee.averageOrderTime} min
+                            </Typography>
+                          </Box>
+
+                          <Box sx={{ textAlign: { xs: 'left', sm: 'left' }, minWidth: {xs: '70px', sm: '80px'} }}>
+                            <Typography
+                              variant="caption"
+                              sx={{
+                                fontSize: { xs: '0.7rem', sm: '0.75rem', md: '0.8rem' },
+                                color: '#6b7280',
+                              }}
+                            >
+                              Tips
+                            </Typography>
+                            <Typography
+                              variant="subtitle1"
+                              sx={{
+                                fontWeight: 'bold',
+                                color: '#9333ea', 
+                                fontSize: { xs: '0.85rem', sm: '0.9rem', md: '1rem' },
+                              }}
+                            >
+                              ${employee.totalTips}
+                            </Typography>
+                          </Box>
+                        </Box>
                       </Box>
                     </Box>
-                  </Box>
-                </Box> ))} 
-              </Box> 
+                  </Grid>
+                ))}
+              </Grid>
               {visibleEmployees < employees.length && (
                 <Box className="flex justify-center mt-8">
                   <Button onClick={loadMoreEmployees} className="bg-blue-600 text-white px-6 py-3 rounded-full shadow-md hover:bg-blue-700 transition-all"> Load More Employees </Button>

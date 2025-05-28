@@ -1,0 +1,6 @@
+.env.local
+.env
+*.env
+.next
+node_modules
+openai.txt

@@ -42,7 +42,7 @@ const LoginPage: React.FC = () => {
 
       {/* Sign Up Button */}
       <Box textAlign="center" mb={2} mt={4}>
-        <Link href="/signup" passHref>
+        <Link href="/signup-email" passHref>
           <Button
             sx={{
               backgroundColor: "#5E2DBF",

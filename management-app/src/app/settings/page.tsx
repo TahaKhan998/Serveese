@@ -5,7 +5,6 @@ import {
   Box,
   Card,
   CardContent,
-  CardHeader,
   Typography,
   TextField,
   Button,
@@ -13,36 +12,34 @@ import {
   Stack,
   Snackbar,
   Alert,
+  Avatar,
+  InputAdornment,
+  Grid,
 } from "@mui/material";
-
-// The custom hook from your context
+import PersonIcon from "@mui/icons-material/Person";
+import PhoneIcon from "@mui/icons-material/Phone";
+import LockIcon from "@mui/icons-material/Lock";
 import { useUserAuth } from "@/contexts/UserAuthContext";
+import HelpBubble from "@/components/HelpBubble";
 
 export default function SettingsPage() {
-  // Retrieve current user from your useUserAuth() hook
   const {
     authEmployee,
     isLoaded,
     updateEmployeeNameAndPhone,
     updateUserPassword,
   } = useUserAuth();
-  
 
-  // Local state for text fields
   const [displayName, setDisplayName] = useState("");
   const [phoneNo, setPhoneNo] = useState("");
-
   const [currentPassword, setCurrentPassword] = useState("");
   const [newPassword, setNewPassword] = useState("");
-
-  // Snackbar for success/error
   const [snackbarOpen, setSnackbarOpen] = useState(false);
   const [snackbarMessage, setSnackbarMessage] = useState("");
   const [snackbarSeverity, setSnackbarSeverity] = useState<"success" | "error">(
     "success"
   );
 
-  // Load user data into local state once it's available
   useEffect(() => {
     if (isLoaded && authEmployee) {
       setDisplayName(authEmployee.employeeName || "");
@@ -50,14 +47,11 @@ export default function SettingsPage() {
     }
   }, [authEmployee, isLoaded]);
 
-  // If user data still isn't loaded, show a loading state (optional)
   if (!isLoaded) {
     return (
       <Typography sx={{ mt: 8, textAlign: "center" }}>Loading...</Typography>
     );
   }
-
-  // If loaded but no user is logged in
   if (!authEmployee) {
     return (
       <Typography sx={{ mt: 8, textAlign: "center" }}>
@@ -66,10 +60,8 @@ export default function SettingsPage() {
     );
   }
 
-  // Profile update handler (stub)
   const handleUpdateProfile = async () => {
     try {
-      // e.g. call your logic: changeProfile(displayName, email, photoURL)
       await updateEmployeeNameAndPhone(displayName, phoneNo);
       setSnackbarMessage("Profile updated!");
       setSnackbarSeverity("success");
@@ -81,13 +73,12 @@ export default function SettingsPage() {
     }
   };
 
-  // Password update handler (stub)
   const handleUpdatePassword = async () => {
     try {
       if (!currentPassword || !newPassword) {
         throw new Error("Please fill out both password fields");
       }
-      updateUserPassword(currentPassword, newPassword);
+      await updateUserPassword(currentPassword, newPassword);
       setSnackbarMessage("Password updated!");
       setSnackbarSeverity("success");
       setSnackbarOpen(true);
@@ -98,140 +89,187 @@ export default function SettingsPage() {
     }
   };
 
+  const headerColor = "#462B9C";
+  const headerHover = "#36207E";
 
   return (
-    <Box sx={{ p: 4, pt: 10 }}>
-      {/* 2-column layout for the two cards */}
-      <Box
-        sx={{
-          display: "grid",
-          gridTemplateColumns: { xs: "1fr", md: "1fr 1fr" },
-          gap: 4,
-        }}
-      >
-        {/* LEFT CARD - Profile Info */}
-        <Card sx={{ boxShadow: 3, borderRadius: 2 }}>
-          <CardHeader
-            title="Profile Info"
-            subheader="Update your personal details"
-            sx={{ pb: 0 }}
-          />
-          <Divider />
-          <CardContent sx={{ mt: 2 }}>
-            <Typography
-              variant="subtitle1"
-              fontWeight="bold"
-              sx={{ mb: 1, color: "text.primary" }}
-            >
-              Display Name
-            </Typography>
-            <Stack direction="column" spacing={2} sx={{ mb: 3 }}>
-              <TextField
-                placeholder="Your name"
-                variant="outlined"
-                size="small"
-                value={displayName}
-                onChange={(e) => setDisplayName(e.target.value)}
-                fullWidth
-              />
-            </Stack>
-            <Typography
-              variant="subtitle1"
-              fontWeight="bold"
-              sx={{ mb: 1, color: "text.primary" }}
-            >
-              Phone Number
-            </Typography>
-            <Stack direction="column" spacing={2} sx={{ mb: 3 }}>
-              <TextField
-                placeholder="Your phone number"
-                variant="outlined"
-                size="small"
-                value={phoneNo}
-                onChange={(e) => setPhoneNo(e.target.value)}
-                fullWidth
-              />
-            </Stack>
-
-            <Button
-              variant="contained"
-              color="primary"
-              onClick={handleUpdateProfile}
+    <Box sx={{ p: { xs: 2, md: 4 }, pt: { xs: 6, md: 10 } }}>
+      <Grid container spacing={4}>
+        {/* PROFILE CARD */}
+        <Grid item xs={12} md={6}>
+          <Card sx={{ borderRadius: 3, boxShadow: 4, overflow: "visible" }}>
+            <Box
               sx={{
-                textTransform: "none",
-                fontWeight: "bold",
-                borderRadius: 1,
+                display: "flex",
+                alignItems: "center",
+                gap: 2,
+                p: 2,
+                borderTopLeftRadius: 12,
+                borderTopRightRadius: 12,
+                backgroundColor: headerColor,
+                color: "#fff",
               }}
             >
-              Save Profile
-            </Button>
-          </CardContent>
-        </Card>
+              <Avatar sx={{ bgcolor: "#fff", color: headerColor }}>
+                <PersonIcon />
+              </Avatar>
+              <Box>
+                <Typography variant="h6" sx={{ fontWeight: "bold" }}>
+                  Profile Info
+                </Typography>
+                <Typography variant="body2" sx={{ opacity: 0.85 }}>
+                  Update your personal details
+                </Typography>
+              </Box>
+            </Box>
+            <Divider />
+            <CardContent>
+              <Stack spacing={3}>
+                <TextField
+                  label="Display Name"
+                  variant="outlined"
+                  size="medium"
+                  value={displayName}
+                  onChange={(e) => setDisplayName(e.target.value)}
+                  fullWidth
+                  InputProps={{
+                    startAdornment: (
+                      <InputAdornment position="start">
+                        <PersonIcon color="action" />
+                      </InputAdornment>
+                    ),
+                  }}
+                />
+                <TextField
+                  label="Phone Number"
+                  variant="outlined"
+                  size="medium"
+                  value={phoneNo}
+                  onChange={(e) => setPhoneNo(e.target.value)}
+                  fullWidth
+                  InputProps={{
+                    startAdornment: (
+                      <InputAdornment position="start">
+                        <PhoneIcon color="action" />
+                      </InputAdornment>
+                    ),
+                  }}
+                />
+                <Button
+                  variant="contained"
+                  fullWidth
+                  onClick={handleUpdateProfile}
+                  sx={{
+                    textTransform: "none",
+                    fontWeight: "bold",
+                    py: 1.5,
+                    borderRadius: 2,
+                    backgroundColor: headerColor,
+                    "&:hover": {
+                      backgroundColor: headerHover,
+                      transform: "scale(1.03)",
+                    },
+                    transition: "all 0.3s ease",
+                  }}
+                >
+                  Save Profile
+                </Button>
+              </Stack>
+            </CardContent>
+          </Card>
+        </Grid>
 
-        {/* RIGHT CARD - Security (Password) */}
-        <Card sx={{ boxShadow: 3, borderRadius: 2 }}>
-          <CardHeader
-            title="Account Security"
-            subheader="Update your password"
-            sx={{ pb: 0 }}
-          />
-          <Divider />
-          <CardContent sx={{ mt: 2 }}>
-            <Typography
-              variant="subtitle1"
-              fontWeight="bold"
-              sx={{ mb: 1, color: "text.primary" }}
-            >
-              Old Password
-            </Typography>
-            <Stack direction="column" spacing={2} sx={{ mb: 3 }}>
-              <TextField
-                placeholder="Your current Password"
-                variant="outlined"
-                size="small"
-                type="password"
-                value={currentPassword}
-                onChange={(e) => setCurrentPassword(e.target.value)}
-                fullWidth
-              />
-              <Typography
-              variant="subtitle1"
-              fontWeight="bold"
-              sx={{ mb: 1, color: "text.primary" }}
-            >
-              New Password
-            </Typography>
-              <TextField
-                placeholder="Your new Password"
-                variant="outlined"
-                size="small"
-                type="password"
-                value={newPassword}
-                onChange={(e) => setNewPassword(e.target.value)}
-                fullWidth
-              />
-            </Stack>
-
-            <Button
-              variant="contained"
-              color="primary"
-              onClick={handleUpdatePassword}
+        {/* SECURITY CARD */}
+        <Grid item xs={12} md={6}>
+          <Card sx={{ borderRadius: 3, boxShadow: 4, overflow: "visible" }}>
+            <Box
               sx={{
-                textTransform: "none",
-                fontWeight: "bold",
-                borderRadius: 1,
+                display: "flex",
+                alignItems: "center",
+                gap: 2,
+                p: 2,
+                borderTopLeftRadius: 12,
+                borderTopRightRadius: 12,
+                backgroundColor: headerColor,
+                color: "#fff",
               }}
             >
-              Update Password
-            </Button>
-          </CardContent>
-        </Card>
-      </Box>
+              <Avatar sx={{ bgcolor: "#fff", color: headerColor }}>
+                <LockIcon />
+              </Avatar>
+              <Box>
+                <Typography variant="h6" sx={{ fontWeight: "bold" }}>
+                  Account Security
+                </Typography>
+                <Typography variant="body2" sx={{ opacity: 0.85 }}>
+                  Update your password
+                </Typography>
+              </Box>
+            </Box>
+            <Divider />
+            <CardContent>
+              <Stack spacing={3}>
+                <TextField
+                  label="Current Password"
+                  type="password"
+                  variant="outlined"
+                  size="medium"
+                  value={currentPassword}
+                  onChange={(e) => setCurrentPassword(e.target.value)}
+                  fullWidth
+                  InputProps={{
+                    startAdornment: (
+                      <InputAdornment position="start">
+                        <LockIcon color="action" />
+                      </InputAdornment>
+                    ),
+                  }}
+                />
+                <TextField
+                  label="New Password"
+                  type="password"
+                  variant="outlined"
+                  size="medium"
+                  value={newPassword}
+                  onChange={(e) => setNewPassword(e.target.value)}
+                  fullWidth
+                  InputProps={{
+                    startAdornment: (
+                      <InputAdornment position="start">
+                        <LockIcon color="action" />
+                      </InputAdornment>
+                    ),
+                  }}
+                />
+                <Button
+                  variant="contained"
+                  fullWidth
+                  onClick={handleUpdatePassword}
+                  sx={{
+                    textTransform: "none",
+                    fontWeight: "bold",
+                    py: 1.5,
+                    borderRadius: 2,
+                    backgroundColor: headerColor,
+                    "&:hover": {
+                      backgroundColor: headerHover,
+                      transform: "scale(1.03)",
+                    },
+                    transition: "all 0.3s ease",
+                  }}
+                >
+                  Update Password
+                </Button>
+              </Stack>
+            </CardContent>
+          </Card>
+        </Grid>
+      </Grid>
 
-      {/* SNACKBAR for success/error messages */}
+      {/* SNACKBAR */}
       <Snackbar
         open={snackbarOpen}
-        autoHideDuration={2500}
+        autoHideDuration={3000}
         onClose={() => setSnackbarOpen(false)}
         anchorOrigin={{ vertical: "bottom", horizontal: "center" }}
       >

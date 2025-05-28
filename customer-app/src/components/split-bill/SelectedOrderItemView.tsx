@@ -1,141 +1,142 @@
-'use client';
+"use client";
 import { useEffect, useState } from "react";
-import { doc, getDoc, getDocs, collection, query, where } from "firebase/firestore";
+import {
+  doc,
+  getDoc,
+  getDocs,
+  collection,
+  query,
+  where,
+} from "firebase/firestore";
 import { db } from "@/app/firebase/config";
-import { Button, Card, CardContent, Typography, List, ListItem, CircularProgress, Grid, Box } from '@mui/material';
+import splitBillPay from "@/assets/lotties/splitbillpay.json";
+
+import {
+  Button,
+  Card,
+  CardContent,
+  Typography,
+  List,
+  ListItem,
+  CircularProgress,
+  Grid,
+  Box,
+  Container,
+} from "@mui/material";
 import { TableSessionData } from "@/types/common";
 import { Order } from "@/components/split-bill/OrderView";
 import { OrderItem } from "@/components/split-bill/OrderItemView";
 import { useAuth } from "@/contexts/AuthContext";
 import { useRouter } from "next/navigation";
+import dynamic from "next/dynamic";
+
+const Lottie = dynamic(() => import("lottie-react"), { ssr: false });
 
 interface TableSessionViewProps {
   tableSessionId: string;
 }
 
-export const SelectedOrderItemView: React.FC<TableSessionViewProps> = ({ tableSessionId }) => {
+export const SelectedOrderItemView: React.FC<TableSessionViewProps> = ({
+  tableSessionId,
+}) => {
   const router = useRouter();
-  const [tableSession, setTableSession] = useState<TableSessionData | null>(null);
-  const [orders, setOrders] = useState<Order[]>([]);
+  const { user } = useAuth();
+  const [tableSession, setTableSession] = useState<TableSessionData | null>(
+    null
+  );
   const [orderItems, setOrderItems] = useState<OrderItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [total, setTotal] = useState(0);
-  const { user } = useAuth();
 
   useEffect(() => {
-    const fetchTableSessionData = async () => {
+    const fetchData = async () => {
       setLoading(true);
-      try {
-        const tableSessionRef = doc(db, "tableSessions", tableSessionId);
-        const tableSessionDoc = await getDoc(tableSessionRef);
-  
-        if (tableSessionDoc.exists()) {
-          const tableSessionData = { id: tableSessionDoc.id, ...tableSessionDoc.data() } as TableSessionData;
-          setTableSession(tableSessionData);
-  
-          // Make sure tableSession exists before continuing
-          if (!tableSessionData || !tableSessionData.restaurantId || !tableSessionData.orders) {
-            console.log("Table session data is incomplete");
-            return;
-          }
-  
-          const ordersRef = collection(db, `restaurant/${tableSessionData.restaurantId}/orders`);
-          const ordersQuery = query(ordersRef, where("__name__", "in", tableSessionData.orders));
-          const ordersSnapshot = await getDocs(ordersQuery);
-  
-          const ordersData = ordersSnapshot.docs.map(doc => ({
-            id: doc.id,
-            ...doc.data(),
-          })) as Order[];
-  
-          setOrders(ordersData);
-  
-          const orderItemsRef = collection(db, `restaurant/${tableSessionData.restaurantId}/orderItems`);
-          let allFilteredOrderItems = []; // To accumulate the filtered order items
-  
-          // Collect all filtered order items from the orders
-          for (const order of ordersData) {
-            const orderItemsQuery = query(
-              orderItemsRef,
-              where("__name__", "in", order.orderItemIds)
-            );
-            const orderItemsSnapshot = await getDocs(orderItemsQuery);
-            const orderItems = orderItemsSnapshot.docs.map((doc) => ({
-              id: doc.id,
-              ...doc.data(),
-            })) as OrderItem[];
-  
-            const filteredOrderItems = orderItems.filter((item) => item.selectedBy?.userId === user?.uid);
-  
-            // Add the filtered order items to the accumulator
-            allFilteredOrderItems = [...allFilteredOrderItems, ...filteredOrderItems];
-          }
-  
-          // After accumulating all filtered items, update the state once
-          setOrderItems(allFilteredOrderItems);
-  
-        } else {
-          console.log("Table session not found");
-        }
-      } catch (error) {
-        console.error("Error fetching table session data:", error);
-      } finally {
-        setLoading(false);
+      const tsRef = doc(db, "tableSessions", tableSessionId);
+      const tsSnap = await getDoc(tsRef);
+      if (!tsSnap.exists()) return setLoading(false);
+
+      const tsData = { id: tsSnap.id, ...tsSnap.data() } as TableSessionData;
+      setTableSession(tsData);
+
+      const ordersRef = collection(
+        db,
+        `restaurant/${tsData.restaurantId}/orders`
+      );
+      const ordersQ = query(ordersRef, where("__name__", "in", tsData.orders));
+      const ordersSnap = await getDocs(ordersQ);
+      const orders = ordersSnap.docs.map((d) => ({
+        id: d.id,
+        customerId: d.data().customerId,
+        orderItemIds: d.data().orderItemIds,
+      })) as Order[];
+
+      const itemsRef = collection(
+        db,
+        `restaurant/${tsData.restaurantId}/orderItems`
+      );
+      let filtered: OrderItem[] = [];
+      for (let o of orders) {
+        const itemsQ = query(itemsRef, where("__name__", "in", o.orderItemIds));
+        const itemsSnap = await getDocs(itemsQ);
+        const items = itemsSnap.docs.map((d) => ({
+          id: d.id,
+          ...d.data(),
+        })) as OrderItem[];
+        filtered.push(
+          ...items.filter((i) => i.selectedBy?.userId === user?.uid)
+        );
       }
+      setOrderItems(filtered);
+      setLoading(false);
     };
-  
-    fetchTableSessionData();
-  }, [tableSessionId, user?.uid]); 
-  
+    fetchData();
+  }, [tableSessionId, user?.uid]);
+
   useEffect(() => {
-    let total = 0;
-    orderItems.forEach((item) => {
-      total += item.price * item.quantity;
-    });
-    setTotal(total);
-  }, [orderItems]); 
+    setTotal(orderItems.reduce((sum, i) => sum + i.price * i.quantity, 0));
+  }, [orderItems]);
 
   if (loading) {
     return (
+      <Box sx={{ display: "flex", justifyContent: "center", mt: 4 }}>
         <CircularProgress />
+      </Box>
     );
   }
 
   return (
-    <Box sx={{ paddingBottom: '80px', paddingX: 2 }}>
-      {/* Total Section */}
-      <Card sx={{ marginBottom: 3, padding: 2 }}>
+    <Container sx={{ pb: 10, px: 2, pt: 2 }}>
+      <Card sx={{ mb: 3, p: 2, borderRadius: 2, boxShadow: 3 }}>
         <CardContent>
-          <Typography variant="h4" gutterBottom align="center">
+          <Typography variant="h4" align="center" gutterBottom>
             Total: ${total.toFixed(2)}
           </Typography>
         </CardContent>
       </Card>
 
-      {/* Order Items List */}
-      <Card sx={{ marginBottom: 3 }}>
+      <Card sx={{ mb: 3, borderRadius: 2, boxShadow: 2 }}>
         <CardContent>
-          <Typography variant="h5" gutterBottom align="center">
-            Order Items:
+          <Typography variant="h5" align="center" gutterBottom>
+            Your Selected Items
           </Typography>
           <List>
-            {orderItems.map((orderItem) => (
-              <ListItem key={orderItem.id} sx={{ paddingBottom: 2 }}>
+            {orderItems.map((item) => (
+              <ListItem key={item.id} sx={{ py: 1 }}>
                 <Grid container spacing={2} alignItems="center">
-                  <Grid item xs={6} sm={4}>
-                    <Typography variant="h6" noWrap>
-                      {orderItem.name}
+                  <Grid item xs={6}>
+                    <Typography variant="subtitle1" noWrap>
+                      {item.name}
                     </Typography>
                   </Grid>
-                  <Grid item xs={2} sm={2}>
-                    <Typography variant="body1">${orderItem.price.toFixed(2)}</Typography>
+                  <Grid item xs={2}>
+                    <Typography>${item.price.toFixed(2)}</Typography>
                   </Grid>
-                  <Grid item xs={2} sm={2}>
-                    <Typography variant="body1">x {orderItem.quantity}</Typography>
+                  <Grid item xs={2}>
+                    <Typography>x {item.quantity}</Typography>
                   </Grid>
-                  <Grid item xs={2} sm={2}>
-                    <Typography variant="body1" fontWeight="bold">
-                      ${(orderItem.price * orderItem.quantity).toFixed(2)}
+                  <Grid item xs={2}>
+                    <Typography fontWeight="bold">
+                      ${(item.price * item.quantity).toFixed(2)}
                     </Typography>
                   </Grid>
                 </Grid>
@@ -144,19 +145,51 @@ export const SelectedOrderItemView: React.FC<TableSessionViewProps> = ({ tableSe
           </List>
         </CardContent>
       </Card>
+
+      <Box
+        sx={{
+          textAlign: "center",
+          mb: 3,
+        }}
+      >
+        <Lottie
+          animationData={splitBillPay}
+          loop
+          autoplay
+          style={{ width: 200, height: 200, margin: "0 auto" }}
+        />
+        <Typography
+          variant="subtitle2"
+          sx={{
+            mt: 2,
+            mb: 1,
+            color: "text.secondary",
+            letterSpacing: 0.5,
+            fontStyle: "italic",
+            opacity: 0.85,
+          }}
+        >
+          Almost there — let’s wrap up your payment!
+        </Typography>
+      </Box>
+
       <Button
         variant="contained"
-        color="primary"
         fullWidth
         sx={{
-          padding: '12px',
-          fontSize: '18px',
-          fontWeight: 'bold',
+          py: 1.5,
+          fontSize: "18px",
+          fontWeight: "bold",
+          borderRadius: 2,
+          boxShadow: 3,
+          backgroundColor: "#462B9C",
+          "&:hover": { backgroundColor: "#36207E", transform: "scale(1.03)" },
+          transition: "all 0.3s",
         }}
-        onClick={()=> router.replace(`/payment`)}
+        onClick={() => router.replace("/payment")}
       >
-        Pay
+        Proceed to Payment
       </Button>
-    </Box>
+    </Container>
   );
 };

@@ -1,13 +1,19 @@
 import { Timestamp } from "firebase/firestore";
 
-export type EmployeeStatus = 'available' | 'break' | 'serving' | 'off duty';
+export type EmployeeStatus =
+  | "available"
+  | "break"
+  | "serving"
+  | "off duty"
+  | "on Duty"
+  | "busy";
 
 export interface Employee {
   employeeEmail: string;
   employeePhoneNo?: string;
   employeeID: string;
   employeeName: string;
-  employeeRole: { isEmployee: boolean, isManager: boolean };
+  employeeRole: { isEmployee: boolean; isManager: boolean };
   restaurantId: string;
   employeeStatus: EmployeeStatus;
   profileImageURL?: string;
@@ -60,7 +66,6 @@ export interface CustomizationOption {
   extraCalories: number;
 }
 
-
 export interface Category {
   id: string;
   name: string;
@@ -68,7 +73,6 @@ export interface Category {
   dateAdded: Timestamp | Date;
   imageURL: string;
 }
-
 
 export interface OrderItem {
   id: string;
@@ -79,7 +83,6 @@ export interface OrderItem {
   quantity: number;
   note: string;
 }
-
 
 export interface Order {
   id: string;
@@ -98,7 +101,6 @@ export interface Order {
   orderRating: number;
   isRated: boolean;
 }
-
 
 export interface TableSessionData {
   id: string;
@@ -153,11 +155,14 @@ export interface Table {
 }
 
 export interface Notification {
-  id: number;
+  id: string;
+  restaurantId: string;
+  toEmployeeId: string;
+  isCustomerCall: boolean;
   title: string;
-  description?: string;
-  timestamp: string;
-  read: boolean;
+  description: string;
+  timestamp: Timestamp;
+  status: "sent" | "read" | "resolved";
 }
 
 export interface Earning {

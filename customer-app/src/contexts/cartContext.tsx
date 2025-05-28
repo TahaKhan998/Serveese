@@ -1,21 +1,18 @@
 import React, { createContext, useState, useContext, ReactNode, Dispatch, SetStateAction, useEffect } from 'react';
 import { OrderItem } from "@/types/common"
 import { useTableSession } from './TableSessionContext';
-// Define types for a cart item and cart state
 
 interface CartContextType {
   cart: OrderItem[];
   addToCart: (item: OrderItem) => void;
   removeFromCart: (itemId: string) => void;
-  updateCartItemQuantity: (itemId: string, quantity: number) => void; // Function to update item quantity
+  updateCartItemQuantity: (itemId: string, quantity: number) => void;
   clearCart: () => void;
-  setCart: Dispatch<SetStateAction<OrderItem[]>>; // Allow direct manipulation of cart if needed
+  setCart: Dispatch<SetStateAction<OrderItem[]>>; 
 }
 
-// Create the CartContext with a default empty context
 const CartContext = createContext<CartContextType | undefined>(undefined);
 
-// Custom hook for using cart context
 export const useCart = (): CartContextType => {
   const context = useContext(CartContext);
   if (!context) {
@@ -24,12 +21,10 @@ export const useCart = (): CartContextType => {
   return context;
 };
 
-// CartProvider component to manage the cart state
 export const CartProvider: React.FC<{ children: ReactNode }> = ({ children }) => {
   const [cart, setCart] = useState<OrderItem[]>([]);
   const { resetInactivityTimer } = useTableSession();
 
-  // Load cart from localStorage if available
   useEffect(() => {
     const savedCart = localStorage.getItem('cart');
     if (savedCart) {
@@ -37,7 +32,6 @@ export const CartProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
     }
   }, []);
 
-  // Save cart to localStorage whenever it changes
   useEffect(() => {
     if (!resetInactivityTimer) {
       return;
@@ -46,7 +40,6 @@ export const CartProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
     if (cart.length > 0) {
       localStorage.setItem('cart', JSON.stringify(cart));
     } else {
-      // Optionally, remove the cart from localStorage when it's empty
       localStorage.removeItem('cart');
     }
   }, [cart]);
@@ -65,12 +58,11 @@ export const CartProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
     });
   };
 
-  // Function to update the quantity of a cart item
   const updateCartItemQuantity = (itemId: string, quantity: number) => {
     setCart((prevCart) => {
       const updatedCart = prevCart.map((item) =>
         item.id === itemId
-          ? { ...item, quantity: Math.max(quantity, 1) } // Ensure quantity is at least 1
+          ? { ...item, quantity: Math.max(quantity, 1) }
           : item
       );
       return updatedCart;
@@ -78,7 +70,8 @@ export const CartProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
   };
 
   const clearCart = () => {
-    setCart([]); // Clear cart in state
+    localStorage.removeItem('cart');
+    setCart([]);
   };
 
   const value: CartContextType = {

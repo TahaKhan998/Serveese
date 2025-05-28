@@ -6,6 +6,7 @@ import TextField from '@mui/material/TextField';
 import Snackbar from '@mui/material/Snackbar';
 import Alert from '@mui/material/Alert';
 import { MuiOtpInput } from 'mui-one-time-password-input';
+import { Box, Typography } from "@mui/material"; 
 
 const LogInForm: React.FC = () => {
   const [loginForm, setLoginForm] = useState<boolean>(true);
@@ -23,50 +24,58 @@ const LogInForm: React.FC = () => {
   const [snackbarMessage, setSnackbarMessage] = useState<string>("");
   const [snackbarSeverity, setSnackbarSeverity] = useState<"error" | "success">("error");
 
+  const { logIn } = useUserAuth(); 
+  const router = useRouter(); 
+
   const handleChange = (newValue: string) => {
     setOtp(newValue);
   };
 
   const handleComplete = () => {
-    if (otp === "123456") {
+    if (otp === "123456") { 
       setResetPassword(true);
       setSmsInput(false);
       setForgetPassword(false);
+      setLoginForm(false); 
     } else {
       showError("Verification Code is Wrong!");
     }
   };
 
   const handleResetPassword = async () => {
+    
     if (password !== confirmPassword) {
       showError("Passwords Do not Match!");
-    } else if (password !== "mypassword78") {
-      showError("Password doesn’t follow guidelines!");
+    } else if (password.length < 6) { 
+      showError("Password must be at least 6 characters long.");
     } else {
       try {
-        await logIn(employeeID, password);
-        router.push("/");
+        
+        
+        showError("Password reset successfully (simulated). Please login."); 
+        setSnackbarSeverity("success");
+        setResetPassword(false);
+        setLoginForm(true);
+        
       } catch (err: unknown) {
         if (err instanceof Error) {
           showError(err.message);
         } else {
-          showError("Unexpected error.");
+          showError("Unexpected error during password reset.");
         }
       }
     }
   };
 
   const handleEmpCheck = () => {
-    if (employeeID === "ID123") {
+    
+    if (employeeID) { 
       setSmsInput(true);
-      setForgetPassword(false);
+      
     } else {
-      showError("EmployeeID is Wrong!");
+      showError("EmployeeID cannot be empty!");
     }
   };
-
-  const { logIn } = useUserAuth();
-  const router = useRouter();
 
   const formatTime = (seconds: number) => {
     const minutes = Math.floor(seconds / 60);
@@ -81,7 +90,7 @@ const LogInForm: React.FC = () => {
 
   const showError = (message: string) => {
     setSnackbarMessage(message);
-    setSnackbarSeverity("error");
+    setSnackbarSeverity("error"); 
     setSnackbarOpen(true);
   };
 
@@ -91,25 +100,23 @@ const LogInForm: React.FC = () => {
 
   useEffect(() => {
     let timer: NodeJS.Timeout | null = null;
-  
-    if (smsInput && timeLeft > 0) {
+    if (smsInput && timeLeft > 0 && !resendButton) { 
       timer = setInterval(() => {
         setTimeLeft((prevTime) => prevTime - 1);
       }, 1000);
-    } else if (timeLeft === 0) {
+    } else if (timeLeft === 0 && smsInput && !resendButton) { 
       verifyTimeout();
-      setResendButton(true);
     }
-  
     return () => {
       if (timer) clearInterval(timer);
     };
-  }, [smsInput, timeLeft]);
+  }, [smsInput, timeLeft, resendButton]);
+
 
   const handleSubmit = async (e: React.MouseEvent<HTMLButtonElement>) => {
     e.preventDefault();
+    
     let hasErrors = false;
-
     if (employeeID === "") {
       showError("Employee ID field cannot be empty.");
       hasErrors = true;
@@ -118,197 +125,224 @@ const LogInForm: React.FC = () => {
       showError("Password field cannot be empty.");
       hasErrors = true;
     }
-
     if (!hasErrors) {
       try {
         await logIn(employeeID, password);
-
         router.push("/");
       } catch (err: unknown) {
         if (err instanceof Error) {
           showError(err.message);
         } else {
-          showError("Unexpected error.");
+          showError("Unexpected error during login.");
         }
       }
     }
   };
 
+  
+  const formSectionClasses = "flex flex-col space-y-4 md:space-y-5"; 
+
   return (
-    <div>
+    
+    <Box>
       <Snackbar
         open={snackbarOpen}
         autoHideDuration={6000}
         onClose={handleSnackbarClose}
-        anchorOrigin={{ vertical: "top", horizontal: "right" }}
+        anchorOrigin={{ vertical: "top", horizontal: "center" }} 
       >
         <Alert
           onClose={handleSnackbarClose}
           severity={snackbarSeverity}
-          sx={{ width: "100%", bgcolor: "#f44336", color: "#fff" }}
+          variant="filled" 
+          sx={{ width: "100%", ...(snackbarSeverity === 'error' && { bgcolor: "#f44336", color: "#fff" }) }} 
         >
           {snackbarMessage}
         </Alert>
       </Snackbar>
 
-      {!resetPassword ? 
-      <>
-      {!forgetPassword && loginForm ? 
-      <>
-      <h1 className="text-4xl font-bold text-gray-800 mb-6">Login</h1>
-      <div className="flex flex-col justify-center h-full">
-    
-        <TextField
-          label="Employee ID"
-          variant="filled"
-          color="secondary"
-          focused
-          fullWidth
-          value={employeeID}
-          onChange={(e) => setEmployeeID(e.target.value)}
-          type="text"
-          className="mb-5"
-          sx={{width: '100%'}}
-        />
-    
-        <TextField
-          label="Password"
-          variant="filled"
-          color="secondary"
-          focused
-          fullWidth
-          onChange={(e) => setPassword(e.target.value)}
-          type="password"
-          className="mb-2"
-        />
-    
-        <div className="text-right mb-8" onClick={() => {setForgetPassword(true);setLoginForm(false)}}>
-          <p className="text-sm text-gray-500 cursor-pointer hover:underline">
-            Forgot Password?
-          </p>
+      {!resetPassword ? (
+        <>
+          {!forgetPassword && loginForm ? (
+            
+            <div className={formSectionClasses}>
+              <h1 className="text-2xl sm:text-3xl md:text-3xl font-bold text-gray-800 mb-2 sm:mb-4 text-center sm:text-left"> {}
+                Login
+              </h1>
+              
+              <TextField
+                label="Employee ID"
+                variant="filled"
+                color="secondary"
+                focused
+                fullWidth
+                value={employeeID}
+                onChange={(e) => setEmployeeID(e.target.value)}
+                type="text"
+                size="small" 
+                
+                InputProps={{ sx: { fontSize: { xs: '0.875rem', md: '0.95rem' } } }} 
+                InputLabelProps={{ sx: { fontSize: { xs: '0.875rem', md: '0.95rem' } } }}
+              />
+            
+              <TextField
+                label="Password"
+                variant="filled"
+                color="secondary"
+                focused
+                fullWidth
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                type="password"
+                size="small"
+                InputProps={{ sx: { fontSize: { xs: '0.875rem', md: '0.95rem' } } }}
+                InputLabelProps={{ sx: { fontSize: { xs: '0.875rem', md: '0.95rem' } } }}
+              />
+            
+              <div className="text-right mt-1 mb-2 sm:mb-4" onClick={() => {setForgetPassword(true);setLoginForm(false)}}> {}
+                <p className="text-xs sm:text-sm text-gray-500 cursor-pointer hover:underline">
+                  Forgot Password?
+                </p>
+              </div>
+            
+              {}
+              <button
+                onClick={handleSubmit}
+                type="submit"
+                className="w-full bg-gradient-to-r from-purple-500 to-pink-500 text-white p-2 sm:p-2.5 md:py-3 text-sm md:text-base font-semibold rounded-md hover:from-pink-500 hover:to-purple-500 transition-all duration-300 ease-in-out focus:outline-none focus:ring-2 focus:ring-purple-500 focus:ring-opacity-50"
+              >
+                Enter
+              </button>
+            </div>
+          ) : (
+            
+            <div className={formSectionClasses}>
+              <h1 className="text-2xl sm:text-3xl md:text-3xl font-bold text-gray-800 mb-2 sm:mb-4 text-center sm:text-left">
+                Reset Password
+              </h1>
+              {!smsInput ? (
+                
+                <>
+                  <TextField
+                    label="Employee ID"
+                    variant="filled"
+                    color="secondary"
+                    focused
+                    fullWidth
+                    value={employeeID}
+                    onChange={(e) => setEmployeeID(e.target.value)}
+                    type="text"
+                    size="small"
+                    InputProps={{ sx: { fontSize: { xs: '0.875rem', md: '0.95rem' } } }}
+                    InputLabelProps={{ sx: { fontSize: { xs: '0.875rem', md: '0.95rem' } } }}
+                  />
+                  <div className="text-right mt-1 mb-2 sm:mb-4" >
+                    <p className="text-xs sm:text-sm text-gray-500 cursor-pointer hover:underline" onClick={() => {setForgetPassword(false);setLoginForm(true);setSmsInput(false);setTimeLeft(120);setResendButton(false);}}>
+                      Login Instead
+                    </p>
+                  </div>
+                  <button
+                    onClick={handleEmpCheck}
+                    type="button" 
+                    className="w-full bg-gradient-to-r from-purple-500 to-pink-500 text-white p-2 sm:p-2.5 md:py-3 text-sm md:text-base font-semibold rounded-md hover:from-pink-500 hover:to-purple-500 transition-all duration-300 ease-in-out focus:outline-none focus:ring-2 focus:ring-purple-500 focus:ring-opacity-50"
+                  >
+                    Send Verification Code
+                  </button>
+                </> 
+              ) : (
+                <>
+                  <Typography variant="body2" sx={{ textAlign: 'center', mb: 1, fontSize: {xs: '0.8rem', sm: '0.875rem'} }}>
+                    Enter the 6-digit code sent to your registered contact.
+                  </Typography>
+                  <Box sx={{ display: 'flex', justifyContent: 'center', my: {xs: 1, sm:1.5, md: 2} }}>
+                    <MuiOtpInput length={6} value={otp} onChange={handleChange} onComplete={handleComplete} 
+                      TextFieldsProps={{ 
+                        size: 'small', 
+                        sx: { 
+                          width: {xs: '32px', sm: '38px', md: '42px'}, 
+                          '& .MuiInputBase-input': { fontSize: { xs: '0.875rem', sm: '1rem' } }
+                        } 
+                      }} 
+                    />
+                  </Box>
+                  
+                  <div className={`text-right mt-1 mb-2 sm:mb-4 ${!resendButton ? 'text-gray-500' : 'text-purple-500 font-semibold cursor-pointer hover:underline'}`} 
+                       onClick={() => {
+                         if(resendButton){
+                           setTimeLeft(120);
+                           setResendButton(false);
+                          
+                           showError("New OTP sent (simulated)."); 
+                           setSnackbarSeverity("success"); 
+                         }
+                       }}>
+                    <p className="text-xs sm:text-sm">
+                      Resend Code {timeLeft > 0 && !resendButton ? `in ${formatTime(timeLeft)}` : ''}
+                    </p>
+                  </div>
+                  
+                  <button
+                    onClick={handleComplete} 
+                    type="button"
+                    className="w-full bg-gradient-to-r from-purple-500 to-pink-500 text-white p-2 sm:p-2.5 md:py-3 text-sm md:text-base font-semibold rounded-md hover:from-pink-500 hover:to-purple-500 transition-all duration-300 ease-in-out focus:outline-none focus:ring-2 focus:ring-purple-500 focus:ring-opacity-50"
+                  >
+                    Verify
+                  </button>
+                  <button
+                    onClick={() => {setOtp(""); setSmsInput(false); setTimeLeft(120); setResendButton(false); }}
+                    type="button"
+                    className="w-full mt-2 sm:mt-3 bg-gray-200 text-gray-700 p-2 sm:p-2.5 md:py-3 text-xs sm:text-sm font-medium rounded-md hover:bg-gray-300 transition-all duration-300 ease-in-out focus:outline-none focus:ring-2 focus:ring-gray-400"
+                  >
+                    Cancel / Re-enter Employee ID
+                  </button>
+                </> 
+              )}
+            </div>
+          )}
+        </>
+      ) : (
+        <div className={formSectionClasses}>
+          <h1 className="text-2xl sm:text-3xl md:text-3xl font-bold text-gray-800 mb-2 sm:mb-4 text-center sm:text-left">
+            Choose a New Password
+          </h1>
+          <TextField
+            label="New Password"
+            variant="filled"
+            color="secondary"
+            focused
+            fullWidth
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
+            type="password"
+            size="small"
+            InputProps={{ sx: { fontSize: { xs: '0.875rem', md: '0.95rem' } } }}
+            InputLabelProps={{ sx: { fontSize: { xs: '0.875rem', md: '0.95rem' } } }}
+          />
+          <TextField
+            label="Confirm New Password"
+            variant="filled"
+            color="secondary"
+            focused
+            fullWidth
+            value={confirmPassword}
+            onChange={(e) => setConfirmPassword(e.target.value)}
+            type="password"
+            size="small"
+            InputProps={{ sx: { fontSize: { xs: '0.875rem', md: '0.95rem' } } }}
+            InputLabelProps={{ sx: { fontSize: { xs: '0.875rem', md: '0.95rem' } } }}
+          />
+          <Box className="mt-2 sm:mt-4">
+            <button
+              onClick={handleResetPassword}
+              type="button"
+              className="w-full bg-gradient-to-r from-purple-500 to-pink-500 text-white p-2 sm:p-2.5 md:py-3 text-sm md:text-base font-semibold rounded-md hover:from-pink-500 hover:to-purple-500 transition-all duration-300 ease-in-out focus:outline-none focus:ring-2 focus:ring-purple-500 focus:ring-opacity-50"
+            >
+              Change Password and Login
+            </button>
+          </Box>
         </div>
-    
-        <div className="mt-auto">
-          <button
-            onClick={handleSubmit}
-            className="w-full bg-gradient-to-r from-purple-500 to-pink-500 text-white p-2 rounded transition-all duration-300 ease-in-out hover:from-pink-500 hover:to-purple-500"
-          >
-            Enter
-          </button>
-        </div>
-      </div></> : 
-      <>
-      <h1 className="text-4xl font-bold text-gray-800 mb-6">Reset Password</h1>
-      <div className="flex flex-col justify-center h-full">
-      {!smsInput ? 
-      <>
-  
-      <TextField
-        label="Employee ID"
-        variant="filled"
-        color="secondary"
-        focused
-        fullWidth
-        value={employeeID}
-        onChange={(e) => setEmployeeID(e.target.value)}
-        type="text"
-        className="mb-5"
-      />
-      <div className="text-right mb-8" onClick={() => {
-          setSmsInput(false);
-          setForgetPassword(false);
-        }}>
-        <p className="text-sm text-gray-500 cursor-pointer hover:underline" onClick={() => {setForgetPassword(false);setLoginForm(true)}}>
-          Login Instead
-        </p>
-      </div>
-        
-      <div className="mt-auto">
-        <button
-          onClick={handleEmpCheck}
-          className="w-full bg-gradient-to-r from-purple-500 to-pink-500 text-white p-2 rounded transition-all duration-300 ease-in-out hover:from-pink-500 hover:to-purple-500"
-        >
-          Reset Password
-        </button>
-      </div>
-      </> 
-      :
-      <>
-      <MuiOtpInput length={6} value={otp} onChange={handleChange}/>
-      
-      {!resendButton ? 
-      <div className="text-right mb-8">
-        <p className="text-sm text-gray-500 mt-4">
-          Resend Code {formatTime(timeLeft)}
-        </p>
-      </div>
-      :
-      <div className="text-right mb-8" onClick={() => {
-        setTimeLeft(120);
-      }}>
-        <p className="text-sm text-purple-500 font-bold cursor-pointer hover:underline mt-4">
-          Resend Code {formatTime(timeLeft)}
-        </p>
-      </div>
-      }
-        
-      <div className="mt-auto">
-        <button
-          onClick={() => { handleComplete(); }}
-          className="w-full bg-gradient-to-r from-purple-500 to-pink-500 text-white p-2 rounded transition-all duration-300 ease-in-out hover:from-pink-500 hover:to-purple-500"
-        >
-          Verify
-        </button>
-        <button
-          onClick={() => {setOtp(""); setSmsInput(false); setTimeLeft(120);}}
-          className="w-full mt-4 bg-gradient-to-r from-purple-500 to-pink-500 text-white p-2 rounded transition-all duration-300 ease-in-out hover:from-pink-500 hover:to-purple-500"
-        >
-          Cancel
-        </button>
-      </div>
-      </> 
-      }
-    </div>
-    </>}
-    </> : 
-    <>
-    <h1 className="text-4xl font-bold text-gray-800 mb-6">Choose a New Password</h1>
-      <div className="flex flex-col justify-center h-full">
-    
-        <TextField
-          label="New Password"
-          variant="filled"
-          color="secondary"
-          focused
-          fullWidth
-          onChange={(e) => setPassword(e.target.value)}
-          type="password"
-          className="mb-5"
-        />
-    
-        <TextField
-          label="Confirm Password"
-          variant="filled"
-          color="secondary"
-          focused
-          fullWidth
-          onChange={(e) => setConfirmPassword(e.target.value)}
-          type="password"
-          className="mb-5"
-        />
-    
-        <div className="mt-auto">
-          <button
-            onClick={handleResetPassword}
-            className="w-full bg-gradient-to-r from-purple-500 to-pink-500 text-white p-2 rounded transition-all duration-300 ease-in-out hover:from-pink-500 hover:to-purple-500"
-          >
-            Change Password and Login
-          </button>
-        </div>
-      </div>
-      </>
-    }
-    </div>
+      )}
+    </Box>
   );
 };
 

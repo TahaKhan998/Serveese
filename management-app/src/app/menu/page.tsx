@@ -24,9 +24,17 @@ import {
   FormControlLabel,
   Checkbox,
 } from "@mui/material";
+import {
+  tableContainerResponsiveHeight,
+  tableHeaderCellStyles,
+  tableBodyCellStyles,
+  tableButtonStyles,
+  paginationContainerStyles,
+  paginationComponentStyles,
+  MuiBoxScrollbarStyles 
+} from '@/styles/tableStyles';
 import { MenuItem as DropDownItem } from "@mui/material";
-
-// import { menuDummyItems } from "../data";
+import { styled, useTheme, Theme, CSSObject } from "@mui/material/styles";
 import EditNoteIcon from '@mui/icons-material/EditNote';
 import AttachFileIcon from "@mui/icons-material/AttachFile";
 import CheckCircleIcon from '@mui/icons-material/CheckCircle';
@@ -36,6 +44,7 @@ import { Category, Customization, CustomizationOption, MenuItem } from "@/types/
 import { collection, deleteDoc, doc, getDoc, getDocs, setDoc, Timestamp, updateDoc } from "firebase/firestore";
 import { useUserAuth } from "@/contexts/UserAuthContext";
 import { db } from "@/app/firebase/config"
+import HelpBubble from "@/components/HelpBubble";
 
 
 const MenuPage: React.FC = () => {
@@ -47,6 +56,7 @@ const MenuPage: React.FC = () => {
   const [openRow, setOpenRow] = useState<number | null>(0);
   const [page, setPage] = useState<number>(1);
   const itemsPerPage = 4;
+  const theme = useTheme();
   const [pageCount, setPageCount] = useState<number>(1);
   const [dialogOpen, setDialogOpen] = useState<boolean>(false);
   const [dialogData, setDialogData] = useState<Partial<MenuItem>>({});
@@ -205,11 +215,6 @@ const MenuPage: React.FC = () => {
     fetchAllCategories()
   }, [restaurantId])
 
-
-  React.useEffect(() => {
-    console.log("menuItemCustomizations", menuItemCustomizations);
-  }, [menuItemCustomizations])
-
   const fetchMenuItems = async () => {
     if (!restaurantId) {
       throw new Error('Restaurant ID is undefined');
@@ -322,9 +327,7 @@ const MenuPage: React.FC = () => {
 
         if (hasMenuItemChanged) {
           try {
-            console.log("selectedMenuItem.id:", selectedMenuItem.id)
             const menuItemRef = doc(db, `restaurant/${restaurantId}/menuItems/${selectedMenuItem.id}`);
-            console.log("dialogdata:", dialogData)
             await updateDoc(menuItemRef, {
               name: dialogData.name,
               categoryId: dialogData.categoryId,
@@ -485,8 +488,8 @@ const MenuPage: React.FC = () => {
           color: "#FFFFFF",
           borderRadius: "12px",
           fontWeight: "bold",
-          fontSize: "1.8rem",
-          padding: "12px 24px",
+          fontSize: { md: '0.9rem', lg: '1rem', xl: '1.1rem' },
+          padding: { md: '8px 16px', lg: '10px 20px', xl: '12px 24px' },
           marginBottom: "20px",
           "&:hover": {
             backgroundColor: "#FFC700",
@@ -501,11 +504,10 @@ const MenuPage: React.FC = () => {
       </Button>
       }
       <TableContainer component={Paper} elevation={3} sx={{
-        borderRadius: 4,
-        height: "70vh",
-        display: "flex",
-        flexDirection: "column",
-        p: 3, "& .MuiBox-root::-webkit-scrollbar": {
+        ...tableContainerResponsiveHeight
+        
+      }}>
+        <Box sx={{ overflowY: "auto", flexGrow: 1, "& .MuiBox-root::-webkit-scrollbar": {
           width: "6px",
         },
         "& .MuiBox-root::-webkit-scrollbar-thumb": {
@@ -515,18 +517,17 @@ const MenuPage: React.FC = () => {
         "& .MuiBox-root::-webkit-scrollbar-track": {
           backgroundColor: "#f0f0f0",
           borderRadius: "12px",
-        },
-      }}>
-        <Box sx={{ overflowY: "auto", flexGrow: 1 }}>
+        }, }}>
           <Table>
             <TableHead>
               <TableRow>
-                <TableCell sx={{ fontWeight: "bold", fontSize: "1.3rem" }}>Item Image</TableCell>
-                <TableCell sx={{ fontWeight: "bold", fontSize: "1.3rem", textAlign: "center" }}>Item Name</TableCell>
-                <TableCell sx={{ fontWeight: "bold", fontSize: "1.3rem", textAlign: "center" }}>Item Category</TableCell>
-                <TableCell sx={{ fontWeight: "bold", fontSize: "1.3rem", textAlign: "center" }}>Item Price</TableCell>
-                {authEmployee?.employeeRole.isManager && <TableCell sx={{ fontWeight: "bold", fontSize: "1.3rem", textAlign: "center" }}>Created By</TableCell>}
-                <TableCell sx={{ fontWeight: "bold", fontSize: "1.3rem", textAlign: "center" }}>Item Availability</TableCell>
+                <TableCell sx={tableHeaderCellStyles}>Item Image</TableCell>
+                <TableCell sx={{...tableHeaderCellStyles, textAlign: "center" }}>Item Name</TableCell>
+                <TableCell sx={{...tableHeaderCellStyles, textAlign: "center" }}>Item Category</TableCell>
+                <TableCell sx={{...tableHeaderCellStyles, textAlign: "center" }}>Item Price</TableCell>
+                {authEmployee?.employeeRole.isManager && <TableCell sx={{...tableHeaderCellStyles, textAlign: "center" }}>Created By</TableCell>}
+                <TableCell sx={{...tableHeaderCellStyles, textAlign: "center" }}>Item Availability</TableCell>
+                {authEmployee?.employeeRole.isManager && <TableCell sx={{...tableHeaderCellStyles, textAlign: "center", width: { md: '150px', lg: '180px' } }}>Actions</TableCell>}
               </TableRow>
             </TableHead>
             <TableBody>
@@ -537,43 +538,51 @@ const MenuPage: React.FC = () => {
                       <img
                         src={getImageSrc(item.imageURL)}
                         alt={item.name}
-                        style={{ width: "90px", height: "90px", borderRadius: "50%" }}
+                        style={{
+                               width: parseInt(theme.spacing(7)),
+                               height: parseInt(theme.spacing(7)),
+                               borderRadius: "50%",
+                               objectFit: "cover",
+                             }}
                       />
                     </TableCell>
-                    <TableCell sx={{ fontSize: "1.1rem", textAlign: "center" }}>{item.name}</TableCell>
-                    <TableCell sx={{ fontSize: "1.1rem", textAlign: "center" }}>{paginatedCategories[index]?.name}</TableCell>
-                    <TableCell sx={{ fontSize: "1.1rem", textAlign: "center" }}>${item.price}</TableCell>
-                    {authEmployee?.employeeRole.isManager && <TableCell sx={{ fontSize: "1.1rem", textAlign: "center" }}><Button
+                    <TableCell sx={tableBodyCellStyles}>{item.name}</TableCell>
+                    <TableCell sx={tableBodyCellStyles}>{paginatedCategories[index]?.name}</TableCell>
+                    <TableCell sx={tableBodyCellStyles}>${item.price}</TableCell>
+                    {authEmployee?.employeeRole.isManager && <TableCell sx={tableBodyCellStyles}><Button
                                                                         variant="outlined"
-                                                                        sx={{ borderRadius: "20px", fontSize: { xs: "0.8rem", sm: "1.0rem", md: "1.1rem" } }}
+                                                                        sx={tableButtonStyles}
                                                                       >
                                                                         {item.addedBy}
                                                                       </Button></TableCell> }
-                    <TableCell sx={{ fontSize: "1.1rem", textAlign: "center" }}>{item.isAvailable ? <CheckCircleIcon fontSize="large" sx={{ color: 'green' }} /> : <CancelIcon fontSize="large" sx={{ color: 'red' }} />}</TableCell>
+                    <TableCell sx={{ fontSize: "1.1rem", textAlign: "center" }}>{item.isAvailable ?
+                      <CheckCircleIcon sx={{ color: 'success.main', fontSize: {md: '1.2rem', lg: '1.4rem'} }} /> : 
+                      <CancelIcon sx={{ color: 'error.main', fontSize: {md: '1.2rem', lg: '1.4rem'} }} />}</TableCell>
                     {authEmployee?.employeeRole.isManager && <TableCell sx={{ fontSize: "1.1rem", textAlign: "center" }}>
                       <Button
                         variant="contained"
                         color="secondary"
                         sx={{
-                          fontSize: "1rem",
-                          borderRadius: "50%",
-                          color: "#ffffff",
-                          padding: "10px",
-                          minWidth: "0",
-                          marginRight: 7,
-                        }}
+                                 ...tableButtonStyles, 
+                                 bgcolor: "#462B9C", 
+                                 '&:hover': { bgcolor: 'info.dark'},
+                                 borderRadius: "50%", 
+                                 padding: {md: '6px', lg: '8px'}, 
+                                 minWidth: "0", 
+                                 mr: {md: 0.5, lg: 1}, 
+                               }}
                         onClick={() => handleDialogOpen(item, index)}
                       >
-                        <EditNoteIcon />
+                        <EditNoteIcon sx={{ fontSize: {md: '1rem', lg: '1.1rem'}, color: "#fff"}} />
                       </Button>
                       <Button
                         variant="contained"
                         color="warning"
                         sx={{
-                          fontSize: "1rem",
-                          borderRadius: "20px",
-                          color: "#ffffff",
-                        }}
+                                ...tableButtonStyles, 
+                                bgcolor: 'error.main',
+                                '&:hover': { bgcolor: 'error.dark' },
+                               }}
                         onClick={() => handleDeleteOpen(index)}
                       >
                         Delete
@@ -587,13 +596,13 @@ const MenuPage: React.FC = () => {
                     >
                       <Collapse in={openRow === index} timeout="auto" unmountOnExit>
                         <Box sx={{ margin: 1 }}>
-                          <Typography variant="h6" gutterBottom component="div">
+                          <Typography variant="subtitle1" gutterBottom component="div" sx={{ fontWeight: 'bold', fontSize: {md: '0.8rem', lg: '0.9rem'} }}>
                             Details
                           </Typography>
-                          <Typography variant="body2">
+                          <Typography variant="body2" sx={{ fontSize: {md: '0.7rem', lg: '0.8rem'}, mb: 0.5 }}>
                             <strong>Calories:</strong> {item.calories} kcal
                           </Typography>
-                          <Typography variant="body2">
+                          <Typography variant="body2" sx={{ fontSize: {md: '0.7rem', lg: '0.8rem'}, mb: 0.5 }}>
                             {item.description !== "" ? (
                               <>
                                 <strong>Description:</strong> {item.description}
@@ -601,7 +610,7 @@ const MenuPage: React.FC = () => {
                             ) : null}
 
                           </Typography>
-                          <Typography variant="body2">
+                          <Typography component="div" variant="body2" sx={{ fontSize: {md: '0.7rem', lg: '0.8rem'} }}>
                             {item.customizationIds.length !== 0 && menuItemCustomizations.length !== 0 ? (
                               <>
                                 <strong>Customizations:</strong>
@@ -627,41 +636,12 @@ const MenuPage: React.FC = () => {
             </TableBody>
           </Table>
         </Box>
-        <Box sx={{ p: 2 }}>
+        <Box sx={paginationContainerStyles}>
           <Pagination
             count={pageCount}
             page={page}
             onChange={handlePageChange}
-            sx={{
-              display: "flex",
-              justifyContent: "center",
-              "& .MuiPagination-ul": {
-                backgroundColor: "#f5f7fa",
-                borderRadius: "30px",
-                padding: "10px 20px",
-                boxShadow: "0px 4px 12px rgba(0, 0, 0, 0.1)",
-                width: "auto",
-                minWidth: pageCount === 1 ? "200px" : pageCount === 2 ? "250px" : "300px", // Manual width settings
-              },
-              "& .MuiPaginationItem-root": {
-                color: "#666666",
-                fontSize: "1rem",
-                minWidth: "40px",
-                height: "40px",
-              },
-              "& .MuiPaginationItem-root.Mui-selected": {
-                backgroundColor: "#8c9eff",
-                color: "#ffffff",
-                fontWeight: "bold",
-              },
-              "& .MuiPaginationItem-ellipsis": {
-                color: "#999999",
-              },
-              "& .MuiPaginationItem-icon": {
-                color: "#999999",
-                fontSize: "1.5rem",
-              },
-            }}
+            sx={paginationComponentStyles}
           />
         </Box>
       </TableContainer>
@@ -780,59 +760,6 @@ const MenuPage: React.FC = () => {
             onChange={handleImageUrlChange}
             sx={{ marginBottom: 2 }}
           />
-          {/* <input
-            accept="image/*"
-            style={{ display: "none" }}
-            id="image-upload"
-            type="file"
-            onChange={handleFileChange}
-          /> 
-          {dialogData.imageURL && typeof dialogData.imageURL !== "string" && (
-            <TextField
-              fullWidth
-              label="Image File Name"
-              value={dialogData.imageURL.name}
-              sx={{ marginBottom: 2 }}
-            />
-          )} 
-          {!dialogData.imageURL && (
-            <label htmlFor="image-upload">
-              <Button
-                variant="contained"
-                color="primary"
-                component="span"
-                startIcon={<AttachFileIcon />}
-                sx={{ marginBottom: 2 }}
-              >
-                Upload Image
-              </Button>
-            </label>
-          )}
-          {dialogData.imageURL && (
-            <div>
-              <label htmlFor="image-upload">
-                <Button
-                  variant="contained"
-                  color="primary"
-                  component="span"
-                  startIcon={<AttachFileIcon />}
-                  sx={{ marginBottom: 2 }}
-                >
-                  Re-upload Image
-                </Button>
-              </label>
-            </div>
-          )}
-
-          {dialogData.imageURL && (
-            <TextField
-              fullWidth
-              label="Image File Name"
-              value={dialogData.imageURL}
-              InputProps={{ readOnly: true }}
-              sx={{ marginBottom: 2 }}
-            />
-          )} */}
         </DialogContent>
         <DialogActions>
           <Button onClick={handleDialogClose}>Cancel</Button>
@@ -871,6 +798,7 @@ const MenuPage: React.FC = () => {
           {snackbarMessage}
         </Alert>
       </Snackbar>
+      
     </Box>
   );
 };

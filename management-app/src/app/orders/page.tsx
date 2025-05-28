@@ -1,5 +1,16 @@
 "use client";
 import React, { useState } from "react";
+import {
+  tableContainerResponsiveHeight,
+  tableHeaderCellStyles,
+  tableBodyCellStyles,
+  tableButtonStyles,
+  assigneeSelectStyles,
+  selectMenuItemStyles,
+  paginationContainerStyles,
+  paginationComponentStyles,
+  MuiBoxScrollbarStyles
+} from '@/styles/tableStyles';
 import Image from "next/image";
 import {
   Box,
@@ -20,12 +31,26 @@ import {
   InputLabel,
   Select,
   MenuItem,
+  Dialog,
+  DialogTitle,
+  DialogContent,
+  DialogActions,
+  Divider,
 } from "@mui/material";
+import { SystemStyleObject } from "@mui/system";
 import ExpandMoreIcon from '@mui/icons-material/ExpandMore';
 import { useUserAuth } from "@/contexts/UserAuthContext";
 import { ordersData } from "../data";
 import { Employee, Order } from "@/types/common";
 import useOrders from "@/hooks/order/useOrders";
+import HelpBubble from "@/components/HelpBubble";
+import useTableSession from "@/hooks/tableSession/useTableSession";
+import { useTables } from "@/hooks/table/useTables";
+import { and } from "firebase/firestore";
+import useUser from "@/hooks/user/useUser";
+import useUpdateOrder from "@/hooks/order/useUpdateOrder";
+import useOrderItem from "@/hooks/orderitem/useOrderItem";
+import { OrderItem } from "@/types/common";
 
 const receivedIconPath = "/received.svg";
 const inProgressIconPath = "/inprogress.svg";
@@ -40,6 +65,7 @@ interface OrderExtended extends Order {
 
 const OrdersPage: React.FC = () => {
   const [orders, setOrders] = useState<OrderExtended[]>([])
+  const [employeeOrders, setEmployeeOrders] = useState<OrderExtended[]>([])
   const itemsPerPage = 4;
   const [expanded, setExpanded] = useState<string | null>('panel1');
   const [pageMy, setPageMy] = useState<number>(1);
@@ -52,7 +78,18 @@ const OrdersPage: React.FC = () => {
   const [pageAcCount, setPageAcCount] = useState<number>(1);
   const { authEmployee, fetchEmployeeList } = useUserAuth();
   const [employeeList, setEmployeeList] = useState<Employee[] | null>([])
+  const getTableSessionByID = useTableSession(); 
+  const { tables, loading, error } = useTables();
   const getOrders = useOrders()
+  const getUserByID = useUser();
+  const updateOrderStatus = useUpdateOrder();
+
+  const [openOrderDetails, setOpenOrderDetails] = useState(false);
+  const [orderItems, setOrderItems] = useState<OrderItem[]>([]);
+  const [loadingOrderItems, setLoadingOrderItems] = useState(false);
+  const [selectedOrder, setSelectedOrder] = useState<OrderExtended | null>(null);
+
+  const getOrderItem = useOrderItem();
 
 
   const loadEmployeeList = async () => {
@@ -83,9 +120,68 @@ const OrdersPage: React.FC = () => {
     fetchOrders()
   }, [])
 
+  const handleOpenOrderDetails = async (order: OrderExtended) => {
+    setOpenOrderDetails(true);
+    setSelectedOrder(order);
+    setLoadingOrderItems(true);
+    try {
+      const restId = authEmployee?.restaurantId;
+      if (!restId) return;
+      const items = await Promise.all(
+        order.orderItemIds.map((id) => getOrderItem(restId, id))
+      );
+      setOrderItems(items.filter(Boolean) as OrderItem[]);
+    } catch (err) {
+      setOrderItems([]);
+    }
+    setLoadingOrderItems(false);
+  };
+
+  const handleCloseOrderDetails = () => {
+    setOpenOrderDetails(false);
+    setOrderItems([]);
+    setSelectedOrder(null);
+  };
+  
+  React.useEffect(() => {
+  const fetchEmployeeOrders = async () => {
+    if (!authEmployee) return;
+    const assignedTables = tables.filter(
+      (table) => table.assignedEmployeeId === authEmployee.employeeID
+    );
+    let employeeOrders: OrderExtended[] = [];
+
+    for (const table of assignedTables) {
+      const session = await getTableSessionByID(table.currentTableSessionId || "");
+      if (session && session.orders && session.orders.length > 0 && session.isActive) {
+        const tempOrders = await getOrders(authEmployee.restaurantId);
+        if (tempOrders) {
+          const sessionOrders = tempOrders.filter((order) =>
+            session.orders.includes(order.id)
+          );
+
+          const extendedOrders = await Promise.all(
+            sessionOrders.map(async (order) => ({
+              ...order,
+              customer: (await getUserByID(order.customerId)) ?? "Wade Warren",
+              tableNo: table.number ? `Table ${table.number}` : table.name,
+              assignee: table.assignedEmployeeId || "Assign Self",
+            }))
+          );
+
+          employeeOrders = [...employeeOrders, ...extendedOrders];
+        }
+      }
+    }
+    setEmployeeOrders(employeeOrders);
+  };
+
+  fetchEmployeeOrders();
+}, [authEmployee, tables]);
+
   // Update page count when orders change
   React.useEffect(() => {
-    const ordersAssignedToEmployee = orders.filter(order => order.assignee === authEmployee?.employeeID && order.status !== "Done");
+    const ordersAssignedToEmployee = employeeOrders.filter(order => order.status !== "Done");
     const ordersAssignedToSelf = orders.filter(order => order.assignee === "Assign Self" && order.status !== "Done");
     const completedOrders = orders.filter(order => order.status === "Done" && order.assignee !== "Assign Self");
     const nonCompletedOrders = orders.filter(order => order.status !== "Done" && order.assignee !== "Assign Self");
@@ -117,7 +213,7 @@ const OrdersPage: React.FC = () => {
     if (pageAc > newPageCountAc) {
       setPageAc(newPageCountAc);
     }
-  }, [orders, pageMy, pageUn, pageCo, pageAc, authEmployee]);
+  }, [orders, pageMy, pageUn, pageCo, pageAc, authEmployee, employeeOrders]);
 
   const handlePageChangeMy = (event: React.ChangeEvent<unknown>, value: number) => {
     setPageMy(value);
@@ -135,7 +231,7 @@ const OrdersPage: React.FC = () => {
     setPageAc(value);
   };
 
-  const ordersAssignedToEmployee = orders.filter(
+  const ordersAssignedToEmployee = employeeOrders.filter(
     (order => order.assignee === authEmployee?.employeeID && order.status !== "Done")
   );
 
@@ -158,7 +254,6 @@ const OrdersPage: React.FC = () => {
       const orderIndex = orders.findIndex(order => order.customer === orderCustomer);
       // Get the specific order to update
       const orderToUpdate = updatedOrders.find(order => order.customer === orderCustomer);
-      console.log("orderToUpdate assignee:", orderToUpdate?.assignee); // For debugging
       // Update the assignee to the logged-in user
       if (orderToUpdate?.assignee === "Assign Self") {
         updatedOrders[orderIndex] = {
@@ -166,12 +261,20 @@ const OrdersPage: React.FC = () => {
           assignee: authEmployee?.employeeID || "Employee4", // Assign to logged-in employee or default
         };
       }
-      console.log("current assignee:", authEmployee?.employeeID);
-      console.log("Updated assignee:", updatedOrders[orderIndex].assignee); // For debugging
-
       return updatedOrders; // Return the updated orders array
     });
   };
+
+  const handleUpdateStatus = async (orderid: string, status: Exclude<Order["status"], "Received">) => {
+      const restId = authEmployee?.restaurantId;
+      if (!restId) return;
+      await updateOrderStatus(restId, orderid, status);
+      setEmployeeOrders((prevOrders) =>
+        prevOrders.map((order) =>
+          order.id === orderid ? { ...order, status: status } : order
+        )
+      );
+    };
 
   const getStatusIcon = (status: string) => {
     switch (status) {
@@ -277,7 +380,13 @@ const OrdersPage: React.FC = () => {
                   mb: 2,
                   color: "#663399",
                   fontWeight: "bold",
-                  fontSize: "2.3rem",
+                  fontSize: {
+                    xs: "1.6rem", 
+                    sm: "1.9rem", 
+                    md: "2.1rem", 
+                    lg: "2.3rem", 
+                    xl: "2.6rem", 
+                  },
                 }}
               >
                 My Orders
@@ -293,14 +402,10 @@ const OrdersPage: React.FC = () => {
                     component={Paper}
                     elevation={3}
                     sx={{
-                      borderRadius: 4,
-                      height: "40vh",
-                      display: "flex",
-                      flexDirection: "column",
-                      p: 3,
+                      ...tableContainerResponsiveHeight
                     }}
                   >
-                    <Box sx={{ overflowY: "auto", flexGrow: 1 }}>
+                    <Box sx={{ overflowY: "auto", flexGrow: 1, ...MuiBoxScrollbarStyles }}>
                       <Table>
                         <TableHead>
                           <TableRow>
@@ -348,17 +453,17 @@ const OrdersPage: React.FC = () => {
                             .map((order, index) => (
                               <TableRow key={index}>
                                 <TableCell
-                                  sx={{ fontSize: "1.1rem", textAlign: "center" }}
+                                  sx={tableBodyCellStyles}
                                 >
                                   {order.customer}
                                 </TableCell>
                                 <TableCell
-                                  sx={{ fontSize: "1.1rem", textAlign: "center" }}
+                                  sx={tableBodyCellStyles}
                                 >
                                   {order.tableNo}
                                 </TableCell>
                                 <TableCell
-                                  sx={{ fontSize: "1.1rem", textAlign: "center" }}
+                                  sx={tableBodyCellStyles}
                                 >
                                   {order.receivedTime instanceof Date
                                     ? order.receivedTime.toLocaleString()
@@ -373,55 +478,67 @@ const OrdersPage: React.FC = () => {
                                   <Button
                                     variant="contained"
                                     color="secondary"
-                                    sx={{
-                                      fontSize: "1rem",
-                                      borderRadius: "20px",
-                                      color: "#ffffff",
-                                    }}
+                                    sx={{...tableButtonStyles, color: "#ffffff"}}
+                                    onClick={() => handleOpenOrderDetails(order)}
                                   >
                                     Details
                                   </Button>
                                 </TableCell>
+                                {order.status === "Received" && (
+                                  <TableCell sx={{ textAlign: "center", py: { xs: 0.5, sm: 1, md: 1.25 } }}>
+                                    <Button
+                                      variant="contained"
+                                      color="secondary"
+                                      sx={tableButtonStyles}
+                                      onClick={() => handleUpdateStatus(order.id, "Preparing")}
+                                    >
+                                      Prepare
+                                    </Button>
+                                  </TableCell>)}
+                                  {order.status === "Preparing" && (
+                                  <TableCell sx={{ textAlign: "center" }}>
+                                    <Button
+                                      variant="contained"
+                                      color="secondary"
+                                      sx={tableButtonStyles}
+                                      onClick={() => handleUpdateStatus(order.id, "Serving")}
+                                    >
+                                      Serve
+                                    </Button>
+                                  </TableCell>)}
+                                  {order.status === "Serving" && (
+                                  <TableCell sx={{ textAlign: "center" }}>
+                                    <Button
+                                      variant="contained"
+                                      color="secondary"
+                                      sx={tableButtonStyles}
+                                      onClick={() => handleUpdateStatus(order.id, "Payment")}
+                                    >
+                                      Payment
+                                    </Button>
+                                  </TableCell>)}
+                                  {order.status === "Payment" && (
+                                  <TableCell sx={{ textAlign: "center" }}>
+                                    <Button
+                                      variant="contained"
+                                      color="secondary"
+                                      sx={tableButtonStyles}
+                                      onClick={() => handleUpdateStatus(order.id, "Done")}
+                                    >
+                                      Done
+                                    </Button>
+                                  </TableCell>)}
                               </TableRow>
                             ))}
                         </TableBody>
                       </Table>
                     </Box>
-                    <Box sx={{ p: 2 }}>
+                    <Box sx={paginationContainerStyles}>
                       <Pagination
                         count={pageMyCount}
                         page={pageMy}
                         onChange={handlePageChangeMy}
-                        sx={{
-                          display: "flex",
-                          justifyContent: "center",
-                          "& .MuiPagination-ul": {
-                            backgroundColor: "#f5f7fa",
-                            borderRadius: "30px",
-                            padding: "10px 20px",
-                            boxShadow: "0px 4px 12px rgba(0, 0, 0, 0.1)",
-                            width: "auto",
-                            minWidth: `${Math.min(300, pageMyCount * 50)}px`,
-                          },
-                          "& .MuiPaginationItem-root": {
-                            color: "#666666",
-                            fontSize: "1rem",
-                            minWidth: "40px",
-                            height: "40px",
-                          },
-                          "& .MuiPaginationItem-root.Mui-selected": {
-                            backgroundColor: "#8c9eff",
-                            color: "#ffffff",
-                            fontWeight: "bold",
-                          },
-                          "& .MuiPaginationItem-ellipsis": {
-                            color: "#999999",
-                          },
-                          "& .MuiPaginationItem-icon": {
-                            color: "#999999",
-                            fontSize: "1.5rem",
-                          },
-                        }}
+                        sx={paginationComponentStyles}
                       />
                     </Box>
                   </TableContainer>}
@@ -466,7 +583,13 @@ const OrdersPage: React.FC = () => {
                   mb: 2,
                   color: "#663399",
                   fontWeight: "bold",
-                  fontSize: "2.3rem",
+                  fontSize: {
+                    xs: "1.6rem",  
+                    sm: "1.9rem", 
+                    md: "2.1rem",  
+                    lg: "2.3rem", 
+                    xl: "2.6rem",  
+                  },
                 }}
               >
                 Unassigned Orders
@@ -482,59 +605,35 @@ const OrdersPage: React.FC = () => {
                   component={Paper}
                   elevation={3}
                   sx={{
-                    borderRadius: 4,
-                    height: "46vh",
-                    display: "flex",
-                    flexDirection: "column",
-                    p: 3,
+                    ...tableContainerResponsiveHeight
                   }}
                 >
-                  <Box sx={{ overflowY: "auto", flexGrow: 1 }}>
+                  <Box sx={{ overflowY: "auto", flexGrow: 1, ...MuiBoxScrollbarStyles }}>
                     <Table>
                       <TableHead>
                         <TableRow>
                           <TableCell
-                            sx={{
-                              fontWeight: "bold",
-                              fontSize: "1.3rem",
-                              textAlign: "center",
-                            }}
+                            sx={tableHeaderCellStyles}
                           >
                             Customer
                           </TableCell>
                           <TableCell
-                            sx={{
-                              fontWeight: "bold",
-                              fontSize: "1.3rem",
-                              textAlign: "center",
-                            }}
+                            sx={tableHeaderCellStyles}
                           >
                             Table No
                           </TableCell>
                           <TableCell
-                            sx={{
-                              fontWeight: "bold",
-                              fontSize: "1.3rem",
-                              textAlign: "center",
-                            }}
+                            sx={tableHeaderCellStyles}
                           >
                             Assignee
                           </TableCell>
                           <TableCell
-                            sx={{
-                              fontWeight: "bold",
-                              fontSize: "1.3rem",
-                              textAlign: "center",
-                            }}
+                            sx={tableHeaderCellStyles}
                           >
                             Order Time
                           </TableCell>
                           <TableCell
-                            sx={{
-                              fontWeight: "bold",
-                              fontSize: "1.3rem",
-                              textAlign: "center",
-                            }}
+                            sx={tableHeaderCellStyles}
                           >
                             Order Status
                           </TableCell>
@@ -546,18 +645,19 @@ const OrdersPage: React.FC = () => {
                           .map((order, index) => (
                             <TableRow key={index}>
                               <TableCell
-                                sx={{ fontSize: "1.1rem", textAlign: "center" }}
+                                sx={tableBodyCellStyles}
                               >
                                 {order.customer}
                               </TableCell>
                               <TableCell
-                                sx={{ fontSize: "1.1rem", textAlign: "center" }}
+                                sx={tableBodyCellStyles}
                               >
                                 {order.tableNo}
                               </TableCell>
                               <TableCell sx={{ textAlign: "center" }}>
                                 {order.assignee === "Assign Self" ? (
-                                  <FormControl fullWidth>
+                                  <FormControl fullWidth size="small"
+                                  sx={assigneeSelectStyles}>
                                     <InputLabel id={`assign-select-label-${order.receivedTime instanceof Date
                                       ? order.receivedTime.toLocaleString()
                                       : order.receivedTime.toDate().toLocaleString()
@@ -569,11 +669,17 @@ const OrdersPage: React.FC = () => {
                                       value={order.assignee}
                                       onChange={(e) => console.log("done")}
                                       label="Assign Employee"
-                                      sx={{ width: "200px" }}
+                                      MenuProps={{ 
+                                            PaperProps: {
+                                              sx: {
+                                                '& .MuiMenuItem-root': selectMenuItemStyles as SystemStyleObject,
+                                              },
+                                            },
+                                          }}
                                     >
                                       {employeeList && employeeList.length > 0 ? (
                                         employeeList.map((employee: any) => (
-                                          <MenuItem key={employee.employeeID} value={employee.employeeID}>
+                                          <MenuItem key={employee.employeeID} value={employee.employeeID} sx={selectMenuItemStyles}>
                                             {employee.employeeName}
                                           </MenuItem>
                                         ))
@@ -592,7 +698,7 @@ const OrdersPage: React.FC = () => {
                                 )}
                               </TableCell>
                               <TableCell
-                                sx={{ fontSize: "1.1rem", textAlign: "center" }}
+                                sx={tableBodyCellStyles}
                               >
                                 {order.receivedTime instanceof Date
                                   ? order.receivedTime.toLocaleString()
@@ -607,11 +713,8 @@ const OrdersPage: React.FC = () => {
                                 <Button
                                   variant="contained"
                                   color="secondary"
-                                  sx={{
-                                    fontSize: "1rem",
-                                    borderRadius: "20px",
-                                    color: "#ffffff",
-                                  }}
+                                  sx={{...tableButtonStyles, color: "#ffffff"}}
+                                  onClick={() => handleOpenOrderDetails(order)}
                                 >
                                   Details
                                 </Button>
@@ -621,41 +724,12 @@ const OrdersPage: React.FC = () => {
                       </TableBody>
                     </Table>
                   </Box>
-                  <Box sx={{ p: 2 }}>
+                  <Box sx={paginationContainerStyles}>
                     <Pagination
                       count={pageUnCount}
                       page={pageUn}
                       onChange={handlePageChangeUn}
-                      sx={{
-                        display: "flex",
-                        justifyContent: "center",
-                        "& .MuiPagination-ul": {
-                          backgroundColor: "#f5f7fa",
-                          borderRadius: "30px",
-                          padding: "10px 20px",
-                          boxShadow: "0px 4px 12px rgba(0, 0, 0, 0.1)",
-                          width: "auto",
-                          minWidth: `${Math.min(300, pageUnCount * 50)}px`,
-                        },
-                        "& .MuiPaginationItem-root": {
-                          color: "#666666",
-                          fontSize: "1rem",
-                          minWidth: "40px",
-                          height: "40px",
-                        },
-                        "& .MuiPaginationItem-root.Mui-selected": {
-                          backgroundColor: "#8c9eff",
-                          color: "#ffffff",
-                          fontWeight: "bold",
-                        },
-                        "& .MuiPaginationItem-ellipsis": {
-                          color: "#999999",
-                        },
-                        "& .MuiPaginationItem-icon": {
-                          color: "#999999",
-                          fontSize: "1.5rem",
-                        },
-                      }}
+                      sx={paginationComponentStyles}
                     />
                   </Box>
                 </TableContainer>
@@ -701,7 +775,13 @@ const OrdersPage: React.FC = () => {
                   mb: 2,
                   color: "#663399",
                   fontWeight: "bold",
-                  fontSize: "2.3rem",
+                  fontSize: {
+                    xs: "1.6rem", 
+                    sm: "1.9rem", 
+                    md: "2.1rem",  
+                    lg: "2.3rem", 
+                    xl: "2.6rem",  
+                  },
                 }}
               >
                 Active Orders
@@ -714,59 +794,35 @@ const OrdersPage: React.FC = () => {
                   component={Paper}
                   elevation={3}
                   sx={{
-                    borderRadius: 4,
-                    height: "40vh",
-                    display: "flex",
-                    flexDirection: "column",
-                    p: 3,
+                    ...tableContainerResponsiveHeight
                   }}
                 >
-                  <Box sx={{ overflowY: "auto", flexGrow: 1 }}>
+                  <Box sx={{ overflowY: "auto", flexGrow: 1, ...MuiBoxScrollbarStyles }}>
                     <Table>
                       <TableHead>
                         <TableRow>
                           <TableCell
-                            sx={{
-                              fontWeight: "bold",
-                              fontSize: "1.3rem",
-                              textAlign: "center",
-                            }}
+                            sx={tableHeaderCellStyles}
                           >
                             Customer
                           </TableCell>
                           <TableCell
-                            sx={{
-                              fontWeight: "bold",
-                              fontSize: "1.3rem",
-                              textAlign: "center",
-                            }}
+                            sx={tableHeaderCellStyles}
                           >
                             Table No
                           </TableCell>
                           <TableCell
-                            sx={{
-                              fontWeight: "bold",
-                              fontSize: "1.3rem",
-                              textAlign: "center",
-                            }}
+                            sx={tableHeaderCellStyles}
                           >
                             Assignee
                           </TableCell>
                           <TableCell
-                            sx={{
-                              fontWeight: "bold",
-                              fontSize: "1.3rem",
-                              textAlign: "center",
-                            }}
+                            sx={tableHeaderCellStyles}
                           >
                             Order Time
                           </TableCell>
                           <TableCell
-                            sx={{
-                              fontWeight: "bold",
-                              fontSize: "1.3rem",
-                              textAlign: "center",
-                            }}
+                            sx={tableHeaderCellStyles}
                           >
                             Order Status
                           </TableCell>
@@ -778,12 +834,12 @@ const OrdersPage: React.FC = () => {
                           .map((order, index) => (
                             <TableRow key={index}>
                               <TableCell
-                                sx={{ fontSize: "1.1rem", textAlign: "center" }}
+                                sx={tableBodyCellStyles}
                               >
                                 {order.customer}
                               </TableCell>
                               <TableCell
-                                sx={{ fontSize: "1.1rem", textAlign: "center" }}
+                                sx={tableBodyCellStyles}
                               >
                                 {order.tableNo}
                               </TableCell>
@@ -794,11 +850,7 @@ const OrdersPage: React.FC = () => {
                                     onClick={() =>
                                       handleAssignSelf(order.customer)
                                     }
-                                    sx={{
-                                      backgroundColor: "#ff9800",
-                                      borderRadius: "20px",
-                                      fontSize: "1rem",
-                                    }}
+                                    sx={tableButtonStyles}
                                   >
                                     {order.assignee}
                                   </Button>
@@ -812,7 +864,7 @@ const OrdersPage: React.FC = () => {
                                 )}
                               </TableCell>
                               <TableCell
-                                sx={{ fontSize: "1.1rem", textAlign: "center" }}
+                                sx={tableBodyCellStyles}
                               >
                                 {order.receivedTime instanceof Date
                                   ? order.receivedTime.toLocaleString()
@@ -827,11 +879,8 @@ const OrdersPage: React.FC = () => {
                                 <Button
                                   variant="contained"
                                   color="secondary"
-                                  sx={{
-                                    fontSize: "1rem",
-                                    borderRadius: "20px",
-                                    color: "#ffffff",
-                                  }}
+                                  sx={{...tableButtonStyles, color: "#ffffff"}}
+                                  onClick={() => handleOpenOrderDetails(order)}
                                 >
                                   Details
                                 </Button>
@@ -841,41 +890,12 @@ const OrdersPage: React.FC = () => {
                       </TableBody>
                     </Table>
                   </Box>
-                  <Box sx={{ p: 2 }}>
+                  <Box sx={paginationContainerStyles}>
                     <Pagination
                       count={pageAcCount}
                       page={pageAc}
                       onChange={handlePageChangeAc}
-                      sx={{
-                        display: "flex",
-                        justifyContent: "center",
-                        "& .MuiPagination-ul": {
-                          backgroundColor: "#f5f7fa",
-                          borderRadius: "30px",
-                          padding: "10px 20px",
-                          boxShadow: "0px 4px 12px rgba(0, 0, 0, 0.1)",
-                          width: "auto",
-                          minWidth: `${Math.min(300, pageAcCount * 50)}px`,
-                        },
-                        "& .MuiPaginationItem-root": {
-                          color: "#666666",
-                          fontSize: "1rem",
-                          minWidth: "40px",
-                          height: "40px",
-                        },
-                        "& .MuiPaginationItem-root.Mui-selected": {
-                          backgroundColor: "#8c9eff",
-                          color: "#ffffff",
-                          fontWeight: "bold",
-                        },
-                        "& .MuiPaginationItem-ellipsis": {
-                          color: "#999999",
-                        },
-                        "& .MuiPaginationItem-icon": {
-                          color: "#999999",
-                          fontSize: "1.5rem",
-                        },
-                      }}
+                      sx={paginationComponentStyles}
                     />
                   </Box>
                 </TableContainer>
@@ -920,7 +940,13 @@ const OrdersPage: React.FC = () => {
                   mb: 2,
                   color: "#663399",
                   fontWeight: "bold",
-                  fontSize: "2.3rem",
+                  fontSize: {
+                    xs: "1.6rem",  
+                    sm: "1.9rem",  
+                    md: "2.1rem",
+                    lg: "2.3rem",  
+                    xl: "2.6rem", 
+                  },
                 }}
               >
                 Past Orders
@@ -933,50 +959,30 @@ const OrdersPage: React.FC = () => {
                   component={Paper}
                   elevation={3}
                   sx={{
-                    borderRadius: 4,
-                    height: "40vh",
-                    display: "flex",
-                    flexDirection: "column",
-                    p: 3,
+                    ...tableContainerResponsiveHeight
                   }}
                 >
-                  <Box sx={{ overflowY: "auto", flexGrow: 1 }}>
+                  <Box sx={{ overflowY: "auto", flexGrow: 1, ...MuiBoxScrollbarStyles }}>
                     <Table>
                       <TableHead>
                         <TableRow>
                           <TableCell
-                            sx={{
-                              fontWeight: "bold",
-                              fontSize: "1.3rem",
-                              textAlign: "center",
-                            }}
+                            sx={tableHeaderCellStyles}
                           >
                             Customer
                           </TableCell>
                           <TableCell
-                            sx={{
-                              fontWeight: "bold",
-                              fontSize: "1.3rem",
-                              textAlign: "center",
-                            }}
+                            sx={tableHeaderCellStyles}
                           >
                             Table No
                           </TableCell>
                           <TableCell
-                            sx={{
-                              fontWeight: "bold",
-                              fontSize: "1.3rem",
-                              textAlign: "center",
-                            }}
+                            sx={tableHeaderCellStyles}
                           >
                             Assignee
                           </TableCell>
                           <TableCell
-                            sx={{
-                              fontWeight: "bold",
-                              fontSize: "1.3rem",
-                              textAlign: "center",
-                            }}
+                            sx={tableHeaderCellStyles}
                           >
                             Order Time
                           </TableCell>
@@ -988,12 +994,12 @@ const OrdersPage: React.FC = () => {
                           .map((order, index) => (
                             <TableRow key={index}>
                               <TableCell
-                                sx={{ fontSize: "1.1rem", textAlign: "center" }}
+                                sx={tableBodyCellStyles}
                               >
                                 {order.customer}
                               </TableCell>
                               <TableCell
-                                sx={{ fontSize: "1.1rem", textAlign: "center" }}
+                                sx={tableBodyCellStyles}
                               >
                                 {order.tableNo}
                               </TableCell>
@@ -1004,25 +1010,21 @@ const OrdersPage: React.FC = () => {
                                     onClick={() =>
                                       handleAssignSelf(order.customer)
                                     }
-                                    sx={{
-                                      backgroundColor: "#ff9800",
-                                      borderRadius: "20px",
-                                      fontSize: "1rem",
-                                    }}
+                                    sx={tableButtonStyles}
                                   >
                                     {order.assignee}
                                   </Button>
                                 ) : (
                                   <Button
                                     variant="outlined"
-                                    sx={{ borderRadius: "20px", fontSize: "1rem" }}
+                                    sx={{ borderRadius: "20px", fontSize: "0.6rem" }}
                                   >
                                     {order.assignee}
                                   </Button>
                                 )}
                               </TableCell>
                               <TableCell
-                                sx={{ fontSize: "1.1rem", textAlign: "center" }}
+                                sx={tableBodyCellStyles}
                               >
                                 {order.receivedTime instanceof Date
                                   ? order.receivedTime.toLocaleString()
@@ -1032,11 +1034,7 @@ const OrdersPage: React.FC = () => {
                                 <Button
                                   variant="contained"
                                   color="secondary"
-                                  sx={{
-                                    fontSize: "1rem",
-                                    borderRadius: "20px",
-                                    color: "#ffffff",
-                                  }}
+                                  sx={{...tableButtonStyles, color: "#ffffff"}}
                                 >
                                   Details
                                 </Button>
@@ -1046,41 +1044,12 @@ const OrdersPage: React.FC = () => {
                       </TableBody>
                     </Table>
                   </Box>
-                  <Box sx={{ p: 2 }}>
+                  <Box sx={paginationContainerStyles}>
                     <Pagination
                       count={pageCoCount}
                       page={pageCo}
                       onChange={handlePageChangeCo}
-                      sx={{
-                        display: "flex",
-                        justifyContent: "center",
-                        "& .MuiPagination-ul": {
-                          backgroundColor: "#f5f7fa",
-                          borderRadius: "30px",
-                          padding: "10px 20px",
-                          boxShadow: "0px 4px 12px rgba(0, 0, 0, 0.1)",
-                          width: "auto",
-                          minWidth: `${Math.min(300, pageCoCount * 50)}px`,
-                        },
-                        "& .MuiPaginationItem-root": {
-                          color: "#666666",
-                          fontSize: "1rem",
-                          minWidth: "40px",
-                          height: "40px",
-                        },
-                        "& .MuiPaginationItem-root.Mui-selected": {
-                          backgroundColor: "#8c9eff",
-                          color: "#ffffff",
-                          fontWeight: "bold",
-                        },
-                        "& .MuiPaginationItem-ellipsis": {
-                          color: "#999999",
-                        },
-                        "& .MuiPaginationItem-icon": {
-                          color: "#999999",
-                          fontSize: "1.5rem",
-                        },
-                      }}
+                      sx={paginationComponentStyles}
                     />
                   </Box>
                 </TableContainer>
@@ -1088,6 +1057,126 @@ const OrdersPage: React.FC = () => {
             </AccordionDetails>
           </Accordion>
         </Box>)}
+      <Dialog
+        open={openOrderDetails}
+        onClose={handleCloseOrderDetails}
+        maxWidth="md"
+        fullWidth
+        PaperProps={{
+          sx: {
+            borderRadius: 4,
+            background: "#f3eafe",
+            boxShadow: 8,
+            p: 2,
+          },
+        }}
+      >
+        <DialogTitle
+          sx={{
+            color: "#663399",
+            fontWeight: "bold",
+            fontSize: { xs: "1.5rem", sm: "2rem" },
+            pb: 1,
+            borderBottom: "1px solid #e1d5f7",
+            background: "#f8f3ff",
+            borderTopLeftRadius: 16,
+            borderTopRightRadius: 16,
+          }}
+        >
+          Order Details
+        </DialogTitle>
+        <DialogContent sx={{ py: 3 }}>
+          {loadingOrderItems ? (
+            <Typography color="secondary" sx={{ textAlign: "center", py: 4 }}>
+              Loading...
+            </Typography>
+          ) : orderItems.length === 0 ? (
+            <Typography color="text.secondary" sx={{ textAlign: "center", py: 4 }}>
+              No order items found.
+            </Typography>
+          ) : (
+            <Box>
+              {orderItems.map((item, idx) => (
+                <Paper
+                  key={item.id}
+                  elevation={2}
+                  sx={{
+                    mb: 3,
+                    mt: 3,
+                    p: 3,
+                    borderRadius: 3,
+                    background: "#fff",
+                    border: "1px solid #e1d5f7",
+                  }}
+                >
+                  <Box sx={{ display: "flex", alignItems: "center", mb: 1 }}>
+                    <Typography
+                      variant="h6"
+                      sx={{ color: "#663399", fontWeight: 600, flexGrow: 1 }}
+                    >
+                      {item.name}
+                    </Typography>
+                    <Typography
+                      variant="body2"
+                      sx={{
+                        color: "#7e57c2",
+                        background: "#f3eafe",
+                        px: 2,
+                        py: 0.5,
+                        borderRadius: 2,
+                        fontWeight: 500,
+                        fontSize: "1rem",
+                      }}
+                    >
+                      x{item.quantity}
+                    </Typography>
+                  </Box>
+                  <Divider sx={{ mb: 1 }} />
+                  <Typography sx={{ mb: 1 }}>
+                    <b>Note:</b> {item.note ? item.note : <span style={{ color: "#bbb" }}>None</span>}
+                  </Typography>
+                  <Typography sx={{ fontWeight: 500, color: "#663399", mb: 1 }}>
+                    Customizations:
+                  </Typography>
+                  {item.selectedCustomizations.length === 0 ? (
+                    <Typography color="text.secondary" sx={{ ml: 2 }}>
+                      None
+                    </Typography>
+                  ) : (
+                    <Box component="ul" sx={{ pl: 3, mb: 0 }}>
+                      {item.selectedCustomizations.map((sc, scIdx) => (
+                        <li key={scIdx} style={{ marginBottom: 4 }}>
+                          <Typography variant="body2" sx={{ color: "#7e57c2" }}>
+                            <b>{sc.customizationName}:</b>{" "}
+                            {sc.customizationOptions.map(opt => opt.name).join(", ")}
+                          </Typography>
+                        </li>
+                      ))}
+                    </Box>
+                  )}
+                </Paper>
+              ))}
+            </Box>
+          )}
+        </DialogContent>
+        <DialogActions sx={{ background: "#f8f3ff", borderBottomRightRadius: 16, borderBottomLeftRadius: 16 }}>
+          <Button
+            onClick={handleCloseOrderDetails}
+            variant="contained"
+            color="secondary"
+            sx={{
+              borderRadius: 3,
+              fontWeight: 600,
+              px: 4,
+              background: "#7e57c2",
+              color: "#fff",
+              "&:hover": { background: "#663399" },
+            }}
+          >
+            Close
+          </Button>
+        </DialogActions>
+      </Dialog>
     </Box>
   );
 };

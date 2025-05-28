@@ -10,7 +10,6 @@ const PopUpComponent = () => {
   useEffect(() => {
     if (changedDocs && changedDocs.length > 0) {
       const doc = changedDocs[0];
-      console.log("Doc: ", doc)
       setTableNo(doc.data.tableNumber);
       setOpen(true);
     }

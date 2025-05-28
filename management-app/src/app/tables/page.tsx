@@ -57,6 +57,7 @@ const TablesPage = () => {
     setOpenAddDialog(false);
   };
 
+
   const handleCategoryChange = (event: SelectChangeEvent<string[]>) => {
     const selectedIds = event.target.value;
     if (selectedIds.includes('all')) {

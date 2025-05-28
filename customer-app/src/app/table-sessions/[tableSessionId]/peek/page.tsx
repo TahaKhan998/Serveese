@@ -174,7 +174,7 @@ const FoodOrderPeek: React.FC = () => {
               <Card
                 sx={{
                   display: 'flex',
-                  marginTop: index % 2 ? 4 : 0,
+                  marginTop: index % 2 ? 0 : 0,
                   flexDirection: 'column',
                   alignItems: 'center',
                   cursor: 'pointer',
