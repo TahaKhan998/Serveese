@@ -204,11 +204,6 @@ const TableEditDialog: React.FC<TableEditDialogProps> = ({
     }
   };
 
-  const handleClearAssignment = () => {
-    setAssignedEmployeeId(null);
-    setAssignedEmployeeName(null);
-  };
-
   // Delete table function
   const handleDelete = async () => {
     if (!table) return;
@@ -220,6 +215,22 @@ const TableEditDialog: React.FC<TableEditDialogProps> = ({
       onClose();
     } catch (error) {
       console.error('Error deleting table:', error);
+    }
+  };
+
+  const handleAssignTo = async (selectedId: string) => {
+    if (selectedId === '(no one)') {
+      setAssignedEmployeeName(null);
+      setAssignedEmployeeId(null);
+      return;
+    }
+
+    const selectedEmployee = employees.find(
+      (emp) => emp.employeeID === selectedId
+    );
+    if (selectedEmployee) {
+      setAssignedEmployeeName(selectedEmployee.employeeName);
+      setAssignedEmployeeId(selectedEmployee.employeeID);
     }
   };
 
@@ -240,6 +251,53 @@ const TableEditDialog: React.FC<TableEditDialogProps> = ({
           required
           sx={{ mt: 2 }}
         />
+
+        <Typography
+          variant="h6"
+          component="h2"
+        >
+          <Box
+            display="flex"
+            gap={2}
+          >
+            <Button
+              variant="contained"
+              color="primary"
+              size="large"
+              endIcon={<QrCode2Icon />}
+              sx={{ width: 'fit-content' }}
+            >
+              <Link
+                href={`qr-code/${tableId}`}
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                QR Code
+              </Link>
+            </Button>
+            {table?.currentTableSessionId ? (
+              <Button
+                variant="outlined"
+                size="large"
+                color="error"
+                endIcon={<CloseIcon />}
+                onClick={handleCloseSession}
+              >
+                Close Session
+              </Button>
+            ) : (
+              <Button
+                variant="outlined"
+                color="primary"
+                size="large"
+                endIcon={<AddIcon />}
+                onClick={handleCreateSession}
+              >
+                Create New Session
+              </Button>
+            )}
+          </Box>
+        </Typography>
 
         <Box
           sx={{
@@ -332,98 +390,6 @@ const TableEditDialog: React.FC<TableEditDialogProps> = ({
           )}
         </Box>
 
-        {table?.currentTableSessionId ? (
-          <Typography
-            variant="h6"
-            component="h2"
-          >
-            <Box
-              display="flex"
-              gap={2}
-            >
-              <Button
-                variant="outlined"
-                color="primary"
-                size="large"
-                endIcon={<QrCode2Icon />}
-                sx={{ width: 'fit-content' }}
-              >
-                <Link
-                  href={`qr-code/${tableId}`}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                >
-                  QR Code
-                </Link>
-              </Button>
-
-              <Button
-                variant="outlined"
-                size="large"
-                color="error"
-                endIcon={<CloseIcon />}
-                onClick={handleCloseSession}
-              >
-                Close Session
-              </Button>
-            </Box>
-          </Typography>
-        ) : (
-          <Typography
-            variant="h6"
-            component="h2"
-          >
-            <Button
-              variant="outlined"
-              color="primary"
-              size="large"
-              endIcon={<AddIcon />}
-              onClick={handleCreateSession}
-            >
-              Create New Session
-            </Button>
-          </Typography>
-        )}
-        <FormControl>
-          <Box sx={{ display: 'flex', alignItems: 'center' }}>
-            <Typography
-              variant="body2"
-              sx={{ marginRight: 2 }}
-            >
-              Assigned To:
-            </Typography>
-            <Box sx={{ display: 'flex', alignItems: 'center' }}>
-              {assignedEmployeeName ? (
-                <>
-                  <Chip
-                    label={assignedEmployeeName}
-                    color="primary"
-                    sx={{
-                      marginRight: 2,
-                      fontSize: '18px',
-                    }}
-                  />
-                  <Button
-                    onClick={handleClearAssignment}
-                    color="error"
-                    variant="outlined"
-                    endIcon={<PersonRemoveIcon />}
-                  >
-                    Unassign
-                  </Button>
-                </>
-              ) : (
-                <Typography
-                  variant="body2"
-                  sx={{ color: 'gray' }}
-                >
-                  No one assigned
-                </Typography>
-              )}
-            </Box>
-          </Box>
-        </FormControl>
-
         <Box
           sx={{
             display: 'flex',
@@ -435,24 +401,21 @@ const TableEditDialog: React.FC<TableEditDialogProps> = ({
           <FormControl sx={{ flex: 5 }}>
             <InputLabel>Assign To</InputLabel>
             <Select
-              value={assignedEmployeeId || ''}
+              value={assignedEmployeeId || '(no one)'}
               label="Assigned To"
-              onChange={(e) => {
-                const selectedEmployee = employees.find(
-                  (emp) => emp.employeeID === e.target.value
-                );
-                if (selectedEmployee) {
-                  setAssignedEmployeeName(selectedEmployee.employeeName);
-                  setAssignedEmployeeId(selectedEmployee.employeeID);
-                }
-              }}
+              onChange={(e: SelectChangeEvent<string>) =>
+                handleAssignTo(e.target.value)
+              }
             >
+              <MenuItem value="(no one)">
+                <em>(No one)</em>
+              </MenuItem>
               {employees.map((emp) => (
                 <MenuItem
                   key={emp.employeeID}
                   value={emp.employeeID}
                 >
-                  {emp.employeeName}{' '}
+                  {emp.employeeName}
                 </MenuItem>
               ))}
             </Select>
@@ -462,22 +425,27 @@ const TableEditDialog: React.FC<TableEditDialogProps> = ({
         <FormControl>
           <InputLabel>Default Employee (Optional)</InputLabel>
           <Select
-            value={defaultEmployeeId || ''}
-            // label="Default Employee (Optional)"
+            value={defaultEmployeeId ?? '(no one)'} // Use nullish coalescing to handle null/undefined
             displayEmpty
             onChange={(e) => {
+              const value = e.target.value;
+              if (value === '(no one)') {
+                setDefaultEmployeeName(null);
+                setDefaultEmployeeId(null);
+                return;
+              }
               const selectedEmployee = employees.find(
                 (emp) => emp.employeeID === e.target.value
               );
               if (selectedEmployee) {
                 setDefaultEmployeeName(selectedEmployee.employeeName);
                 setDefaultEmployeeId(selectedEmployee.employeeID);
-              } else {
-                setDefaultEmployeeName(null);
-                setDefaultEmployeeId(null);
               }
             }}
           >
+            <MenuItem value="(no one)">
+              <em>(No one)</em>
+            </MenuItem>
             {employees.map((emp) => (
               <MenuItem
                 key={emp.employeeID}
