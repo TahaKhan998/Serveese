@@ -11,6 +11,7 @@ import useOneMenuItemCustomizations from "@/hooks/customization/useOneMenuItemCu
 import { useTableSession } from "@/contexts/TableSessionContext";
 import { useAuth } from "@/contexts/AuthContext";
 import useSettings from "@/hooks/settings/useSettings";
+import useAverageItemRating from "@/hooks/menuitem/useRating";
 
 const FoodItemPage = () => {
   // Access the dynamic path parameter using usePathname
@@ -35,6 +36,8 @@ const FoodItemPage = () => {
   const [caloriesColor, setCaloriesColor] = useState("");
   const cart = useCart()
   const { user } = useAuth();
+
+  const { averageRating } = useAverageItemRating(id);
 
   // Track scroll position for sticky behavior
   const [isSticky, setIsSticky] = useState(false);
@@ -116,7 +119,7 @@ const FoodItemPage = () => {
     }
   };
 
-  const rating = 4.8;
+  
   const calculateTotalPrice = () => {
     if (menuItem) {
       // Calculate total price and total calories
@@ -310,29 +313,35 @@ const FoodItemPage = () => {
             }}
           >
             <Box
-              sx={{
-                backgroundColor: "#462B9C",
-                borderRadius: 20,
-                padding: "4px 20px",
-                display: "flex",
-                alignItems: "center",
-                justifyContent: "center",
-                marginLeft: 2,
+      sx={{
+        backgroundColor: "#462B9C",
+        borderRadius: 20,
+        padding: "4px 20px",
+        display: "flex",
+        alignItems: "center",
+        justifyContent: "center",
+        marginLeft: 2,
+      }}
+    >
+      <Typography variant="h6" sx={{ color: "white", fontWeight: "bold" }}>
+        {averageRating !== null ? (
+          <>
+            {averageRating}{" "}
+            <span
+              style={{
+                color: "#EEA734",
+                fontWeight: "bold",
+                fontSize: "1.4rem",
               }}
             >
-              <Typography variant="h6" sx={{ color: "white", fontWeight: "bold" }}>
-                {rating}{" "}
-                <span
-                  style={{
-                    color: "#EEA734",
-                    fontWeight: "bold",
-                    fontSize: "1.4rem",
-                  }}
-                >
-                  ★
-                </span>
-              </Typography>
-            </Box>
+              ★
+            </span>
+          </>
+        ) : (
+          "No ratings yet"
+        )}
+      </Typography>
+    </Box>
             <Box
               sx={{
                 backgroundColor: "transparent",
