@@ -124,12 +124,18 @@ export interface Customer {
 
 export type TableStatus = 'start' | 'serving' | 'payment';
 
+export interface TableCategory {
+  id: string;
+  restaurantId: string;
+  name: string;
+}
+
 export interface Table {
   id: string;
   name: string;
   number: number;
   currentTableSessionId: string | null;
-  category: string; //must come from a predefined set of given values by manager (cant be random strings)
+  category: TableCategory;
   capacity: number;
   restaurantId: string;
   restaurantName: string;

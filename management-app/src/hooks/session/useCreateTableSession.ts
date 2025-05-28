@@ -73,7 +73,7 @@ export const createTableSession = async (tableData: Table): Promise<string> => {
       restaurantName: tableData.restaurantName,
       tableId: tableData.id,
       tableName: tableData.name,
-      tableNumber: tableData.number,
+      // tableNumber: tableData.number,
       isActive: true,
       startedAt: serverTimestamp(),
       assignedEmployeeId,
@@ -82,7 +82,8 @@ export const createTableSession = async (tableData: Table): Promise<string> => {
 
     // Update table details
     const tableRef = doc(db, "tables", tableData.id);
-    await updateDoc(tableRef, { 
+    await updateDoc(tableRef, {
+      status: "start",
       currentTableSessionId: tableSessionRef.id,
       assignedEmployeeId,
       assignedEmployeeName

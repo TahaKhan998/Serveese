@@ -76,7 +76,7 @@ const QRCodePage = ({ params }: { params: Promise<{ tableId: string }> }) => {
     >
       <Paper sx={{ padding: 3, textAlign: 'center', boxShadow: 3 }}>
         <Typography variant="h4" sx={{ marginBottom: 2 }}>
-          Table {tableData?.number} QR Code
+          Table {tableData?.name}
         </Typography>
 
         {hasActiveSession ? (
