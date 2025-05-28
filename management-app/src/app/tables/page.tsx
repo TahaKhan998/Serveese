@@ -1,5 +1,5 @@
-"use client";
-import React, { useState, ChangeEvent } from 'react';
+'use client';
+import React, { useEffect, useState } from 'react';
 import {
   Button,
   Dialog,
@@ -25,53 +25,29 @@ import {
   Checkbox,
   Divider,
 } from '@mui/material';
-import { Employee, Table } from '@/types/common';
 import AddIcon from '@mui/icons-material/Add';
-import CheckIcon from '@mui/icons-material/Check';
-import ClearIcon from '@mui/icons-material/Clear';
-import TableRestaurantIcon from '@mui/icons-material/TableRestaurant';
-import PersonIcon from '@mui/icons-material/Person';
-import SupportAgentIcon from '@mui/icons-material/SupportAgent';
-import { dummyTables, employeesDummy } from '../data';
+import { useUserAuth } from '@/contexts/UserAuthContext';
+import { useEmployeesByStatuses } from '@/hooks/employee/useEmloyeesByStatuses';
+import { useTables } from '@/hooks/table/useTables';
+import TableGridView from '@/components/table/TableGridView';
+import TableCreateDialog from '@/components/table/TableCreateDialog';
+import { useTableCategories } from '@/hooks/table/useTableCategory';
+import { TableCategory } from '@/types/common';
 
 const TablesPage = () => {
-  const [tables, setTables] = useState<Table[]>(dummyTables);
-
-  const [employees, setEmployees] = useState<Employee[]>(employeesDummy as Employee[]);
+  const { authEmployee } = useUserAuth();
+  const restaurantId = authEmployee?.restaurantId;
+  if (!restaurantId) return ;
+  const { employees } = useEmployeesByStatuses(['available', 'serving'], {
+    field: 'isEmployee',
+    value: true,
+  });
+  const { categories } = useTableCategories();
+  const [selectedCategories, setSelectedCategories] =
+    useState<TableCategory[]>(categories);
+  const { tables } = useTables();
   const [openAddDialog, setOpenAddDialog] = useState(false);
-  const [openEditDialog, setOpenEditDialog] = useState(false);
-  const [editTable, setEditTable] = useState<Table | null>(null);
-  const [editTableName, setEditTableName] = useState<string>('');
-  const [editTableCategory, setEditTableCategory] = useState<string>('Main Hall');
-  const [editTableSize, setEditTableSize] = useState<number | null>(0);
-  const [editAssignedEmployee, setEditAssignedEmployee] = useState<Employee | null>(null);
-  const [editDefaultEmployee, setEditDefaultEmployee] = useState<Employee | null>(null);
-  const [newTableCategory, setNewTableCategory] = useState<'Main Hall' | 'Yard' | 'Terrace' | string>('Main Hall');
-  const [newTableSize, setNewTableSize] = useState<number | null>(0);
-  const [selectedTable, setSelectedTable] = useState<Table | null>(null);
-  const [newCategory, setNewCategory] = useState<boolean>(false);
-  const [categories, setCategories] = useState<Array<'Main Hall' | 'Yard' | 'Terrace' | string>>(['Main Hall', 'Yard', 'Terrace']);
-  const [newCategoryName, setNewCategoryName] = useState<string>('');
-  const [newTableName, setNewTableName] = useState<string>('');
-  const [defaultEmployee, setDefaultEmployee] = useState<Employee | null>(null);
-  const [selectedCategories, setSelectedCategories] = useState<string[]>(categories);
   const [tableSizeFilter, setTableSizeFilter] = useState<string>('All');
-
-  // Function to map 'occupied' boolean to status
-  const getTableStatus = (occupied: boolean): 'available' | 'occupied' => {
-    return occupied ? 'occupied' : 'available';
-  };
-
-  const getStatusColor = (status: 'available' | 'occupied') => {
-    switch (status) {
-      case 'available':
-        return 'success';
-      case 'occupied':
-        return 'error';
-      default:
-        return 'default';
-    }
-  };
 
   const handleOpenAddDialog = () => {
     setOpenAddDialog(true);
@@ -79,188 +55,102 @@ const TablesPage = () => {
 
   const handleCloseAddDialog = () => {
     setOpenAddDialog(false);
-    setNewTableName('');
-    setNewTableCategory('Main Hall');
-    setNewTableSize(null);
-    setNewCategoryName('');
-    setDefaultEmployee(null);
   };
 
-  const handleAddTable = () => {
-    if (!newTableName.trim()) {
-      alert('Table name is required.');
-      return;
-    }
-    
-    const newId = tables.length > 0 ? Math.max(...tables.map(t => Number(t.id))) + 1 : 1;
-    const assignedEmployee = defaultEmployee ? defaultEmployee.employeeName : null;
-    
-    const newTable: Table = {
-      id: newId.toString(),
-      name: newTableName.trim(),
-      category: newTableCategory,
-      capacity: newTableSize ?? 2,
-      assignedEmployeeId: assignedEmployee,
-      orders: [],
-      currentTableSessionId: null,
-      number: 1,
-    };
-    setTables([...tables, newTable]);
-    handleCloseAddDialog();
-  };
-
-  const handleOpenEditDialog = (table: Table) => {
-    setEditTable(table);
-    setEditTableName(table.name);
-    setEditTableCategory(table.category);
-    setEditTableSize(table.capacity);
-    const employee = employees.find(emp => emp.employeeName === table.assignedEmployeeName) || null;
-    const defEmployee = employees.find(emp => emp.employeeName === table.defaultEmployee) || null;
-    setEditDefaultEmployee(defEmployee);
-    setEditAssignedEmployee(employee);
-    setOpenEditDialog(true);
-  };
-
-  const handleCloseEditDialog = () => {
-    setOpenEditDialog(false);
-    setEditTable(null);
-    setEditTableName('');
-    setEditTableCategory('Main Hall');
-    setEditTableSize(null);
-    setEditAssignedEmployee(null);
-    setEditDefaultEmployee(null);
-  };
-
-  const handleSaveEditTable = () => {
-    if (!editTableName.trim()) {
-      alert('Table name is required.');
-      return;
-    }
-    
-    if (editTableSize === null || editTableSize <= 0) {
-      alert('Please enter a valid table size.');
-      return;
-    }
-  
-    if (editTable) {
-      const updatedTables = tables.map(table =>
-        table.id === editTable.id
-          ? {
-              ...table,
-              name: editTableName.trim(),
-              category: editTableCategory,
-              size: editTableSize,
-              assignedEmployee: editAssignedEmployee ? editAssignedEmployee.employeeName : null,
-              occupied: editAssignedEmployee ? true : false,
-            }
-          : table
-      );
-      setTables(updatedTables);
-    }
-    
-    handleCloseEditDialog();
-  };
-
-
-  const handleAddCategory = () => {
-    if (newCategoryName.trim() && !categories.includes(newCategoryName)) {
-      setCategories([...categories, newCategoryName]);
-      setNewTableCategory(newCategoryName);
-      setNewCategoryName('');
-      setNewCategory(false);
-    } else {
-      alert('Category name must be unique and not empty.');
-    }
-  };
 
   const handleCategoryChange = (event: SelectChangeEvent<string[]>) => {
-    const value = event.target.value;
-    if (value.includes('all')) {
-      return;
-    }
-
-    setSelectedCategories([...value]);
-  };
-
-  const handleSelectAll = () => {
-    if (selectedCategories.length === categories.length) {
-      setSelectedCategories([]);
-    } else {
+    const selectedIds = event.target.value;
+    if (selectedIds.includes('all')) {
       setSelectedCategories(categories);
+    } else {
+      const selected = categories.filter((cat) => selectedIds.includes(cat.id));
+      setSelectedCategories(selected);
     }
   };
 
-  const handleTableFilterChange = (event: SelectChangeEvent<string>) => {
-    const value = event.target.value;
-    setTableSizeFilter(value)
-    if(value == 'All')
-      setTables(dummyTables);
-  };
-
-  const availableEmployees = employees.filter(emp => emp.employeeStatus === 'available' || emp.employeeStatus === 'serving');
+  useEffect(() => {
+    if (categories.length > 0) {
+      setSelectedCategories(categories); // Select all by default
+    }
+  }, [categories]);
 
   return (
     <Box className="p-8 overflow-y-auto">
       <Box sx={{ p: 3 }}>
+        <TableCreateDialog
+          restaurantId={restaurantId}
+          open={openAddDialog}
+          onClose={handleCloseAddDialog}
+        />
         {/* Header */}
         <Box
           sx={{
-            display: "flex",
-            justifyContent: "space-between",
-            alignItems: "center",
+            display: 'flex',
+            justifyContent: 'space-between',
+            alignItems: 'center',
             mb: 4,
             flexWrap: 'wrap',
-            gap: 2
+            gap: 2,
           }}
-        ><Box sx={{
-          justifyContent: "flex-start",
-        }}>
+        >
+          <Box
+            sx={{
+              justifyContent: 'flex-start',
+            }}
+          >
             <FormControl sx={{ minWidth: 200 }}>
-              <InputLabel id="category-filter-label">Filter by Category</InputLabel>
-              <Select
+              <InputLabel id="category-filter-label">
+                Filter by Category
+              </InputLabel>
+              <Select<string[]>
                 labelId="category-filter-label"
                 multiple
                 displayEmpty
-                value={selectedCategories || []}
-                sx={{backgroundColor: 'white'}}
+                value={selectedCategories.map((cat) => cat.id)}
+                sx={{ backgroundColor: 'white' }}
                 onChange={handleCategoryChange}
                 input={<OutlinedInput label="Filter by Category" />}
                 renderValue={(selected) => {
                   if (selected.length === 0) {
                     return 'None';
                   }
-                  if (selected.length === 1) {
-                    return selected;
-                  }
-                  if(selected.length > 1 && selected.length < categories.length){
-                    return 'Few Selected'
-                  }
                   if (selected.length === categories.length) {
                     return `All Categories`;
                   }
                   if (selected.length >= 3) {
-                    return `${selected.length}+ selected`;
+                    return `${selected.length} selected`;
                   }
-                  
                 }}
-
                 inputProps={{ 'aria-label': 'Without label' }}
               >
                 <MenuItem
                   value="all"
-                  onClick={handleSelectAll}
-                  style={{ fontWeight: selectedCategories.length === categories.length ? 'bold' : 'normal' }}
+                  style={{
+                    fontWeight:
+                      selectedCategories.length === categories.length
+                        ? 'bold'
+                        : 'normal',
+                  }}
                 >
-                  <Checkbox checked={selectedCategories.length === categories.length} />
-                  <ListItemText primary={"All"} />
+                  <Checkbox
+                    checked={selectedCategories.length === categories.length}
+                  />
+                  <ListItemText primary={'All'} />
                 </MenuItem>
-                
+
                 <Divider />
 
                 {categories.map((category) => (
-                  <MenuItem key={category} value={category || ''}>
-                    <Checkbox checked={selectedCategories.includes(category)} />
-                    <ListItemText primary={category} />
+                  <MenuItem
+                    key={category.id}
+                    value={category.id}
+                  >
+                    <Checkbox
+                      checked={selectedCategories.some(
+                        (cat) => cat.id === category.id
+                      )}
+                    />
+                    <ListItemText primary={category.name} />
                   </MenuItem>
                 ))}
               </Select>
@@ -270,314 +160,44 @@ const TablesPage = () => {
               <InputLabel id="category-filter-label">Filter by Size</InputLabel>
               <Select
                 labelId="category-filter-label"
-                value={tableSizeFilter || ''}
-                sx={{ backgroundColor: 'white'}}
+                value={tableSizeFilter}
+                sx={{ backgroundColor: 'white' }}
                 onChange={(e) => setTableSizeFilter(e.target.value)}
                 input={<OutlinedInput label="Filter by Size" />}
                 inputProps={{ 'aria-label': 'Without label' }}
               >
-                <MenuItem value="All">
-                  All
-                </MenuItem>
+                <MenuItem value="All">All</MenuItem>
                 <MenuItem value="Small">Small</MenuItem>
                 <MenuItem value="Medium">Medium</MenuItem>
                 <MenuItem value="Large">Large</MenuItem>
               </Select>
             </FormControl>
           </Box>
-          <Box sx={{ display: 'flex', alignItems: 'center', gap: 2 }}>      
+          <Box sx={{ display: 'flex', alignItems: 'center', gap: 2 }}>
             {/* Add Table Button */}
             <Button
               variant="contained"
-              sx={{  fontSize: { md: '0.9rem', lg: '1rem', xl: '1.05rem' }, // Adjusted font sizes
-                 padding: { md: '8px 16px', lg: '10px 20px', xl: '12px 24px' }, // Responsive padding
-                 bgcolor: "#4caf50","&:hover": {
-                    bgcolor: "#388e3c"
-                    }}}
+              sx={{
+                fontSize: { md: '0.9rem', lg: '1rem', xl: '1.05rem' }, // Adjusted font sizes
+                padding: { md: '8px 16px', lg: '10px 20px', xl: '12px 24px' }, // Responsive padding
+                bgcolor: '#4caf50',
+                '&:hover': {
+                  bgcolor: '#388e3c',
+                },
+              }}
               onClick={handleOpenAddDialog}
             >
               Add New Table
             </Button>
           </Box>
         </Box>
-        <Dialog open={openAddDialog} onClose={handleCloseAddDialog} maxWidth="md" fullWidth>
-          <DialogTitle>Add New Table</DialogTitle>
-          <DialogContent className="flex flex-col gap-4">
-            <Box sx={{ display: 'flex', flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
-              {newCategory === false ?
-                <>
-                  <FormControl sx={{ marginTop: 2, flex: 5 }}>
-                    <InputLabel id="category-label">Category</InputLabel>
-                    <Select
-                      labelId="category-label"
-                      value={newTableCategory || ''}
-                      label="Category"
-                      onChange={(e: SelectChangeEvent<string>) => setNewTableCategory(e.target.value)}
-                    >
-                      {categories.map((category, index) => (
-                        <MenuItem key={index} value={category || ''}>{category}</MenuItem>
-                      ))}
-                    </Select>
-                  </FormControl>
-                  <IconButton
-                    onClick={() => setNewCategory(true)}
-                    sx={{
-                      backgroundColor: 'green',
-                      color: 'white',
-                      '&:hover': {
-                        backgroundColor: '#388e3c',
-                      },
-                      margin: 1,
-                      marginTop: 2
-                    }}
-                  >
-                    <AddIcon />
-                  </IconButton>
-                </>
-                :
-                <>
-                  <TextField
-                    label="New Category Name"
-                    value={newCategoryName || ''}
-                    onChange={(e) => setNewCategoryName(e.target.value)}
-                    fullWidth
-                    sx={{ mt: 2 }}
-                  />
-                  <IconButton
-                    onClick={handleAddCategory}
-                    sx={{
-                      backgroundColor: 'green',
-                      color: 'white',
-                      '&:hover': {
-                        backgroundColor: '#388e3c',
-                      },
-                      margin: 1,
-                      marginTop: 2
-                    }}
-                  >
-                    <CheckIcon />
-                  </IconButton>
-                  <IconButton
-                    onClick={() => setNewCategory(false)}
-                    sx={{
-                      backgroundColor: 'red',
-                      color: 'white',
-                      '&:hover': {
-                        backgroundColor: '#9e0b00',
-                      },
-                      margin: 1,
-                      marginTop: 2
-                    }}
-                  >
-                    <ClearIcon />
-                  </IconButton>
-                </>
-              }
-            </Box>
-            <FormControl fullWidth>
-              <TextField
-                id="size-input"
-                type="number"
-                value={newTableSize || 0}
-                label="Size"
-                onChange={(e: React.ChangeEvent<HTMLInputElement>) => setNewTableSize(+e.target.value)}
-              />
-            </FormControl>
-          </DialogContent>
-          <DialogActions>
-            <Button onClick={handleCloseAddDialog} color="secondary">Cancel</Button>
-            <Button onClick={handleAddTable} color="primary" variant="contained">Add</Button>
-          </DialogActions>
-        </Dialog>
-
-        {/* Render Categories and Tables */}
-        {selectedCategories.map(category => (
-          <Box key={category} className="mb-8">
-            <Typography
-              variant="h5"
-              sx={{
-                mb: 2,
-                color: "#663399",
-                fontWeight: "bold",
-                fontSize: { md: '1.2rem', lg: '1.4rem', xl: '1.6rem' }
-              }}
-            >
-              {category}
-            </Typography>
-            <Grid container spacing={3}>
-              {tables.filter(table => table.category === category && 
-                (
-                  (tableSizeFilter === "Small" && table.capacity <= 4) ||
-                  (tableSizeFilter === "Medium" && table.capacity <= 8 && table.capacity > 4) ||
-                  (tableSizeFilter === "Large" && table.capacity > 8) ||
-                  tableSizeFilter === "All"
-                )
-              ).map(table => {
-                const status = getTableStatus(table.assignedEmployeeId ? true : false);
-                return (
-                    <Grid item xs={12} sm={6} md={4} lg={4} key={table.id}>
-                    <Paper
-                      elevation={3}
-                      sx={{
-                        p: { xs: 1.5, sm: 2, md: 2.5 },
-                        transition: 'transform 0.3s',
-                        '&:hover': {
-                          transform: 'scale(1.05)',
-                        },
-                        cursor: 'pointer',
-                        borderRadius: 2,
-                        bgcolor: `${getStatusColor(status)}.light`,
-                        border: `2px solid`,
-                        borderColor: `${getStatusColor(status)}.main`,
-                        display: 'flex',
-                        flexDirection: 'column',
-                        justifyContent: 'space-between',
-                        height: '100%',
-                      }}
-                      onClick={() => handleOpenEditDialog(table)}
-                    >
-                      <Box display="flex" justifyContent="space-between" alignItems="center" mb={2}>
-                        <Stack direction="row" alignItems="center" spacing={1}>
-                          <TableRestaurantIcon sx={{color: '#eee'}} color="action" />
-                          <Typography sx={{color: '#eee'}} variant="subtitle2" fontWeight="bold">
-                            {table.name}
-                          </Typography>
-                        </Stack>
-
-                        <Stack direction="row" alignItems="center" spacing={1}>
-                          <PersonIcon sx={{color: '#eee'}} color="action" />
-                          <Typography sx={{color: '#eee'}} variant="subtitle2">
-                            {table.capacity} seats
-                          </Typography>
-                        </Stack>
-                      </Box>
-
-                      <Box sx={{ width: '100%', height: 10, bgcolor: 'grey.300', borderRadius: 5, overflow: 'hidden', mt: 2 }}>
-                        <Box
-                          sx={{
-                            width:
-                              status === 'available' ? '0%':
-                              table.status === 'received' ? '33%' :
-                              table.status === 'serving' ? '66%' :
-                              table.status === 'payment' ? '100%' :
-                              '100%',
-                            height: '100%',
-                            bgcolor: `${getStatusColor(status)}.main`,
-                            transition: 'width 0.3s ease-in-out',
-                          }}
-                        />
-                      </Box>
-
-                      <Box display="flex" justifyContent="space-between" alignItems="center" mt={2}>
-                        {table.assignedEmployeeId && (
-                        <Chip
-                          label={table.status}
-                          size="small" 
-                          sx={{ fontSize: {xs: '0.65rem', md: '0.7rem'}, color: '#eee', backgroundColor: '#444' }}
-                          color={getStatusColor(status)}
-                          variant="outlined"
-                        />)}
-                        {table.assignedEmployeeId && (
-                          <Stack direction="row" alignItems="center" spacing={0.5}>
-                            <SupportAgentIcon sx={{color: '#eee'}} fontSize="small" color="action" />
-                            <Typography sx={{color: '#eee'}} variant="body2">
-                              {table.assignedEmployeeName}
-                            </Typography>
-                          </Stack>
-                        )}
-                      </Box>
-                    </Paper>
-                  </Grid>
-                );
-              })}
-            </Grid>
-          </Box>
-        ))}
-
-        {/* Assign Employee Dialog */}
-        <Dialog open={openEditDialog} onClose={handleCloseEditDialog} maxWidth="md" fullWidth>
-          <DialogTitle>Edit Table</DialogTitle>
-          <DialogContent className="flex flex-col gap-4">
-            <TextField
-              label="Table Name"
-              value={editTableName || ''}
-              onChange={(e) => setEditTableName(e.target.value)}
-              fullWidth
-              required
-              sx={{ mt: 2 }}
-            />
-            <Box sx={{ display: 'flex', flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
-              {/* Category Selection */}
-              <FormControl sx={{ marginTop: 2, flex: 5 }}>
-                <InputLabel id="edit-category-label">Category</InputLabel>
-                <Select
-                  labelId="edit-category-label"
-                  value={editTableCategory || ''}
-                  label="Category"
-                  onChange={(e: SelectChangeEvent<string>) => setEditTableCategory(e.target.value)}
-                >
-                  {categories.map((category, index) => (
-                    <MenuItem key={index} value={category || ''}>{category}</MenuItem>
-                  ))}
-                </Select>
-              </FormControl>
-              <IconButton
-                onClick={() => setNewCategory(true)}
-                sx={{
-                  backgroundColor: 'green',
-                  color: 'white',
-                  '&:hover': {
-                    backgroundColor: '#388e3c',
-                  },
-                  margin: 1,
-                  marginTop: 2
-                }}
-              >
-                <AddIcon />
-              </IconButton>
-            </Box>
-            <FormControl fullWidth>
-              <TextField
-                id="edit-size-input"
-                type="number"
-                value={editTableSize || 0}
-                label="Size"
-                onChange={(e: React.ChangeEvent<HTMLInputElement>) => setEditTableSize(+e.target.value)}
-                required
-                inputProps={{ min: 1 }}
-              />
-            </FormControl>
-            {editTable?.assignedEmployeeId && (
-            <FormControl fullWidth>
-              <Autocomplete
-                options={availableEmployees}
-                getOptionLabel={(option) => option.employeeName}
-                value={editAssignedEmployee || undefined}
-                onChange={(event: any, newValue: Employee | null) => {
-                  setEditAssignedEmployee(newValue);
-                }}
-                renderInput={(params) => <TextField {...params} label="Assigned Employee" />}
-                noOptionsText="No available employees"
-              />
-            </FormControl>)}
-            <FormControl fullWidth>
-              <Autocomplete
-                options={availableEmployees}
-                getOptionLabel={(option) => option.employeeName}
-                value={editDefaultEmployee|| undefined}
-                onChange={(event: any, newValue: Employee | null) => {
-                  setEditDefaultEmployee(newValue);
-                }}
-                renderInput={(params) => <TextField {...params} label="Default Employee (Optional)" />}
-                noOptionsText="No available employees"
-              />
-            </FormControl>
-          </DialogContent>
-          <DialogActions>
-            <Button onClick={handleCloseEditDialog} color="secondary">Cancel</Button>
-            <Button onClick={handleSaveEditTable} color="primary" variant="contained">Save</Button>
-          </DialogActions>
-        </Dialog>
+        <TableGridView
+          restaurantId={restaurantId}
+          tables={tables}
+          employees={employees}
+          selectedCategories={selectedCategories}
+          tableSizeFilter={tableSizeFilter}
+        />
       </Box>
     </Box>
   );

@@ -1,197 +1,499 @@
 import React, { useState, useEffect } from 'react';
 import {
-    Dialog,
-    DialogTitle,
-    DialogContent,
-    DialogActions,
-    TextField,
-    Button,
-    Box,
-    FormControl,
-    InputLabel,
-    Select,
-    MenuItem,
-    Typography,
-    Chip,
-    IconButton
+  Button,
+  Dialog,
+  DialogTitle,
+  DialogContent,
+  DialogActions,
+  TextField,
+  Select,
+  MenuItem,
+  FormControl,
+  InputLabel,
+  IconButton,
+  Typography,
+  Box,
+  Paper,
+  OutlinedInput,
+  SelectChangeEvent,
+  Grid,
+  Stack,
+  Chip,
+  Autocomplete,
+  ListItemText,
+  Checkbox,
+  Divider,
 } from '@mui/material';
-import DeleteOutlineIcon from '@mui/icons-material/DeleteOutline';
-import { doc, updateDoc, deleteDoc } from 'firebase/firestore'; // Import deleteDoc
+import LinkIcon from '@mui/icons-material/Link';
+import CloseIcon from '@mui/icons-material/Close';
+import AddIcon from '@mui/icons-material/Add';
+import PersonRemoveIcon from '@mui/icons-material/PersonRemove';
+import ExpandMoreIcon from '@mui/icons-material/ExpandMore';
+import ExpandLessIcon from '@mui/icons-material/ExpandLess';
+import QrCode2Icon from '@mui/icons-material/QrCode2';
+import {
+  doc,
+  addDoc,
+  updateDoc,
+  deleteDoc,
+  collection,
+  serverTimestamp,
+  getDoc,
+  getDocs,
+  query,
+  where,
+} from 'firebase/firestore';
 import { db } from '@/app/firebase/config';
-import { Employee, Table } from '@/types/common';
+import { Employee, TableCategory } from '@/types/common';
+import Link from 'next/link';
+import { useTable } from '@/hooks/table/useTable';
+import { createTableSession } from '@/hooks/session/useCreateTableSession';
+import CheckIcon from '@mui/icons-material/Check';
+import ClearIcon from '@mui/icons-material/Clear';
+import { useTableCategories } from '@/hooks/table/useTableCategory';
 
 interface TableEditDialogProps {
-    open: boolean;
-    onClose: () => void;
-    table: Table;
-    employees: Employee[];
+  open: boolean;
+  onClose: () => void;
+  restaurantId: string;
+  tableId: string;
+  employees: Employee[];
 }
 
 const TableEditDialog: React.FC<TableEditDialogProps> = ({
-    open,
-    onClose,
-    table,
-    employees,
+  open,
+  onClose,
+  restaurantId,
+  tableId,
+  employees,
 }) => {
-    const [name, setName] = useState('');
-    const [assignedEmployeeId, setAssignedEmployeeId] = useState<string | null>(null);
-    const [assignedEmployeeName, setAssignedEmployeeName] = useState<string | null>(null);
-    const [size, setSize] = useState(1);
+  const { categories } = useTableCategories();
 
-    useEffect(() => {
-        if (table) {
-            setName(table.name);
-            setAssignedEmployeeId(table.assignedEmployeeId || null); // Set to null if no employee assigned
-            setAssignedEmployeeName(table.assignedEmployeeName || null); // Set to null if no employee assigned
-            setSize(table.capacity);
-        }
-    }, [table]);
+  const { table } = useTable(tableId);
+  const [name, setName] = useState('');
+  const [category, setCategory] = useState<TableCategory | null>(null);
+  const [assignedEmployeeId, setAssignedEmployeeId] = useState<string | null>(
+    null
+  );
+  const [assignedEmployeeName, setAssignedEmployeeName] = useState<
+    string | null
+  >(null);
+  // Default employee (optional)
+  const [defaultEmployeeId, setDefaultEmployeeId] = useState<string | null>(
+    null
+  );
+  const [defaultEmployeeName, setDefaultEmployeeName] = useState<string | null>(
+    null
+  );
+  const [size, setSize] = useState(1);
 
-    const handleSave = async () => {
-        // Firestore reference to the table document
-        const tableRef = doc(db, 'tables', table.id);
+  const [newCategory, setNewCategory] = useState<boolean>(false);
+  const [newCategoryName, setNewCategoryName] = useState<string>('');
 
-        // Update the table document with new values
-        try {
-            await updateDoc(tableRef, {
-                name,
-                assignedEmployeeId,
-                assignedEmployeeName,
-                capacity: size,
-            });
+  useEffect(() => {
+    if (table) {
+      setName(table.name);
+      setCategory(table.category);
+      setAssignedEmployeeId(table.assignedEmployeeId || null);
+      setAssignedEmployeeName(table.assignedEmployeeName || null);
+      setDefaultEmployeeId(table.defaultEmployeeId || null);
+      setDefaultEmployeeName(table.defaultEmployeeName || null);
+      setSize(table.capacity);
+    }
+  }, [table]);
 
-            onClose();
-        } catch (error) {
-            console.error('Error updating table:', error);
-        }
-    };
+  const handleAddCategory = async () => {
+    if (newCategoryName.trim()) {
+      const catRef = collection(db, 'tableCategories');
+      // Check for existing category with the same name and restaurantId
+      const q = query(
+        catRef,
+        where('restaurantId', '==', restaurantId),
+        where('name', '==', newCategoryName)
+      );
+      const snapshot = await getDocs(q);
 
-    const handleClearAssignment = () => {
-        setAssignedEmployeeId(null);
-        setAssignedEmployeeName(null);
-    };
+      if (!snapshot.empty) {
+        return alert('Category name must be unique.');
+      }
 
-    // Delete table function
-    const handleDelete = async () => {
-        try {
-            const tableRef = doc(db, 'tables', table.id);
-            await deleteDoc(tableRef);  // Delete the table from Firestore
+      await addDoc(catRef, {
+        restaurantId,
+        name: newCategoryName,
+      });
+      setNewCategoryName('');
+      setNewCategory(false);
+    } else {
+      alert('Category name must not be empty.');
+    }
+  };
 
-            onClose();
-        } catch (error) {
-            console.error('Error deleting table:', error);
-        }
-    };
+  const handleCategorySelect = (selectedId: string) => {
+    if (!selectedId) {
+      setCategory(null);
+      return;
+    }
 
-    return (
-        <Dialog open={open} onClose={onClose} maxWidth="md" fullWidth>
-            <DialogTitle>Edit Table</DialogTitle>
-            <DialogContent className="flex flex-col gap-4">
-                <TextField
-                    label="Table Name"
-                    value={name}
-                    onChange={(e) => setName(e.target.value)}
-                    fullWidth
-                    required
-                    sx={{ mt: 2 }}
-                />
-                
-                <Box sx={{ display: 'flex', alignItems: 'center', mt: 2 }}>
-                    <Typography variant="body2" sx={{ marginRight: 2 }}>
-                        Assigned To:
-                    </Typography>
-                    <Box sx={{ display: 'flex', alignItems: 'center' }}>
-                        {assignedEmployeeName ? (
-                            <>
-                                <Chip
-                                    label={assignedEmployeeName}
-                                    color="primary"
-                                    sx={{ marginRight: 2 }}
-                                />
-                                <IconButton
-                                    onClick={handleClearAssignment}
-                                    color="error"
-                                    sx={{
-                                        borderRadius: '50%', 
-                                        backgroundColor: 'white',  
-                                        '&:hover': {
-                                            backgroundColor: 'lightcoral',  
-                                        },
-                                    }}
-                                >
-                                    <DeleteOutlineIcon sx={{ color: 'red' }} /> 
-                                </IconButton>
-                            </>
-                        ) : (
-                            <Typography variant="body2" sx={{ color: 'gray' }}>
-                                No one assigned
-                            </Typography>
-                        )}
-                    </Box>
-                </Box>
+    const selectedCategory =
+      categories.find((cat) => cat.id === selectedId) || null;
+    setCategory(selectedCategory);
+  };
 
-                <Box
-                    sx={{
-                        display: 'flex',
-                        flexDirection: 'row',
-                        alignItems: 'center',
-                        justifyContent: 'space-between',
-                    }}
-                >
-                    <FormControl sx={{ marginTop: 2, flex: 5 }}>
-                        <InputLabel>Assign To</InputLabel>
-                        <Select
-                            value={assignedEmployeeId || ''}
-                            label="Assigned To"
-                            onChange={(e) => {
-                                const selectedEmployee = employees.find(
-                                    (emp) => emp.employeeID === e.target.value
-                                );
-                                if (selectedEmployee) {
-                                    setAssignedEmployeeName(selectedEmployee.employeeName);
-                                    setAssignedEmployeeId(selectedEmployee.employeeID);
-                                }
-                            }}
-                        >
-                            {employees.map((emp) => (
-                                <MenuItem key={emp.employeeID} value={emp.employeeID}>
-                                    {emp.employeeName} {/* Display employee name */}
-                                </MenuItem>
-                            ))}
-                        </Select>
-                    </FormControl>
-                </Box>
+  const handleSave = async () => {
+    if (!table) return;
+    // Firestore reference to the table document
+    const tableRef = doc(db, 'tables', table.id);
 
-                <FormControl fullWidth>
-                    <TextField
-                        id="edit-size-input"
-                        type="number"
-                        value={size}
-                        label="Size"
-                        onChange={(e) => setSize(+e.target.value)}
-                        required
-                        inputProps={{ min: 1 }}
-                    />
-                </FormControl>
-            </DialogContent>
-            <DialogActions>
-                <Button onClick={onClose} color="secondary">
-                    Cancel
-                </Button>
-                <Button
-                    onClick={handleDelete}
-                    color="error"
-                    variant="contained"
-                    sx={{ marginLeft: 1 }}
-                >
-                    Delete
-                </Button>
-                <Button onClick={handleSave} color="primary" variant="contained">
-                    Save
-                </Button>               
-            </DialogActions>
-        </Dialog>
+    // Update the table document with new values
+    try {
+      await updateDoc(tableRef, {
+        name,
+        category,
+        assignedEmployeeId,
+        assignedEmployeeName,
+        defaultEmployeeId,
+        defaultEmployeeName,
+        capacity: size,
+      });
+
+      // Update Table Session as well
+      if (table.currentTableSessionId) {
+        const tableSessionRef = doc(
+          db,
+          'tableSessions',
+          table.currentTableSessionId
+        );
+        await updateDoc(tableSessionRef, {
+          assignedEmployeeId,
+          assignedEmployeeName,
+        });
+      }
+      onClose();
+    } catch (error) {
+      console.error('Error updating table:', error);
+    }
+  };
+
+  const handleCreateSession = async () => {
+    if (!table) return;
+    await createTableSession(table);
+  };
+
+  const handleCloseSession = async () => {
+    if (!table || !table.currentTableSessionId) return;
+    const tableRef = doc(db, 'tables', table.id);
+    const sesRef = doc(db, 'tableSessions', table.currentTableSessionId);
+
+    try {
+      try {
+        // Update session
+        await updateDoc(sesRef, {
+          isActive: false,
+          completedAt: serverTimestamp(),
+        });
+      } catch {}
+
+      // Update table
+      await updateDoc(tableRef, {
+        currentTableSessionId: null,
+        assignedEmployeeId: null,
+        assignedEmployeeName: null,
+      });
+    } catch (error) {
+      console.error('Error closing session:', error);
+    }
+  };
+
+  // Delete table function
+  const handleDelete = async () => {
+    if (!table) return;
+    try {
+      const tableRef = doc(db, 'tables', table.id);
+      await deleteDoc(tableRef); // Delete the table from Firestore
+
+      console.log('Table deleted successfully!');
+      onClose();
+    } catch (error) {
+      console.error('Error deleting table:', error);
+    }
+  };
+
+  const handleAssignTo = async (selectedId: string) => {
+    if (selectedId === '(no one)') {
+      setAssignedEmployeeName(null);
+      setAssignedEmployeeId(null);
+      return;
+    }
+
+    const selectedEmployee = employees.find(
+      (emp) => emp.employeeID === selectedId
     );
+    if (selectedEmployee) {
+      setAssignedEmployeeName(selectedEmployee.employeeName);
+      setAssignedEmployeeId(selectedEmployee.employeeID);
+    }
+  };
+
+  return (
+    <Dialog
+      open={open}
+      onClose={onClose}
+      maxWidth="md"
+      fullWidth
+    >
+      <DialogTitle>Edit Table</DialogTitle>
+      <DialogContent className="flex flex-col gap-4">
+        <TextField
+          label="Table Name"
+          value={name}
+          onChange={(e) => setName(e.target.value)}
+          fullWidth
+          required
+          sx={{ mt: 2 }}
+        />
+
+        <Typography
+          variant="h6"
+          component="h2"
+        >
+          <Box
+            display="flex"
+            gap={2}
+          >
+            <Button
+              variant="contained"
+              color="primary"
+              size="large"
+              endIcon={<QrCode2Icon />}
+              sx={{ width: 'fit-content' }}
+            >
+              <Link
+                href={`qr-code/${tableId}`}
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                QR Code
+              </Link>
+            </Button>
+            {table?.currentTableSessionId ? (
+              <Button
+                variant="outlined"
+                size="large"
+                color="error"
+                endIcon={<CloseIcon />}
+                onClick={handleCloseSession}
+              >
+                Close Session
+              </Button>
+            ) : (
+              <Button
+                variant="outlined"
+                color="primary"
+                size="large"
+                endIcon={<AddIcon />}
+                onClick={handleCreateSession}
+              >
+                Create New Session
+              </Button>
+            )}
+          </Box>
+        </Typography>
+
+        <Box
+          sx={{
+            display: 'flex',
+            flexDirection: 'row',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+          }}
+        >
+          {newCategory === false ? (
+            <>
+              <FormControl sx={{ flex: 5 }}>
+                <InputLabel
+                  id="category-label"
+                  required
+                >
+                  Category
+                </InputLabel>
+                <Select
+                  labelId="category-label"
+                  value={category?.id || ''}
+                  label="Category"
+                  onChange={(e: SelectChangeEvent<string>) =>
+                    handleCategorySelect(e.target.value)
+                  }
+                >
+                  {/* <MenuItem value="">
+                    <em>None</em>
+                  </MenuItem> */}
+                  {categories.map((category) => (
+                    <MenuItem
+                      key={category.id}
+                      value={category.id}
+                    >
+                      {category.name}
+                    </MenuItem>
+                  ))}
+                </Select>
+              </FormControl>
+              <IconButton
+                onClick={() => setNewCategory(true)}
+                sx={{
+                  backgroundColor: 'green',
+                  color: 'white',
+                  '&:hover': {
+                    backgroundColor: '#388e3c',
+                  },
+                  margin: 1,
+                }}
+              >
+                <AddIcon />
+              </IconButton>
+            </>
+          ) : (
+            <>
+              <TextField
+                label="New Category Name"
+                value={newCategoryName || ''}
+                onChange={(e) => setNewCategoryName(e.target.value)}
+                fullWidth
+                sx={{}}
+              />
+              <IconButton
+                onClick={handleAddCategory}
+                sx={{
+                  backgroundColor: 'green',
+                  color: 'white',
+                  '&:hover': {
+                    backgroundColor: '#388e3c',
+                  },
+                  margin: 1,
+                }}
+              >
+                <CheckIcon />
+              </IconButton>
+              <IconButton
+                onClick={() => setNewCategory(false)}
+                sx={{
+                  backgroundColor: 'red',
+                  color: 'white',
+                  '&:hover': {
+                    backgroundColor: '#9e0b00',
+                  },
+                  margin: 1,
+                }}
+              >
+                <ClearIcon />
+              </IconButton>
+            </>
+          )}
+        </Box>
+
+        <Box
+          sx={{
+            display: 'flex',
+            flexDirection: 'row',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+          }}
+        >
+          <FormControl sx={{ flex: 5 }}>
+            <InputLabel>Assign To</InputLabel>
+            <Select
+              value={assignedEmployeeId || '(no one)'}
+              label="Assigned To"
+              onChange={(e: SelectChangeEvent<string>) =>
+                handleAssignTo(e.target.value)
+              }
+            >
+              <MenuItem value="(no one)">
+                <em>(No one)</em>
+              </MenuItem>
+              {employees.map((emp) => (
+                <MenuItem
+                  key={emp.employeeID}
+                  value={emp.employeeID}
+                >
+                  {emp.employeeName}
+                </MenuItem>
+              ))}
+            </Select>
+          </FormControl>
+        </Box>
+
+        <FormControl>
+          <InputLabel>Default Employee (Optional)</InputLabel>
+          <Select
+            value={defaultEmployeeId ?? '(no one)'} // Use nullish coalescing to handle null/undefined
+            displayEmpty
+            onChange={(e) => {
+              const value = e.target.value;
+              if (value === '(no one)') {
+                setDefaultEmployeeName(null);
+                setDefaultEmployeeId(null);
+                return;
+              }
+              const selectedEmployee = employees.find(
+                (emp) => emp.employeeID === e.target.value
+              );
+              if (selectedEmployee) {
+                setDefaultEmployeeName(selectedEmployee.employeeName);
+                setDefaultEmployeeId(selectedEmployee.employeeID);
+              }
+            }}
+          >
+            <MenuItem value="(no one)">
+              <em>(No one)</em>
+            </MenuItem>
+            {employees.map((emp) => (
+              <MenuItem
+                key={emp.employeeID}
+                value={emp.employeeID}
+              >
+                {emp.employeeName}
+              </MenuItem>
+            ))}
+          </Select>
+        </FormControl>
+
+        <FormControl fullWidth>
+          <TextField
+            type="number"
+            value={size}
+            label="Size"
+            onChange={(e) => setSize(+e.target.value)}
+            required
+            inputProps={{ min: 1 }}
+          />
+        </FormControl>
+      </DialogContent>
+      <DialogActions>
+        <Button
+          onClick={onClose}
+          color="secondary"
+          variant="outlined"
+        >
+          Cancel
+        </Button>
+        <Button
+          onClick={handleDelete}
+          color="error"
+          variant="contained"
+          sx={{ marginLeft: 1 }}
+        >
+          Delete
+        </Button>
+        <Button
+          onClick={handleSave}
+          color="primary"
+          variant="contained"
+        >
+          Save
+        </Button>
+      </DialogActions>
+    </Dialog>
+  );
 };
 
 export default TableEditDialog;

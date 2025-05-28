@@ -11,44 +11,36 @@ export const useTables = () => {
     const [error, setError] = useState<string | null>(null);
 
     useEffect(() => {
-        const unsubscribe = () => {}; // Default empty function for cleanup
-
+        let unsubscribe = () => {};
+    
         const fetchTables = () => {
-            try {
-                if (!authEmployee) return;
-
-                const restaurantId = authEmployee.restaurantId;
-                const q = query(
-                    collection(db, 'tables'),
-                    where('restaurantId', '==', restaurantId)
-                );
-
-                // Use onSnapshot for real-time updates
-                const unsubscribe = onSnapshot(q, (snapshot) => {
-                    const data = snapshot.docs.map((doc) => ({
-                        id: doc.id,
-                        ...doc.data(),
-                    })) as Table[];
-
-                    setTables(data); // Update tables when data changes
-                }, (err) => {
-                    setError('Failed to fetch tables');
-                    setLoading(false);
-                });
-
-                setLoading(false); // Set loading to false once setup is complete
-
-            } catch (err) {
+            if (!authEmployee) return;
+    
+            const q = query(
+                collection(db, 'tables'),
+                where('restaurantId', '==', authEmployee.restaurantId)
+            );
+    
+            unsubscribe = onSnapshot(q, (snapshot) => {
+                const data = snapshot.docs.map((doc) => ({
+                    id: doc.id,
+                    ...doc.data(),
+                })) as Table[];
+    
+                setTables(data);
+            }, (err) => {
                 setError('Failed to fetch tables');
                 setLoading(false);
-            }
+            });
+    
+            setLoading(false);
         };
-
+    
         if (isLoaded && authEmployee) {
             fetchTables();
         }
-
-        return () => unsubscribe(); // Cleanup on unmount or dependency change
+    
+        return () => unsubscribe(); 
     }, [authEmployee, isLoaded]);
 
     return { tables, loading, error };

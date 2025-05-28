@@ -66,6 +66,8 @@ const QRCodePage = ({ params }: { params: Promise<{ tableId: string }> }) => {
   const handleTableSessionComplete = async () => {
     if (tableData?.currentTableSessionId) {
       try {
+        const sesRef = doc(db, "tableSessions", tableData.currentTableSessionId);
+        await updateDoc(sesRef, { currentTableSessionId: null });
         const tableRef = doc(db, "tables", tableId);
         await updateDoc(tableRef, { currentTableSessionId: null });
       } catch (error) {

@@ -16,7 +16,6 @@ export interface Employee {
   employeeRole: { isEmployee: boolean; isManager: boolean };
   restaurantId: string;
   employeeStatus: EmployeeStatus;
-  tableNumbers?: string[];
   profileImageURL?: string;
 }
 
@@ -116,6 +115,8 @@ export interface TableSessionData {
   completedAt?: { seconds: number };
   customers: Customer[];
   orders: string[];
+  assignedEmployeeId?: string | null;
+  assignedEmployeeName?: string | null;
 }
 
 export interface Customer {
@@ -123,20 +124,34 @@ export interface Customer {
   name: string;
 }
 
-/* export type TableStatus = "received" | "serving" | "payment"; */
+export type TableStatus = 'start' | 'serving' | 'payment';
+
+export interface TableCategory {
+  id: string;
+  restaurantId: string;
+  name: string;
+}
 
 export interface Table {
   id: string;
   name: string;
+  number: number;
   currentTableSessionId: string | null;
-  category: string; //must come from a predefined set of given values by manager (cant be random strings)
+  category: TableCategory;
   capacity: number;
+  restaurantId: string;
+  restaurantName: string;
   assignedEmployeeId?: string | null;
   assignedEmployeeName?: string | null;
-  defaultEmployee?: string | null;
+  defaultEmployeeId?: string | null;
+  defaultEmployeeName?: string | null;
   orders: string[];
-  status?: string;
-  number: number;
+  status: TableStatus;
+  expectedWorkWeight: {
+    start: number,
+    serving: number,
+    payment: number,
+  }
 }
 
 export interface Notification {

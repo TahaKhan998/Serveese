@@ -51,13 +51,13 @@ export default function CallWaiterPage() {
     const tsSnap = await getDoc(tsRef);
     const session: TableSessionData = { id: tsSnap.id, ...tsSnap.data() } as TableSessionData;
     const restaurantId = session.restaurantId;
-    const tableNumber = session.tableNumber;
+    const tableName = session.tableName;
     const assignedEmployeeId = session.assignedEmployeeId;
 
-    if (!tableNumber || !restaurantId) return;
+    if (!tableName || !restaurantId) return;
 
-    const title = `🛎️ Table ${tableNumber}: Customer Request`;
-    const description = `Customer at table ${tableNumber} has requested assistance.`;
+    const title = `🛎️ ${tableName}: Customer Request`;
+    const description = `Customer at table ${tableName} has requested assistance.`;
 
     try {
       const notification = await addDoc(collection(db, "notifications"), {
