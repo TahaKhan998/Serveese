@@ -419,9 +419,6 @@ const FoodItemPage = () => {
             {showCalories && <Typography variant="body1" sx={{ marginBottom: 1 }}>
               Base Calories: {menuItem.calories} kCal
             </Typography>}
-            <Typography variant="body1" sx={{ marginBottom: 2 }}>
-              Best paired with Chianti and Garlic Bread
-            </Typography>
             {menuItemCustomizations.length > 0 && (<>
               <Typography variant="h4" sx={{ marginBottom: 1 }}>Add-ons</Typography>
 

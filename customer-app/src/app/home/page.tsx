@@ -142,9 +142,10 @@ const Home = () => {
       if (restId) {
         setIsLoadingMenuItems(true);
         const menuitems = await getMenuItems(restId);
-        if (menuitems)
+        if (menuitems){
+          console.log("Fetched Menu Items:", menuitems);
           setMenuItems(menuitems);
-        setIsLoadingMenuItems(false);
+        }setIsLoadingMenuItems(false);
       }
     };
 
@@ -429,7 +430,7 @@ const Home = () => {
 
                         {/* Add to Cart Button */}
                         {user && (
-                          <ItemRating itemId={item.id} />
+                          <ItemRating location="home" itemId={item.id} />
                         )}
                       </div>
                       <Typography sx={{ textAlign: 'center' }}>{item.name}</Typography>

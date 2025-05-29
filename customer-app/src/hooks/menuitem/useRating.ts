@@ -25,7 +25,7 @@ const useAverageItemRating = (itemId: string | null) => {
         if (ratings.length > 0) {
           const total = ratings.reduce((sum, r) => sum + r, 0);
           const avg = total / ratings.length;
-          setAverageRating(Number(avg.toFixed(2)));
+          setAverageRating(Number(avg.toFixed(1)));
           setReviewCount(ratings.length);
         } else {
           setAverageRating(null);
