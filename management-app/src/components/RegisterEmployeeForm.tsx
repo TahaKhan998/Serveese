@@ -137,7 +137,6 @@ export default function RegisterEmployeeForm() {
   );
 }
 
-/* Reusable Input Component */
 function Input({
   type,
   value,
@@ -170,7 +169,6 @@ function Input({
   );
 }
 
-/* Credential Display */
 function Cred({
   label,
   value,

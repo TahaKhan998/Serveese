@@ -1,6 +1,5 @@
-// pages/RegisterEmployee.js (or wherever your page component is)
 "use client";
-import RegisterEmployeeForm from "@/components/RegisterEmployeeForm"; // Adjust path if needed
+import RegisterEmployeeForm from "@/components/RegisterEmployeeForm";
 
 export default function RegisterEmployee() {
   return (
