@@ -1,101 +1,193 @@
-"use client"
+"use client";
 import React, { useState } from "react";
-import { useUserAuth } from "../contexts/UserAuthContext"; 
-
-const RegisterEmployeeForm = () => {
-  const [email, setEmail] = useState<string>("");
-  const [name, setName] = useState<string>("");
-  const [errors, setErrors] = useState({
-    email: "",
-    name: "",
-    general: "",
-  });
-  const [employeeID, setEmployeeID] = useState<string>("");
-  const [password, setPassword] = useState<string>("");
-
+import { useUserAuth } from "../contexts/UserAuthContext";
+import Link from "next/link";
+export default function RegisterEmployeeForm() {
   const { registerEmployee } = useUserAuth();
+  const [email, setEmail] = useState("");
+  const [name, setName] = useState("");
+  const [errs, setErrs] = useState({ email: "", name: "", general: "" });
+  const [id, setId] = useState("");
+  const [pwd, setPwd] = useState("");
 
-  const handleSubmit = async (e: React.MouseEvent<HTMLButtonElement>) => {
-    e.preventDefault();
-    setErrors({ email: "", name: "", general: "" });
-    let hasErrors = false;
+  const handleSubmit = async () => {
+    setErrs({ email: "", name: "", general: "" });
+    let hasError = false;
 
-    if (email === "") {
-      setErrors((prev) => ({ ...prev, email: "Email cannot be empty." }));
-      hasErrors = true;
-    }
-    else if (!/\S+@\S+\.\S+/.test(email)) {
-        setErrors((prev) => ({ ...prev, email: "Please enter a valid email address." }));
-        hasErrors = true;
-    }
-
-    if (name === "") {
-      setErrors((prev) => ({ ...prev, name: "Name cannot be empty." }));
-      hasErrors = true;
+    if (!email) {
+      setErrs((p) => ({ ...p, email: "Email is required." }));
+      hasError = true;
+    } else if (!/\S+@\S+\.\S+/.test(email)) {
+      setErrs((p) => ({ ...p, email: "Enter a valid email address." }));
+      hasError = true;
     }
 
-    if (!hasErrors) {
-      try {
-        const { employeeID, password } = await registerEmployee(name, email);
-        setEmployeeID(employeeID);
-        setPassword(password);
-        setName("");
-        setEmail("");
-      } catch (err: unknown) {
-        if (err instanceof Error) {
-          setErrors((prev) => ({ ...prev, general: err.message }));
-        } else {
-          setErrors((prev) => ({ ...prev, general: "An unexpected error occurred." }));
-        }
-      }
+    if (!name) {
+      setErrs((p) => ({ ...p, name: "Full name is required." }));
+      hasError = true;
+    }
+
+    if (hasError) return;
+
+    try {
+      const { employeeID, password } = await registerEmployee(name, email);
+      setId(employeeID);
+      setPwd(password);
+      setName("");
+      setEmail("");
+    } catch (e: any) {
+      setErrs((p) => ({
+        ...p,
+        general: e?.message || "An unexpected error occurred.",
+      }));
     }
   };
 
+  const copy = (text: string) => navigator.clipboard?.writeText(text);
+
   return (
-    <div className="space-y-4 md:space-y-5"> 
-      {errors.general && (
-        <p className="text-red-500 text-xs sm:text-sm text-center">{errors.general}</p>
+    <div className="w-full max-w-4xl bg-white rounded-3xl border border-slate-200 shadow-2xl px-20 py-20 font-sans animate-fade-in space-y-6">
+      <div className="flex justify-center mb-4">
+        <span className="inline-block bg-violet-600 text-white rounded-full px-4 py-1.5 text-sm font-medium">
+          👥 Staff Registration
+        </span>
+      </div>
+
+      <h2 className="text-2xl md:text-3xl font-semibold text-center text-slate-800 mb-8 max-w-md mx-auto">
+        Register New Employee
+      </h2>
+
+      {errs.general && (
+        <p className="text-red-600 text-center text-base mb-6">
+          {errs.general}
+        </p>
       )}
 
-      <div> 
-        <input
-          placeholder="Employee Email Address"
-          type="email"
-          value={email} 
-          onChange={(e) => setEmail(e.target.value)}
-          className="w-full p-2 sm:p-2.5 md:p-3 text-sm md:text-base border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-colors"
-        />
-        {errors.email && <p className="text-red-500 text-xs sm:text-sm mt-1">{errors.email}</p>}
-      </div>
-
-      <div> 
-        <input
-          placeholder="Employee Full Name"
-          type="text"
-          value={name} 
-          onChange={(e) => setName(e.target.value)}
-          className="w-full p-2 sm:p-2.5 md:p-3 text-sm md:text-base border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-colors"
-        />
-        {errors.name && <p className="text-red-500 text-xs sm:text-sm mt-1">{errors.name}</p>}
-      </div>
+      <Input
+        type="email"
+        value={email}
+        onChange={setEmail}
+        placeholder="Email Address"
+        error={errs.email}
+      />
+      <Input
+        type="text"
+        value={name}
+        onChange={setName}
+        placeholder="Full Name"
+        error={errs.name}
+      />
 
       <button
         onClick={handleSubmit}
-        className="w-full bg-blue-500 text-white p-2 sm:py-2.5 md:py-3 text-sm md:text-base font-semibold rounded-md hover:bg-blue-600 transition duration-200 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-opacity-50"
+        className="w-full py-3 mt-2 text-base font-semibold text-white rounded-lg bg-gradient-to-r from-violet-600 to-indigo-600 shadow-md hover:shadow-lg transition active:translate-y-px"
       >
         Register Employee
       </button>
 
-      {employeeID && password && (
-        <div className="mt-4 sm:mt-6 p-3 sm:p-4 bg-green-50 border border-green-300 text-green-700 rounded-md text-xs sm:text-sm">
-          <p className="font-semibold">Employee Registered Successfully!</p>
-          <p className="mt-1"><strong>Generated Employee ID:</strong> <span className="font-mono">{employeeID}</span></p>
-          <p className="mt-1"><strong>Generated Password:</strong> <span className="font-mono">{password}</span></p>
-          <p className="mt-2 text-xs">Please save these credentials securely.</p>
+      {id && pwd && (
+        <div className="animate-slide-down mt-8 bg-green-50 border border-green-300 text-green-800 rounded-lg p-5 text-sm space-y-2">
+          <p className="font-medium">✅ Employee Registered</p>
+          <Cred label="Employee ID" value={id} onCopy={() => copy(id)} />
+          <Cred label="Password" value={pwd} onCopy={() => copy(pwd)} />
+          <p className="text-xs text-green-700">
+            Please copy and securely share the credentials.
+          </p>
         </div>
       )}
+
+      <div className="mt-10 text-center">
+        <Link
+          href="/employees"
+          className="inline-block px-6 py-2 text-sm font-semibold text-violet-700 rounded-lg hover:bg-violet-100 transition"
+        >
+          🔍 View All Employees
+        </Link>
+      </div>
+
+      <style jsx>{`
+        @keyframes slide-down {
+          from {
+            opacity: 0;
+            transform: translateY(-12px);
+          }
+          to {
+            opacity: 1;
+            transform: translateY(0);
+          }
+        }
+        @keyframes fade-in {
+          from {
+            opacity: 0;
+            transform: translateY(12px);
+          }
+          to {
+            opacity: 1;
+            transform: translateY(0);
+          }
+        }
+        .animate-slide-down {
+          animation: slide-down 0.3s ease-out forwards;
+        }
+        .animate-fade-in {
+          animation: fade-in 0.3s ease-out;
+        }
+      `}</style>
     </div>
   );
-};
+}
 
-export default RegisterEmployeeForm;
+function Input({
+  type,
+  value,
+  onChange,
+  placeholder,
+  error,
+}: {
+  type: string;
+  value: string;
+  onChange: (val: string) => void;
+  placeholder: string;
+  error?: string;
+}) {
+  return (
+    <div className="mb-5">
+      <input
+        type={type}
+        value={value}
+        onChange={(e) => onChange(e.target.value)}
+        placeholder={placeholder}
+        className={`w-full py-3 px-4 rounded-md border text-sm outline-none transition
+          ${
+            error
+              ? "border-red-500 ring-1 ring-red-400"
+              : "border-slate-300 focus:ring-2 focus:ring-indigo-400"
+          }`}
+      />
+      {error && <p className="text-sm text-red-600 mt-1">{error}</p>}
+    </div>
+  );
+}
+
+function Cred({
+  label,
+  value,
+  onCopy,
+}: {
+  label: string;
+  value: string;
+  onCopy: () => void;
+}) {
+  return (
+    <div className="flex items-center justify-between gap-2">
+      <span className="text-slate-700">{label}:</span>
+      <span className="font-mono text-slate-900 truncate">{value}</span>
+      <button
+        onClick={onCopy}
+        className="text-green-700 hover:text-green-900 text-sm"
+      >
+        📋 Copy
+      </button>
+    </div>
+  );
+}
