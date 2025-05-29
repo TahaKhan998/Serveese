@@ -29,6 +29,8 @@ import RecordVoiceOverIcon from '@mui/icons-material/RecordVoiceOver';
 import useSettings from "@/hooks/settings/useSettings";
 import AIAssistant from "@/components/AiAssistant";
 import ImageWithSkeleton from "@/components/ImageWithSkeleton"; // Import the new component
+import useAverageItemRating from "@/hooks/menuitem/useRating";
+import ItemRating from "@/components/ItemRating";
 
 const ai_orb_options = {
   animationData: ai_orb,
@@ -186,6 +188,7 @@ const Home = () => {
     setIsAssistant(true);
   };
 
+
   // If the overall data isn't loaded and not in assistant mode, show global loading
   if (!isAssistant && (isLoadingCategories || isLoadingMenuItems || isLoadingOrders)) {
     return <LoadingAnimation />;
@@ -201,7 +204,7 @@ const Home = () => {
           {/* Menu Section */}
           <Box sx={{ display: "flex", justifyContent: "space-between", alignItems: "center", height: "7%", marginTop: 2, paddingBottom: 1, marginLeft: 2, marginRight: 3, borderBottomWidth: 1, borderBottomColor: '#d0d0d0', }}>
             <Typography sx={{ color: "black" }} variant="h5">
-              Restaurant ({restId})
+              Welcome to {restId}
             </Typography>
 
             <Tooltip disableHoverListener title="ServAI Assistant">
@@ -426,20 +429,8 @@ const Home = () => {
 
                         {/* Add to Cart Button */}
                         {user && (
-                          <div
-                            style={{
-                              position: 'absolute',
-                              bottom: '10px',
-                              right: '10px',
-                              backgroundColor: 'white',
-                              color: '#462B9C',
-                              borderRadius: '50%',
-                              padding: '8px',
-                              cursor: 'pointer',
-                            }}
-                          >
-                            <AddShoppingCartIcon />
-                          </div>)}
+                          <ItemRating itemId={item.id} />
+                        )}
                       </div>
                       <Typography sx={{ textAlign: 'center' }}>{item.name}</Typography>
                     </Box>
