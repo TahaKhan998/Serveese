@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { doc, onSnapshot } from "firebase/firestore";
+import { doc, onSnapshot, getDoc } from "firebase/firestore";
 import { useAuth } from "@/contexts/AuthContext";
 import { db } from "@/app/firebase/config";
 import { OrderItemView } from "@/components/split-bill/OrderItemView";
@@ -15,6 +15,10 @@ import {
   List,
   ListItem,
   Box,
+  Avatar,
+  Tooltip,
+  Chip,
+  Grow,
 } from "@mui/material";
 import ExpandMoreIcon from "@mui/icons-material/ExpandMore";
 import PersonOutlineIcon from "@mui/icons-material/PersonOutline";
@@ -37,13 +41,49 @@ export const OrderView: React.FC<OrderViewProps> = ({
 }) => {
   const [order, setOrder] = useState<Order | null>(null);
   const [loading, setLoading] = useState(true);
+  const [customerName, setCustomerName] = useState<string | null>(null);
+  const [orderTotal, setOrderTotal] = useState<number | null>(null);
   const { user } = useAuth();
 
   useEffect(() => {
     const orderRef = doc(db, `restaurant/${restaurantId}/orders`, orderId);
-    const unsubscribe = onSnapshot(orderRef, (snapshot) => {
+    const unsubscribe = onSnapshot(orderRef, async (snapshot) => {
       if (snapshot.exists()) {
-        setOrder({ id: snapshot.id, ...snapshot.data() } as Order);
+        const orderData = { id: snapshot.id, ...snapshot.data() } as Order;
+        setOrder(orderData);
+
+        try {
+          const customerRef = doc(db, "users", orderData.customerId);
+          const customerSnap = await getDoc(customerRef);
+          if (customerSnap.exists()) {
+            const customerData = customerSnap.data();
+            setCustomerName(customerData.name || "Anonymous");
+          } else {
+            setCustomerName("Anonymous");
+          }
+        } catch (err) {
+          console.error("Failed to fetch customer name:", err);
+          setCustomerName("Anonymous");
+        }
+
+        try {
+          let total = 0;
+          for (const itemId of orderData.orderItemIds) {
+            const itemRef = doc(
+              db,
+              `restaurant/${restaurantId}/orderItems`,
+              itemId
+            );
+            const itemSnap = await getDoc(itemRef);
+            if (itemSnap.exists()) {
+              const itemData = itemSnap.data();
+              total += itemData.price || 0;
+            }
+          }
+          setOrderTotal(total);
+        } catch (err) {
+          console.error("Failed to calculate order total:", err);
+        }
       }
       setLoading(false);
     });
@@ -57,96 +97,141 @@ export const OrderView: React.FC<OrderViewProps> = ({
         display="flex"
         justifyContent="center"
         alignItems="center"
-        sx={{ height: "100px" }}
+        sx={{ height: 150 }}
       >
-        <CircularProgress />
+        <CircularProgress size={40} />
       </Box>
     );
   }
 
   if (!order) {
     return (
-      <Typography align="center" color="textSecondary" sx={{ mt: 3 }}>
+      <Typography align="center" color="text.secondary" sx={{ mt: 4 }}>
         Order not found.
       </Typography>
     );
   }
 
   const isCurrentUser = user?.uid === order.customerId;
+  const avatarColor = `hsl(${Math.floor(Math.random() * 360)}, 60%, 75%)`;
 
   return (
-    <Card
-      sx={{
-        maxWidth: 600,
-        mx: "auto",
-        my: 2,
-        px: 2,
-        py: 1,
-        borderRadius: 3,
-        boxShadow: 4,
-        background: (theme) =>
-          `linear-gradient(135deg, ${theme.palette.background.paper} 0%, #fafafa 100%)`,
-      }}
-    >
-      <CardContent sx={{ pb: 0 }}>
-        {/* "Ordered by" Section */}
-        <Box display="flex" alignItems="center" gap={1} sx={{ mb: 1 }}>
-          <PersonOutlineIcon fontSize="small" color="action" />
-          <Typography variant="subtitle2" color="textSecondary">
-            Ordered by:{" "}
-            <strong style={{ color: isCurrentUser ? "#1976d2" : "inherit" }}>
-              {order.customerId} {isCurrentUser && "(You)"}
-            </strong>
-          </Typography>
-        </Box>
-
-        {/* Accordion for Order Items */}
-        <Accordion
+    <Grow in timeout={500}>
+      <Card
+        sx={{
+          maxWidth: 640,
+          mx: "auto",
+          my: 4,
+          borderRadius: 4,
+          boxShadow: 6,
+          overflow: "hidden",
+        }}
+      >
+        {/* Header Section */}
+        <Box
           sx={{
-            borderRadius: 2,
-            boxShadow: "none",
-            mb: 1,
-            "&::before": { display: "none" },
+            background: "linear-gradient(to right, #7e57c2, #673ab7)",
+            color: "white",
+            px: 4,
+            py: 3,
+            display: "flex",
+            alignItems: "center",
+            gap: 2,
           }}
         >
-          <AccordionSummary
-            expandIcon={<ExpandMoreIcon />}
+          <Avatar sx={{ bgcolor: avatarColor, width: 48, height: 48 }}>
+            <PersonOutlineIcon />
+          </Avatar>
+          <Box>
+            <Typography fontSize={18}>
+              Ordered by:{" "}
+              <Tooltip title={order.customerId}>
+                <strong style={{ color: "#ffffff", fontWeight: 600 }}>
+                  {customerName} {isCurrentUser && "(You)"}
+                </strong>
+              </Tooltip>
+            </Typography>
+            <Typography
+              variant="h6"
+              sx={{
+                fontWeight: "bold",
+                mt: 0.5,
+                color: "#fff",
+              }}
+            >
+              Total: {orderTotal?.toFixed(2) || "0.00"}₺
+            </Typography>
+          </Box>
+        </Box>
+
+        {/* Main Content */}
+        <CardContent sx={{ backgroundColor: "#fdfbff", p: 3 }}>
+          <Typography
+            variant="subtitle1"
+            fontWeight="bold"
             sx={{
-              backgroundColor: "#f5f5f5",
-              borderRadius: 2,
-              px: 2,
-              py: 1,
+              mb: 2,
+              color: "#444",
+              display: "flex",
+              alignItems: "center",
+              gap: 1,
             }}
           >
-            <Box display="flex" alignItems="center" gap={1}>
-              <ShoppingCartIcon fontSize="small" />
-              <Typography variant="subtitle1" fontWeight="bold">
-                Order Items ({order.orderItemIds.length})
-              </Typography>
-            </Box>
-          </AccordionSummary>
-          <AccordionDetails sx={{ px: 2 }}>
-            <List disablePadding>
-              {order.orderItemIds.map((orderItemId) => (
-                <ListItem
-                  key={orderItemId}
-                  disableGutters
-                  sx={{
-                    py: 1.5,
-                    borderBottom: "1px solid",
-                    borderColor: "divider",
-                  }}
-                >
-                  <OrderItemView
-                    restaurantId={restaurantId}
-                    orderItemId={orderItemId}
-                  />
-                </ListItem>
-              ))}
-            </List>
-          </AccordionDetails>
-        </Accordion>
-      </CardContent>
-    </Card>
+            <ShoppingCartIcon fontSize="small" />
+            Items in this order
+          </Typography>
+
+          {order.orderItemIds.length === 0 ? (
+            <Typography color="text.secondary" align="center">
+              No items found for this order.
+            </Typography>
+          ) : (
+            <Accordion
+              defaultExpanded={isCurrentUser}
+              sx={{
+                backgroundColor: "#fff",
+                borderRadius: 2,
+                boxShadow: "none",
+                border: "1px solid #ddd",
+                "&::before": { display: "none" },
+              }}
+            >
+              <AccordionSummary
+                expandIcon={<ExpandMoreIcon />}
+                sx={{
+                  px: 2,
+                  py: 1.5,
+                  fontWeight: "bold",
+                  fontSize: 16,
+                }}
+              >
+                {order.orderItemIds.length} item(s)
+              </AccordionSummary>
+              <AccordionDetails>
+                <List disablePadding>
+                  {order.orderItemIds.map((orderItemId) => (
+                    <ListItem
+                      key={orderItemId}
+                      sx={{
+                        p: 1.5,
+                        borderBottom: "1px solid #eee",
+                        "&:hover": {
+                          backgroundColor: "#f7f5fd",
+                        },
+                      }}
+                    >
+                      <OrderItemView
+                        restaurantId={restaurantId}
+                        orderItemId={orderItemId}
+                      />
+                    </ListItem>
+                  ))}
+                </List>
+              </AccordionDetails>
+            </Accordion>
+          )}
+        </CardContent>
+      </Card>
+    </Grow>
   );
 };

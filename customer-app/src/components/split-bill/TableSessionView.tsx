@@ -1,8 +1,7 @@
 "use client";
 import { useEffect, useState } from "react";
-import { doc, onSnapshot } from "firebase/firestore";
+import { doc, onSnapshot, getDoc } from "firebase/firestore";
 import { db } from "@/app/firebase/config";
-import { TableSessionData } from "@/types/common";
 import { OrderView } from "@/components/split-bill/OrderView";
 import {
   Card,
@@ -13,17 +12,40 @@ import {
   Button,
   Box,
   Container,
-  Paper,
+  Chip,
+  Grow,
 } from "@mui/material";
 import { useRouter } from "next/navigation";
 import PaymentIcon from "@mui/icons-material/Payment";
 import ShoppingCartIcon from "@mui/icons-material/ShoppingCart";
+import PersonOutlineIcon from "@mui/icons-material/PersonOutline";
+import { useSpring, animated } from "@react-spring/web";
 
-interface TableSessionViewProps {
-  tableSessionId: string;
+interface TableSessionData {
+  id: string;
+  restaurantId: string;
+  restaurantName: string;
+  tableName: string;
+  orders: string[];
 }
 
-export const TableSessionView: React.FC<TableSessionViewProps> = ({
+interface Order {
+  id: string;
+  customerId: string;
+  orderItemIds: string[];
+}
+
+interface OrderItem {
+  price: number;
+  isPaid?: boolean;
+}
+
+interface Contribution {
+  customerName: string;
+  total: number;
+}
+
+export const TableSessionView: React.FC<{ tableSessionId: string }> = ({
   tableSessionId,
 }) => {
   const router = useRouter();
@@ -31,22 +53,89 @@ export const TableSessionView: React.FC<TableSessionViewProps> = ({
     null
   );
   const [loading, setLoading] = useState(true);
+  const [contributions, setContributions] = useState<Contribution[]>([]);
+  const [grandTotal, setGrandTotal] = useState<number>(0); // unpaid
+  const [grandTotalFixed, setGrandTotalFixed] = useState<number>(0); // all
+
+  const [animatedTotal, setAnimatedTotal] = useSpring(() => ({
+    value: 0,
+    config: { tension: 180, friction: 26 },
+  }));
 
   useEffect(() => {
     const tableSessionRef = doc(db, "tableSessions", tableSessionId);
-    const unsubscribe = onSnapshot(tableSessionRef, (snapshot) => {
+    const unsubscribe = onSnapshot(tableSessionRef, async (snapshot) => {
       if (snapshot.exists()) {
-        const tableSessionData = {
+        const sessionData = {
           id: snapshot.id,
           ...snapshot.data(),
         } as TableSessionData;
-        setTableSession(tableSessionData);
+        setTableSession(sessionData);
+        setLoading(false);
+
+        const newContributions: Contribution[] = [];
+        let totalUnpaid = 0;
+        let totalAll = 0;
+
+        for (const orderId of sessionData.orders) {
+          const orderRef = doc(
+            db,
+            `restaurant/${sessionData.restaurantId}/orders`,
+            orderId
+          );
+          const orderSnap = await getDoc(orderRef);
+          if (!orderSnap.exists()) continue;
+
+          const orderData = { id: orderSnap.id, ...orderSnap.data() } as Order;
+
+          let customerName = "Anonymous";
+          try {
+            const customerRef = doc(db, "users", orderData.customerId);
+            const customerSnap = await getDoc(customerRef);
+            if (customerSnap.exists()) {
+              customerName = customerSnap.data().name || "Anonymous";
+            }
+          } catch {
+            customerName = "Anonymous";
+          }
+
+          let userTotal = 0;
+          for (const itemId of orderData.orderItemIds) {
+            try {
+              const itemRef = doc(
+                db,
+                `restaurant/${sessionData.restaurantId}/orderItems`,
+                itemId
+              );
+              const itemSnap = await getDoc(itemRef);
+              if (itemSnap.exists()) {
+                const item = itemSnap.data() as OrderItem;
+                totalAll += item.price || 0;
+                if (item.isPaid !== true) {
+                  userTotal += item.price || 0;
+                  totalUnpaid += item.price || 0;
+                }
+              }
+            } catch {
+              continue;
+            }
+          }
+
+          newContributions.push({ customerName, total: userTotal });
+        }
+
+        setContributions(newContributions);
+        setGrandTotal(totalUnpaid);
+        setGrandTotalFixed(totalAll);
+        setAnimatedTotal.start({ value: totalUnpaid });
+      } else {
+        setTableSession(null);
+        setLoading(false);
       }
-      setLoading(false);
     });
 
     return () => unsubscribe();
-  }, [tableSessionId]);
+  }, [tableSessionId, setAnimatedTotal]);
 
   if (loading) {
     return (
@@ -64,7 +153,7 @@ export const TableSessionView: React.FC<TableSessionViewProps> = ({
   return tableSession ? (
     <Container sx={{ py: 3, minHeight: "100vh" }}>
       <Grid container spacing={4}>
-        {/* Header Card */}
+        {/* Header */}
         <Grid item xs={12}>
           <Card
             sx={{
@@ -74,12 +163,7 @@ export const TableSessionView: React.FC<TableSessionViewProps> = ({
                 `linear-gradient(135deg, ${theme.palette.background.paper} 0%, #f9f9f9 100%)`,
             }}
           >
-            <CardContent
-              sx={{
-                py: 4,
-                textAlign: "center",
-              }}
-            >
+            <CardContent sx={{ py: 4, textAlign: "center" }}>
               <Typography variant="h4" sx={{ fontWeight: "bold", mb: 1 }}>
                 {tableSession.restaurantName}
               </Typography>
@@ -90,8 +174,36 @@ export const TableSessionView: React.FC<TableSessionViewProps> = ({
           </Card>
         </Grid>
 
-        {/* Orders Section Header */}
-        {/* Orders Section Header */}
+        {/* Remaining + Grand Total Card */}
+        <Grid item xs={12}>
+          <Card
+            sx={{
+              borderRadius: 3,
+              boxShadow: 2,
+              backgroundColor: "#462B9C",
+              color: "#fff",
+              textAlign: "center",
+              py: 2,
+            }}
+          >
+            <Typography
+              variant="h6"
+              sx={{ fontWeight: "bold", fontSize: "1.2rem" }}
+            >
+              Remaining Total
+            </Typography>
+            <Typography variant="h4" sx={{ fontWeight: "bold", mb: 1 }}>
+              <animated.span>
+                {animatedTotal.value.to((val) => `${val.toFixed(2)}₺`)}
+              </animated.span>
+            </Typography>
+            <Typography variant="body2" sx={{ color: "#d1c4e9", mt: 0.5 }}>
+              Grand Total: {grandTotalFixed.toFixed(2)}₺
+            </Typography>
+          </Card>
+        </Grid>
+
+        {/* Section Header */}
         <Grid item xs={12}>
           <Box
             sx={{
@@ -134,24 +246,79 @@ export const TableSessionView: React.FC<TableSessionViewProps> = ({
           </Box>
         </Grid>
 
-        {/* Orders List */}
+        {/* Orders */}
         <Grid item xs={12}>
           {tableSession.orders.length > 0 ? (
-            tableSession.orders.map((orderId) => (
-              <OrderView
-                key={orderId}
-                restaurantId={tableSession.restaurantId}
-                orderId={orderId}
-              />
-            ))
+            <>
+              {tableSession.orders.map((orderId) => (
+                <Grow in key={orderId} timeout={400}>
+                  <div>
+                    <OrderView
+                      restaurantId={tableSession.restaurantId}
+                      orderId={orderId}
+                    />
+                  </div>
+                </Grow>
+              ))}
+            </>
           ) : (
-            <Typography variant="body1" color="textSecondary">
-              No orders found.
-            </Typography>
+            <Card
+              sx={{
+                borderRadius: 3,
+                boxShadow: 2,
+                backgroundColor: "#fff3e0",
+                textAlign: "center",
+                p: 4,
+              }}
+            >
+              <Typography variant="h6" sx={{ fontWeight: 600, mb: 1 }}>
+                No orders found.
+              </Typography>
+              <Typography variant="body2" color="text.secondary">
+                Looks like no one has ordered yet.
+              </Typography>
+            </Card>
           )}
         </Grid>
 
-        {/* Enhanced Action Button */}
+        {/* Summary of Contributions */}
+        {contributions.length > 0 && (
+          <Grid item xs={12}>
+            <Card
+              sx={{
+                borderRadius: 3,
+                boxShadow: 2,
+                backgroundColor: "#f4f6f8",
+                p: 3,
+              }}
+            >
+              <Typography variant="h6" sx={{ fontWeight: "bold", mb: 1 }}>
+                Summary of Contributions
+              </Typography>
+
+              <Box
+                sx={{
+                  display: "grid",
+                  gridTemplateColumns: "repeat(auto-fill, minmax(180px, 1fr))",
+                  gap: 2,
+                }}
+              >
+                {contributions.map((c, i) => (
+                  <Chip
+                    key={i}
+                    icon={<PersonOutlineIcon />}
+                    label={`${c.customerName} • ${c.total.toFixed(2)}₺`}
+                    color="primary"
+                    variant="outlined"
+                    sx={{ fontSize: 14 }}
+                  />
+                ))}
+              </Box>
+            </Card>
+          </Grid>
+        )}
+
+        {/* Continue Button */}
         <Grid item xs={12}>
           <Box sx={{ display: "flex", justifyContent: "center", mt: 2 }}>
             <Button
