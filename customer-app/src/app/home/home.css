@@ -48,6 +48,25 @@
   }
 }
 
+@keyframes pulseOrb {
+  0% {
+    transform: scale(1);
+    opacity: 1;
+  }
+  40% {
+    transform: scale(1.2);
+    opacity: 0.7;
+  }
+  70% {
+    transform: scale(0.9);
+    opacity: 0.7;
+  }
+  100% {
+    transform: scale(1);
+    opacity: 1;
+  }
+}
+
 .sparkling-button {
   color: white !important;
   border-radius: 50% !important;

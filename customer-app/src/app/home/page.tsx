@@ -6,64 +6,34 @@ declare global {
     webkitSpeechRecognition: any;
   }
 }
-import { Box, Typography, IconButton, Grid, Container, Button, Chip, TextField, Tooltip, CircularProgress } from "@mui/material";
-import AutoAwesomeIcon from '@mui/icons-material/AutoAwesome';
+import { Box, Typography, Container, Button, Chip, Tooltip, Dialog, DialogTitle, DialogContent, DialogActions, ToggleButton, ToggleButtonGroup } from "@mui/material";
 import AddShoppingCartIcon from '@mui/icons-material/AddShoppingCart';
 import ChevronRightIcon from '@mui/icons-material/ChevronRight';
-import "../home/home.css"
+import "./home.css"
 import { useRouter } from "next/navigation";
 import useMenuItems from "@/hooks/menuitem/useMenuItems";
-import PlayArrowIcon from '@mui/icons-material/PlayArrow';
-import ReplayIcon from '@mui/icons-material/Replay';
 import useOrders from "@/hooks/order/useOrders";
-import { Category, CustomizationSelection, MenuItem, Order } from "@/types/common";
+import { Category, MenuItem, Order } from "@/types/common";
 import LoadingAnimation from "@/components/loading";
 import { useTableSession } from "@/contexts/TableSessionContext";
 import { useAuth } from "@/contexts/AuthContext";
 import useCategories from "@/hooks/category/useCategories";
-import CloseIcon from '@mui/icons-material/Close';
-import SendIcon from '@mui/icons-material/Send';
-import { useAiChat } from "@/contexts/AIChatContext";
-import AutorenewIcon from '@mui/icons-material/Autorenew';
 import dynamic from "next/dynamic";
 const Lottie = dynamic(() => import("lottie-react"), { ssr: false });
 import ai_loading from "../../../public/lotties/ai_loading.json";
 import ai_orb from "../../../public/lotties/ai_orb.json";
 import servai from "../../../public/lotties/servai.json";
 import speechwaves from "../../../public/lotties/speechwaves.json";
-import { useCart } from "@/contexts/cartContext";
-import useSingleMenuItems from "@/hooks/menuitem/useSingleMenuItem";
-import MicIcon from '@mui/icons-material/Mic';
-import StopIcon from '@mui/icons-material/Stop';
-import useSpeechRecognition from "@/hooks/speechrecog/useSpeechRecognition";
-import useOneMenuItemCustomizations from "@/hooks/customization/useOneMenuItemCustomizations";
-
-const ai_loading_options = {
-  animationData: ai_loading,
-  loop: true,
-  autoplay: true,
-};
+import TextsmsIcon from '@mui/icons-material/Textsms';
+import RecordVoiceOverIcon from '@mui/icons-material/RecordVoiceOver';
+import useSettings from "@/hooks/settings/useSettings";
+import AIAssistant from "@/components/AiAssistant";
 
 const ai_orb_options = {
   animationData: ai_orb,
   loop: true,
   autoplay: true,
 };
-
-const servai_options = {
-  animationData: servai,
-  loop: true,
-  autoplay: true,
-};
-
-const speechwaves_options = {
-  animationData: speechwaves,
-  loop: true,
-  autoplay: true,
-};
-
-
-import useSettings from "@/hooks/settings/useSettings";
 
 const imgCDN: string = "https://res.cloudinary.com/your-cloud-name/image/fetch/q_auto,w_600/";
 
@@ -84,213 +54,25 @@ const getStatusChipColor = (status: string) => {
   }
 };
 
-interface ChatMassages {
-  message: string;
-  timestamp: string;
-  isCustomer: boolean;
-  isAud: boolean;
-}
+
+type AssistantMode = 'text' | 'audio';
 
 
 const Home = () => {
   const router = useRouter()
   const { user } = useAuth();
-  const { callGpt, messages, refreshMessages, classification, isLoading, orderItems } = useAiChat();
-  const [isAILoading, setIsAILoading] = React.useState(false);
-  const [AIClassification, setAIClassification] = React.useState("");
-  const [micVolume, setMicVolume] = React.useState(0);
-  const [AIParsedOrder, setAIParsedOrder] = React.useState<any[]>([]);
+  const [isAssistant, setIsAssistant] = React.useState(false)
   const [menuItems, setMenuItems] = React.useState<MenuItem[]>([])
-  const [aiButtonTT, setAiButtonTT] = React.useState(true)
-  const watchOrders = useOrders();
-  const getMenuItems = useMenuItems();
-  const getSingleMenuItem = useSingleMenuItems();
-  const getAllCategories = useCategories()
   const [categories, setCategories] = React.useState<Category[]>([])
   const [orders, setOrders] = React.useState<Order[]>([])
   const [restId, setRestId] = React.useState("")
-  const [isAssistant, setIsAssistant] = React.useState(false)
-  const [chatMessages, setChatMessages] = React.useState<ChatMassages[]>(messages);
-  const [inputFieldMessage, setInputFieldMessage] = React.useState<string>('');
-  const { restaurantId } = useTableSession();
-  const chatContainerRef = useRef<HTMLDivElement>(null);
-  const {addToCart, clearCart} = useCart();
-  const { startListening, stopListening, isListening, transcript, volumeLevel } = useSpeechRecognition();
-  const getOneMenuItemCustomizations = useOneMenuItemCustomizations()
+  const [showModeSelection, setShowModeSelection] = React.useState(false); // State for mode selection dialog
+  const [selectedMode, setSelectedMode] = React.useState<AssistantMode>('text'); // State for selected mode
 
+  const watchOrders = useOrders();
+  const getMenuItems = useMenuItems();
+  const getAllCategories = useCategories();
 
-  type PlaybackState = 'loading' | 'playing' | 'error' | null;
-  const [playbackState, setPlaybackState] = React.useState<{ index: number | null, state: PlaybackState }>({ index: null, state: null });
-  const audioRef = useRef<HTMLAudioElement | null>(null); 
-
-  const manualEndTriggeredRef = useRef<boolean>(false);
-
-  const handlePlayToggleBackend = async (
-      text: string,
-      index: number,
-      useOpenAI: boolean = false
-  ) => {
-      if (playbackState.index === index && (playbackState.state === 'loading' || playbackState.state === 'playing')) {
-          if (audioRef.current) {
-              audioRef.current.pause();
-              audioRef.current.currentTime = 0;
-              if (audioRef.current.src && audioRef.current.src.startsWith('blob:')) {
-                  URL.revokeObjectURL(audioRef.current.src);
-              }
-              audioRef.current = null;
-          }
-          setPlaybackState({ index: null, state: null });
-          return;
-      }
-
-      if (audioRef.current) {
-          audioRef.current.pause();
-          if (audioRef.current.src && audioRef.current.src.startsWith('blob:')) {
-              URL.revokeObjectURL(audioRef.current.src);
-          }
-          audioRef.current = null;
-          setPlaybackState((prev) => ({ index: prev.index, state: null }));
-      }
-
-      manualEndTriggeredRef.current = false;
-      setPlaybackState({ index: index, state: 'loading' });
-
-      try {
-          const apiUrl = useOpenAI ? '/api/tts/openai' : '/api/tts';
-
-          const requestBody = JSON.stringify({
-              text: text,
-              ...(useOpenAI && { voice: 'nova', model: null})
-          });
-
-          const response = await fetch(apiUrl, {
-              method: 'POST',
-              headers: { 'Content-Type': 'application/json' },
-              body: requestBody,
-          });
-
-          if (!response.ok) {
-              let errorMsg = `TTS API request to ${apiUrl} failed with status ${response.status}`;
-              try {
-                  const errorData = await response.json();
-                  if (errorData && errorData.error) errorMsg += ` - ${errorData.error}`;
-              } catch (e) {
-                  errorMsg += ` - ${response.statusText || 'Server returned an error'}`;
-              }
-              throw new Error(errorMsg);
-          }
-
-          const audioBlob = await response.blob();
-          const audioUrl = URL.createObjectURL(audioBlob);
-          audioRef.current = new Audio(audioUrl); 
-
-          const handleAudioEndCleanup = (triggerSource: 'onended' | 'ontimeupdate' | 'onerror' | 'manualstop') => {
-
-              if (playbackState.index === index) {
-                  setPlaybackState({ index: null, state: null });
-              } else {
-                  setPlaybackState((prev) => ({ index: prev.index, state: null }));
-              }
-
-              URL.revokeObjectURL(audioUrl); 
-
-              if (audioRef.current && audioRef.current.src === audioUrl) {
-                  audioRef.current.onplaying = null;
-                  audioRef.current.onloadedmetadata = null;
-                  audioRef.current.ontimeupdate = null;
-                  audioRef.current.onended = null;
-                  audioRef.current.onerror = null;
-                  audioRef.current = null;
-              }
-          };
-
-          audioRef.current.onplaying = () => {
-              if (playbackState.index === index) {
-                  setPlaybackState({ index: index, state: 'playing' });
-              }
-          };
-
-          audioRef.current.onended = () => {
-              if (!manualEndTriggeredRef.current) {
-                  manualEndTriggeredRef.current = true; 
-                  handleAudioEndCleanup('onended');
-              }
-          };
-
-          audioRef.current.onerror = (e) => {
-              if (playbackState.index === index) {
-                  setPlaybackState({ index: index, state: 'error' });
-              }
-              handleAudioEndCleanup('onerror');
-          };
-
-          audioRef.current.ontimeupdate = () => {
-              if (audioRef.current && !manualEndTriggeredRef.current) {
-                  const currentTime = audioRef.current.currentTime;
-                  const duration = audioRef.current.duration;
-                  if (duration && isFinite(duration) && duration > 0 && (duration - currentTime < 0.2)) {
-                      manualEndTriggeredRef.current = true; 
-                      handleAudioEndCleanup('ontimeupdate');
-                  }
-              }
-          };
-
-          await audioRef.current.play();
-
-      } catch (error) {
-          if (playbackState.index === index && playbackState.state === 'loading') {
-              setPlaybackState({ index: index, state: 'error' });
-          }
-          if (audioRef.current) {
-              if (audioRef.current.src && audioRef.current.src.startsWith('blob:')) {
-                  URL.revokeObjectURL(audioRef.current.src);
-              }
-              audioRef.current = null;
-          }
-          manualEndTriggeredRef.current = false;
-      }
-  };
-
-  React.useEffect(() => {
-      return () => {
-          if (audioRef.current) {
-              audioRef.current.pause();
-              if (audioRef.current.src && audioRef.current.src.startsWith('blob:')) {
-                  URL.revokeObjectURL(audioRef.current.src);
-              }
-              audioRef.current = null;
-          }
-      };
-  }, []);
-
-
-
-  React.useEffect(() => {
-    if (chatContainerRef.current) {
-      chatContainerRef.current.scrollTop = chatContainerRef.current.scrollHeight;
-    }
-  }, [chatMessages]);
-  
-  React.useEffect(() => {
-    if (transcript) {
-      callGpt(transcript, true);
-    }
-  }, [transcript]);
-
-  React.useEffect(() => {
-    if (classification)
-      setAIClassification(classification);
-  }, [classification])
-  React.useEffect(() => {
-    if (volumeLevel)
-      setMicVolume(volumeLevel);
-  }, [volumeLevel])
-
-  React.useEffect(() => {
-    if (orderItems)
-      setAIParsedOrder(orderItems);
-  }, [orderItems])
-  
 
   const fetchSettings = useSettings();
   const [orderUpdates, setOrderUpdates] = React.useState(false);
@@ -305,20 +87,14 @@ const Home = () => {
 
     loadSettings();
   }, []);
-  
+
+  const { restaurantId } = useTableSession();
 
   React.useEffect(() => {
     if (restaurantId)
       setRestId(restaurantId);
   }, [restaurantId])
 
-  React.useEffect(() => {
-    setChatMessages(messages);
-  }, [messages])
-
-  React.useEffect(() => {
-    setIsAILoading(isLoading);
-  }, [isLoading])
 
   React.useEffect(() => {
     const fetchMenuItems = async () => {
@@ -336,8 +112,8 @@ const Home = () => {
       });
     }
     const fetchCategoryItems = async () => {
-      if(restId) {
-      const categoryitems = await getAllCategories(restId);
+      if (restId) {
+        const categoryitems = await getAllCategories(restId);
         if (categoryitems)
           setCategories(categoryitems);
       }
@@ -350,83 +126,17 @@ const Home = () => {
 
   }, [restId, user])
 
-  const handleSendMessage = () => {
-    if (inputFieldMessage.trim()) {
-      callGpt(inputFieldMessage, false);
-      setInputFieldMessage('');
-    }
-  };
+  const handleOpenAssistant = () => {
+    setShowModeSelection(true);
+  }
 
-  const handleAddToCart = () => {
-    if (!orderItems || orderItems.length === 0) {
-      return;
-    }
-    clearCart();
-  
-    orderItems.map(async (item) => {  
-      const menuItem = menuItems.find(food => food.name.toLowerCase() === item.name.toLowerCase());
-  
-      if (menuItem) {
-        const customization = await getOneMenuItemCustomizations(restId, { name: menuItem.name, customizationIds: menuItem.customizationIds });
-  
-        if (menuItem) {
-          const mappedCustomizations = menuItem.customizationIds.map((customizationId) => {
-            const matchedCustomization = customization?.find(custom => custom.id === customizationId);
-          
-            if (matchedCustomization) {
-              const orderCustomization = item.customizations.find((cust: any) => cust.name.toLowerCase() === matchedCustomization.name.toLowerCase());
-          
-              if (orderCustomization) {
-                const normalizedOrderOptions = orderCustomization.options.map((option: any) => option.toLowerCase());
-          
-                const filteredOptions = matchedCustomization.options.filter(option =>
-                  normalizedOrderOptions.includes(option.name.toLowerCase())
-                );
-          
-                return {
-                  name: matchedCustomization.name,
-                  options: filteredOptions.map(option => ({
-                    name: option.name,
-                    price: option.price,
-                    extraCalories: option.extraCalories,
-                  }))
-                };
-              }
-            }
-          
-            return null; 
-          });
-  
-  
-          const cartItem = {
-            id: menuItem.id,
-            name: menuItem.name,
-            price: menuItem.price,
-            calories: menuItem.calories,
-            selectedCustomizations: mappedCustomizations
-              .filter((customization) => customization !== null)
-              .map(customization => ({
-                customizationName: customization!.name,
-                customizationOptions: customization!.options
-              })) as CustomizationSelection[],
-            quantity: Number(item.quantity),
-            note: item.note ?? '',
-          };
-          cartItem.price = cartItem.price + cartItem.selectedCustomizations.reduce((acc, curr) => { return acc + curr.customizationOptions.reduce((acc, curr) => { return acc + curr.price }, 0) }, 0);
-  
-  
-          addToCart(cartItem);
-        }
-      }
-    });
-  
-    setAIClassification("");
-  };
-  
-  
-    
+  const handleModeSelect = (mode: AssistantMode) => {
+    setSelectedMode(mode);
+    setShowModeSelection(false);
+    setIsAssistant(true);
+  }
 
-  if (!isAssistant && (!user || orders && menuItems && menuItems[0]) ) {
+  if (!isAssistant && (!user || orders && menuItems && menuItems[0])) {
     return (
       <Box sx={{ display: "flex", flexDirection: "column", width: "100%" }}>
         {/* Menu Section */}
@@ -434,14 +144,7 @@ const Home = () => {
           <Typography sx={{ color: "black" }} variant="h5">
             Restaurant ({restId})
           </Typography>
-          {/* <IconButton
-            size="large"
-            className="sparkling-button"
-            onClick={() => setIsAssistant(true)}
-          >
-            <AutoAwesomeIcon />
-          </IconButton> */}
-          
+
           <Tooltip disableHoverListener title="ServAI Assistant">
             <Box
               sx={{
@@ -454,7 +157,7 @@ const Home = () => {
               }}
             >
               <Lottie
-                onClick={() => setIsAssistant(true)}
+                onClick={handleOpenAssistant} // Open mode selection dialog
                 animationData={ai_orb_options.animationData}
                 loop={ai_orb_options.loop}
                 autoplay={ai_orb_options.autoplay}
@@ -492,17 +195,19 @@ const Home = () => {
           const lastPendingOrder = orders[0].status !== "Done" ? orders[0] : null
           return lastPendingOrder ? (
             <Button onClick={() => router.push(`/myorders/${lastPendingOrder.id}`)}
-            variant="outlined"
-            sx={{ borderWidth: '2px',
-             borderColor: '#0066c4', 
-             display: 'flex', 
-             color: '#fff', 
-             flexDirection: 'row', 
-             alignItems: 'center', 
-             justifyContent: 'space-between', 
-             margin: 2, 
-             background: "linear-gradient(-30deg, #8ce0ff 40%, #8cc8ff 60%)", 
-             padding: 2.5, borderRadius: 2 }}>
+              variant="outlined"
+              sx={{
+                borderWidth: '2px',
+                borderColor: '#0066c4',
+                display: 'flex',
+                color: '#fff',
+                flexDirection: 'row',
+                alignItems: 'center',
+                justifyContent: 'space-between',
+                margin: 2,
+                background: "linear-gradient(-30deg, #8ce0ff 40%, #8cc8ff 60%)",
+                padding: 2.5, borderRadius: 2
+              }}>
               <Typography
                 sx={{
                   fontWeight: '',
@@ -518,8 +223,8 @@ const Home = () => {
         })()}
 
         {/* Categories Section */}
-        <Container sx={{marginLeft: 0 }}>
-          <Box sx={{ display: 'flex', flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center'}}>
+        <Container sx={{ marginLeft: 0 }}>
+          <Box sx={{ display: 'flex', flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
             <Typography variant="h5" sx={{ marginTop: 1 }}>
               Categories
             </Typography>
@@ -545,7 +250,7 @@ const Home = () => {
           scrollbarWidth: 'none',
           msOverflowStyle: 'none',
           width: '100%',
-          alignItems: 'top', justifyContent: 'flex-start' 
+          alignItems: 'top', justifyContent: 'flex-start'
         }}>
           {categories.map((category) => (
             <div key={category.name} style={{
@@ -554,7 +259,7 @@ const Home = () => {
               width: '80px',
               flexShrink: 0
             }}
-            onClick={() => router.push(`/categories/${category.id}`)}
+              onClick={() => router.push(`/categories/${category.id}`)}
             >
               <img
                 src={category.imageURL}
@@ -572,36 +277,36 @@ const Home = () => {
         </div>
         {/* Promotions Section */}
         {menuItems[0] &&
-        <Container sx={{ marginTop: 2, marginBottom: 2, marginLeft: 0 }}>
-          <Box component='button' onClick={() => router.push(`/menuItems/${menuItems[0].id}`)} className="promotions-box" sx={{ width: '100%'  }}>
-            <Box sx={{ display: "flex", flexDirection: "column"}}>
-              <Typography sx={{ fontWeight: "bolder", fontSize: 22, marginBottom: 1 }} variant="h6">
-               {menuItems[0].name}
-              </Typography>
-              <Typography sx={{ fontWeight: "bolder", marginBottom: "7px", marginLeft: 0 }} variant="body1">
-                Free Can of Soda
-              </Typography>
-              {user && (
-              <Typography sx={{ marginLeft: 0 }} variant="body2">
-                Just for ${(menuItems[0].price + 2).toFixed(2)}
-              </Typography>)}
+          <Container sx={{ marginTop: 2, marginBottom: 2, marginLeft: 0 }}>
+            <Box component='button' onClick={() => router.push(`/menuItems/${menuItems[0].id}`)} className="promotions-box" sx={{ width: '100%' }}>
+              <Box sx={{ display: "flex", flexDirection: "column" }}>
+                <Typography sx={{ fontWeight: "bolder", fontSize: 22, marginBottom: 1 }} variant="h6">
+                  {menuItems[0].name}
+                </Typography>
+                <Typography sx={{ fontWeight: "bolder", marginBottom: "7px", marginLeft: 0 }} variant="body1">
+                  Free Can of Soda
+                </Typography>
+                {user && (
+                  <Typography sx={{ marginLeft: 0 }} variant="body2">
+                    Just for ${(menuItems[0].price + 2).toFixed(2)}
+                  </Typography>)}
+              </Box>
+              <img
+                src={menuItems[0].imageURL}
+                alt={menuItems[0].name}
+                style={{
+                  width: "100px",
+                  height: "100px",
+                  borderRadius: "8px",
+                  objectFit: 'cover'
+                }}
+              />
             </Box>
-            <img
-              src={menuItems[0].imageURL}
-              alt={menuItems[0].name}
-              style={{
-                width: "100px",
-                height: "100px",
-                borderRadius: "8px",
-                objectFit: 'cover'
-              }}
-            />
-          </Box>
-        </Container>}
+          </Container>}
 
 
         {/* Popular Items Section */}
-        <Container sx={{marginLeft: 0 }}>
+        <Container sx={{ marginLeft: 0 }}>
           <Box sx={{ display: 'flex', flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
             <Typography variant="h5" sx={{ paddingTop: 1 }}>Popular</Typography>
             <Button sx={{ paddingTop: 2 }} onClick={() => router.push("/categories")}>
@@ -625,7 +330,7 @@ const Home = () => {
           padding: '16px',
           width: '100%',
           boxSizing: 'border-box',
-          alignItems: 'top', justifyContent: 'flex-start' 
+          alignItems: 'top', justifyContent: 'flex-start'
         }}>
           {menuItems
             .map((item) => {
@@ -653,20 +358,20 @@ const Home = () => {
 
                     {/* Add to Cart Button */}
                     {user && (
-                    <div
-                      style={{
-                        position: 'absolute',
-                        bottom: '10px',
-                        right: '10px',
-                        backgroundColor: 'white',
-                        color: '#462B9C',
-                        borderRadius: '50%',
-                        padding: '8px',
-                        cursor: 'pointer',
-                      }}
-                    >
-                      <AddShoppingCartIcon />
-                    </div>)}
+                      <div
+                        style={{
+                          position: 'absolute',
+                          bottom: '10px',
+                          right: '10px',
+                          backgroundColor: 'white',
+                          color: '#462B9C',
+                          borderRadius: '50%',
+                          padding: '8px',
+                          cursor: 'pointer',
+                        }}
+                      >
+                        <AddShoppingCartIcon />
+                      </div>)}
                   </div>
                   <Typography sx={{ textAlign: 'center' }}>{item.name}</Typography>
                 </Box>
@@ -675,239 +380,61 @@ const Home = () => {
             )
             .filter(Boolean)}
         </div>
-      </Box>
-    )
-  }else if(isAssistant) {
-    return (
-      <Box sx={{ display: "flex", flexDirection: "column", width: "100%", height: "84vh" }}>
-        <Box sx={{ display: "flex", justifyContent: "space-between", alignItems: "center", height: "7%", marginTop: 2, paddingBottom: 1, marginLeft: 2, marginRight: 3, borderBottomWidth: 1, borderBottomColor: '#d0d0d0' }}>
-          <Box sx={{ display: "flex", flexDirection: "row", alignItems: "center", gap: 0 }}>
-          <Lottie
-                animationData={servai_options.animationData}
-                loop={servai_options.loop}
-                autoplay={servai_options.autoplay}
-                style={{
-                  width: 70,
-                  height: 70,
-                  padding: 0,
-                  margin: 0,
-                  borderRadius: '100%',
-                }}
-          />
-          <Typography sx={{ color: "black", fontWeight: 'bolder' }} variant="h5">
-            ServAI
-          </Typography>
-          </Box>
-          <Box sx={{ display: "flex", flexDirection: "row", alignItems: "center", gap: 2 }}>
-          <IconButton
-            size="large"
-            sx={{ borderRadius: '50%', borderColor: '#d0d0d0', borderWidth: 1, borderStyle: 'solid' }}
-            onClick={refreshMessages}
-          >
-            <AutorenewIcon />
-          </IconButton>
-          <IconButton
-            size="large"
-            sx={{ borderRadius: '50%', borderColor: '#d0d0d0', borderWidth: 1, borderStyle: 'solid' }}
-            onClick={() => setIsAssistant(false)}
-          >
-            <CloseIcon />
-          </IconButton>
-          </Box>
-        </Box>
 
-        <Box sx={{ flexGrow: 1, overflowY: "auto", padding: 2 }}  ref={chatContainerRef}>
-          {chatMessages.map((item, index) => (
-            <Box
-              key={index}
+        {/* Mode Selection Dialog */}
+        <Dialog open={showModeSelection} onClose={() => setShowModeSelection(false)}>
+          <DialogTitle>Choose Assistant Mode</DialogTitle>
+          <DialogContent sx={{ display: 'flex', justifyContent: 'center', padding: 2 }}>
+            <ToggleButtonGroup
+              value={selectedMode}
+              exclusive
+              onChange={(e, newMode) => newMode && setSelectedMode(newMode)}
+              aria-label="assistant mode selection"
               sx={{
-                display: "flex",
-                justifyContent: item.isCustomer ? "flex-end" : "flex-start",
-                marginBottom: 2,
+                '& .MuiToggleButton-root': {
+                  width: '120px',
+                  height: '100px',
+                  display: 'flex',
+                  flexDirection: 'column',
+                  justifyContent: 'center',
+                  alignItems: 'center',
+                  gap: 1,
+                  border: '1px solid #d0d0d0',
+                  borderRadius: '8px',
+                  margin: '0 8px',
+                  '&.Mui-selected': {
+                    backgroundColor: '#462B9C',
+                    color: 'white',
+                    '&:hover': {
+                      backgroundColor: '#5E3BBF',
+                    },
+                  },
+                },
               }}
             >
-              <Box
-                sx={{
-                  backgroundColor: item.isCustomer ? "#f0f0f0" : "#f4e6ff",
-                  borderRadius: "10px",
-                  padding: 2,
-                  maxWidth: "80%",
-                }}
-              >
-                {item.isAud ? 
-                  <Typography sx={{ color: "gray", fontWeight: 'bolder', whiteSpace: "pre-line" }}>
-                    🎤{item.message}🎤
-                  </Typography> :
-                  <Typography sx={{ color: "black", whiteSpace: "pre-line" }}>
-                    {item.message.split(/(\*\*[^*]+\*\*)/g).map((part, i) =>
-                      part.startsWith("**") && part.endsWith("**") ? (
-                        <b key={i}>{part.slice(2, -2)}</b>
-                      ) : (
-                        <React.Fragment key={i}>{part}</React.Fragment>
-                      )
-                    )}
-                  </Typography>
-                }
-                <Typography
-                  sx={{
-                    color: "#888",
-                    fontSize: "0.65rem",
-                    marginTop: "4px",
-                  }}
-                >
-                  {new Date(item.timestamp).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}
-                </Typography>
-                {!item.isCustomer && index === chatMessages.length - 1 && AIClassification !== "" && (
-                  <>
-                    {AIClassification === "placing order" && (
-                      <Box sx={{ display: "flex", flexDirection: "row", gap: 2, marginTop: 2 }}>
-                        <Button onClick={handleAddToCart} sx={{ backgroundColor: "#462B9C", color: "white", width: "100%" }}>
-                          Go to Cart 🛒
-                        </Button>
-                      </Box>
-                    )}
-                    {AIClassification === "order tracking" && (
-                      <Button sx={{ backgroundColor: "#462B9C", color: "white", width: "100%" }} onClick={() => {setChatMessages([...chatMessages, 
-                                                                                                                            {message: "Waiter Has been notified, please allow few minutes for them to arrive at your table." ,
-                                                                                                                             timestamp: new Date().toISOString(), 
-                                                                                                                             isCustomer: false, isAud: false}]); setAIClassification("")}}>Call Waiter 💁</Button>
-                    )}
-                    {AIClassification === "suggestions" && (
-                      <Button
-                        onClick={() => {
-                          router.push("/categories");
-                          setIsAssistant(false);
-                        }}
-                        sx={{ backgroundColor: "#462B9C", color: "white", width: "100%" }}
-                      >
-                        See All ↗️
-                      </Button>
-                    )}
-                  </>
-                )}
-              </Box>
-              {!item.isCustomer && (
-                <IconButton
-                  size="small"
-                  sx={{
-                  borderRadius: '50%',
-                  backgroundColor: '#462B9C',
-                  color: 'white',
-                  '&:hover': { backgroundColor: '#5E3BBF' },
-                  '&:active': { backgroundColor: '#462B9C' },
-                  '&:focus': { outline: 'none' },
-                  marginLeft: 1,
-                  height: 40,
-                  width: 40,
-                  opacity: (playbackState.index !== null && playbackState.index !== index) || playbackState.state === 'error' ? 0.5 : 1,
-                  }}
-                  onClick={() => handlePlayToggleBackend(item.message, index,true)}
-                  disabled={
-                    (playbackState.state === 'loading' || playbackState.state === 'playing') && playbackState.index !== index
-                  }
-                >
-                  {playbackState.index === index && playbackState.state === 'loading' ? (
-                  <CircularProgress 
-                    size={24} 
-                    sx={{ color: 'white' }} 
-                    
-                  />
-                  ) : playbackState.index === index && playbackState.state === 'playing' ? (
-                  <StopIcon />
-                  ) : playbackState.index === index && playbackState.state === 'error' ? (
-                  <ReplayIcon />
-                  ) : (
-                  <PlayArrowIcon /> 
-                  )}
-                </IconButton>
-              )}
-              </Box>
-              ))}
-
-              {isAILoading && chatMessages.length > 0 && chatMessages[chatMessages.length - 1].isCustomer && (
-              <Box
-                sx={{
-                display: "flex",
-                justifyContent: "flex-start",
-                marginBottom: 2,
-                }}
-              >
-                <Box
-                sx={{
-                  backgroundColor: "#f4e6ff",
-                  borderRadius: "10px",
-                  padding: 2,
-                  maxWidth: "80%",
-                }}
-                >
-                <Lottie
-                  animationData={ai_loading_options.animationData}
-                  loop={ai_loading_options.loop}
-                  autoplay={ai_loading_options.autoplay}
-                  style={{ width: 150, height: 'auto' }}
-                />
-                </Box>
-              </Box>
-              )}
-            </Box>
-        <Box sx={{ display: "flex", alignItems: "center", justifyContent: "space-between", padding: 2, borderTop: "1px solid #d0d0d0" }}>
-          {!isListening ?
-          <TextField
-            variant="outlined"
-            fullWidth
-            placeholder="Type your message..."
-            sx={{ marginRight: 2 }}
-            value={inputFieldMessage}
-            onChange={(e) => setInputFieldMessage(e.target.value)}
-          />
-          :
-          <Box sx={{marginLeft: 6}}>
-            <Lottie
-              animationData={speechwaves_options.animationData}
-              loop={speechwaves_options.loop}
-              autoplay={speechwaves_options.autoplay}
-              style={{ width: 120, height: 'auto' }}
-            />
-          </Box>
-          }
-          {!isListening  && 
-          (<IconButton
-            size="large"
-            sx={{
-              borderRadius: '50%',
-              backgroundColor: '#462B9C',
-              color: 'white',
-              '&:hover': {
-                backgroundColor: '#5E3BBF',
-              },
-              '&:active': {
-                backgroundColor: '#462B9C',
-                color: 'white',
-              },
-              '&:focus': {
-                outline: 'none',
-              }
-            }}
-            onClick={handleSendMessage}
-          >
-            <SendIcon />
-          </IconButton>)}
-          <IconButton
-            size="large"
-            sx={{
-              marginLeft: 1,
-              borderRadius: '50%',
-              backgroundColor: isListening ? '#5E3BBF' : '#462B9C',
-              color: 'white',
-              '&:hover': { backgroundColor: isListening ? '#4b37a3' : '#5E3BBF' }
-            }}
-            onClick={isListening ? stopListening : startListening}
-          >
-            {isListening ? <StopIcon /> : <MicIcon />}
-          </IconButton>
-        </Box>
+              <ToggleButton value="text" aria-label="text mode">
+                <TextsmsIcon sx={{ fontSize: 40 }} />
+                <Typography variant="button">Text</Typography>
+              </ToggleButton>
+              <ToggleButton value="audio" aria-label="audio mode">
+                <RecordVoiceOverIcon sx={{ fontSize: 40 }} />
+                <Typography variant="button">Audio</Typography>
+              </ToggleButton>
+            </ToggleButtonGroup>
+          </DialogContent>
+          <DialogActions>
+            <Button onClick={() => setShowModeSelection(false)} color="primary">
+              Cancel
+            </Button>
+            <Button onClick={() => handleModeSelect(selectedMode)} sx={{backgroundColor: "#462B9C"}} variant="contained">
+              Start Chat
+            </Button>
+          </DialogActions>
+        </Dialog>
       </Box>
-      )
+    )
+  } else if (isAssistant) {
+    return <AIAssistant setIsAssistant={setIsAssistant} router={router} initialMode={selectedMode} />;
   } else {
     return (
       <LoadingAnimation />
