@@ -177,8 +177,6 @@ React.useEffect(() => {
       const namesString = namesArray.join(', ');
 
       setTopSessionItems(namesString);
-      console.log("Randomly selected up to 5 unique order item names:", namesArray);
-      console.log("Names string for LLM:", namesString);
     }
   };
 
@@ -221,7 +219,6 @@ React.useEffect(() => {
         });
       }
     }
-    console.log("User's previous order items:", itemMap);
 
     const sortedItems = Object.values(itemMap)
       .sort((a, b) => {
@@ -234,8 +231,6 @@ React.useEffect(() => {
     const namesString = namesArray.join(', ');
 
     setTopUserPreviousItems(namesString);
-    console.log("User's most repeated previous item names:", namesArray);
-    console.log("Names string for LLM:", namesString);
   };
 
   fetchUserPreviousOrders();
@@ -561,7 +556,6 @@ function formatTime(date: Date) {
                     console.warn("Skipping invalid order item:", orderItem);
                     return null; 
                 }
-                console.log("Order item:", orderItem);
 
                 const menuItem = filteredMenuItemsWithCustomizations.find(item => item.name.toLowerCase() === orderItem.name.toLowerCase());
 
@@ -634,7 +628,6 @@ function formatTime(date: Date) {
                             if (potentialJson) {
                                 const parsedItem = JSON.parse(potentialJson);
                                 parsedItem.quantity = orderItem.quantity;
-                                console.log("Parsed customization API response:", parsedItem);
                                 return parsedItem;
                             } else {
                                 console.error("Could not extract valid JSON from customization API response:", customizationApiResponse);
@@ -671,7 +664,6 @@ function formatTime(date: Date) {
 
             const validOrderItems = matchedOrder.filter(item => item !== null);
             setOrderItems(validOrderItems); 
-            console.log("Valid order items:", validOrderItems);
 
             const orderSummarySystemPrompt = 'You are a helpful assistant. Format the final order details nicely for the user.';
             const orderSummaryUserPrompt = `
