@@ -8,6 +8,7 @@ import { Category, MenuItem } from '@/types/common';
 import useCategories from '@/hooks/category/useCategories'
 import useMenuItems from '@/hooks/menuitem/useMenuItems';
 import { useTableSession } from '@/contexts/TableSessionContext';
+import ItemRating from '@/components/ItemRating';
 
 const CategoryPage = () => {
   const getAllCategories = useCategories()
@@ -149,9 +150,17 @@ const CategoryPage = () => {
                               alt={item.name}
                             />
                             <CardContent sx={{ display: 'flex', justifyContent: 'flex-end', paddingRight: 2 }}>
-                              <Typography variant="subtitle2" sx={{ fontWeight: 'bold' }}>
-                                {item.name}
-                              </Typography>
+                              <Box sx={{display: 'flex', flexDirection: 'column', alignItems: 'flex-end'}}>
+                                <Typography variant="subtitle2" sx={{ fontWeight: 'bold' }}>
+                                  {item.name}
+                                </Typography>
+                                <Box sx={{ display: 'flex', flexDirection: "row", alignItems: 'center', gap: 1.5 }}>
+                                <ItemRating location="menu" itemId={item.id} />
+                                <Typography variant="subtitle2" sx={{ color: "#EEA734", fontWeight: 'bold' }}>
+                                  ${item.price}
+                                </Typography>
+                                </Box>
+                              </Box>
                             </CardContent>
                           </Card>
                         </Button>
