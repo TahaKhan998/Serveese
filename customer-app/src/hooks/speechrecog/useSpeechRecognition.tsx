@@ -1,3 +1,4 @@
+// src/hooks/speechrecog/useSpeechRecognition.ts
 import { useEffect, useRef, useState } from "react";
 
 interface TranscriptionResponse {
@@ -18,6 +19,11 @@ const useSpeechRecognition = () => {
   const sourceRef = useRef<MediaStreamAudioSourceNode | null>(null);
   const animationFrameRef = useRef<number | null>(null);
   const streamRef = useRef<MediaStream | null>(null);
+
+  // New function to reset the transcript
+  const resetTranscript = () => {
+    setTranscript("");
+  };
 
   const cleanupAudioResources = () => {
     if (animationFrameRef.current) {
@@ -52,12 +58,12 @@ const useSpeechRecognition = () => {
     if (isListening) return;
 
     try {
-      cleanupAudioResources();
+      cleanupAudioResources(); // Clean up any lingering resources before starting
 
       const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
       streamRef.current = stream;
       setIsListening(true);
-      setTranscript("");
+      setTranscript(""); // Clear transcript when starting a new listening session
 
       const recorderOptions = { mimeType: 'audio/webm' };
       if (!MediaRecorder.isTypeSupported(recorderOptions.mimeType)) {
@@ -71,25 +77,25 @@ const useSpeechRecognition = () => {
       mediaRecorder.ondataavailable = (event) => {
         if (event.data.size > 0) {
           audioChunksRef.current.push(event.data);
-          handleSilenceDetection(); 
+          handleSilenceDetection(); // Keep silence detection active
         }
       };
 
       mediaRecorder.onstop = async () => {
         if (audioChunksRef.current.length === 0) {
-            cleanupAudioResources(); 
-            setIsListening(false); 
+            cleanupAudioResources();
+            setIsListening(false);
             return;
         }
 
         const audioBlob = new Blob(audioChunksRef.current, { type: recorderOptions.mimeType });
-        audioChunksRef.current = []; 
+        audioChunksRef.current = [];
 
         const formData = new FormData();
         formData.append("file", audioBlob, `audio.${recorderOptions.mimeType.split('/')[1] || 'webm'}`);
 
         try {
-          const response = await fetch("/api/openai/transcribe", { 
+          const response = await fetch("/api/openai/transcribe", {
             method: "POST",
             body: formData,
           });
@@ -111,7 +117,6 @@ const useSpeechRecognition = () => {
                  setTranscript(data.transcript.trim());
              } else {
                  console.warn("Transcript received might not be English:", data.transcript);
-
              }
           } else if (data.error) {
             console.error("Transcription API returned an error:", data.error);
@@ -123,11 +128,11 @@ const useSpeechRecognition = () => {
           console.error("Error during transcription request:", error);
           setTranscript("");
         } finally {
-           cleanupAudioResources();
+            cleanupAudioResources();
         }
       };
 
-      mediaRecorder.start(1000); 
+      mediaRecorder.start(1000); // Collect data in 1-second chunks for silence detection
 
       const audioContext = new AudioContext();
       audioContextRef.current = audioContext;
@@ -142,7 +147,7 @@ const useSpeechRecognition = () => {
       const dataArray = new Uint8Array(bufferLength);
 
       const processAudioData = () => {
-        if (!analyserRef.current || !isListening) { 
+        if (!analyserRef.current || !isListening) {
             if (animationFrameRef.current) cancelAnimationFrame(animationFrameRef.current);
             return;
         }
@@ -152,14 +157,14 @@ const useSpeechRecognition = () => {
             sum += dataArray[i];
         }
         const average = sum / bufferLength;
-        const volume = (average / 128.0) * 100; 
+        const volume = (average / 128.0) * 100; // Scale to 0-100
         setVolumeLevel(volume);
 
         animationFrameRef.current = requestAnimationFrame(processAudioData);
       };
 
       processAudioData();
-      handleSilenceDetection(); 
+      handleSilenceDetection(); // Start initial silence detection check
 
     } catch (error) {
       console.error("Error accessing microphone or starting listener:", error);
@@ -171,15 +176,17 @@ const useSpeechRecognition = () => {
   const stopListening = () => {
     if (!isListening) return;
 
-    setIsListening(false); 
+    setIsListening(false);
 
     if (silenceTimeoutRef.current) {
       clearTimeout(silenceTimeoutRef.current);
       silenceTimeoutRef.current = null;
     }
+    // Stop MediaRecorder only if it's recording. The onstop event will handle cleanup.
     if (mediaRecorderRef.current && mediaRecorderRef.current.state === "recording") {
       mediaRecorderRef.current.stop();
     } else {
+        // If not recording (e.g., failed to start or already stopped), just cleanup
         cleanupAudioResources();
     }
   };
@@ -189,10 +196,11 @@ const useSpeechRecognition = () => {
       clearTimeout(silenceTimeoutRef.current);
     }
     silenceTimeoutRef.current = setTimeout(() => {
-      if (isListening) { 
+      // Only stop if still listening (prevents stopping if user manually stopped already)
+      if (isListening) {
         stopListening();
       }
-    }, 1500);
+    }, 1500); // 1.5 seconds of silence
   };
 
   useEffect(() => {
@@ -200,12 +208,12 @@ const useSpeechRecognition = () => {
         if (silenceTimeoutRef.current) {
             clearTimeout(silenceTimeoutRef.current);
         }
-        stopListening();
-        cleanupAudioResources();
+        stopListening(); // Ensure listening is stopped
+        cleanupAudioResources(); // Clean up all audio resources
     };
   }, []);
 
-  return { isListening, transcript, startListening, stopListening, volumeLevel };
+  return { isListening, transcript, startListening, stopListening, volumeLevel, resetTranscript };
 };
 
 export default useSpeechRecognition;

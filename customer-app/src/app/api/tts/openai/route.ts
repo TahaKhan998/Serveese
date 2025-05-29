@@ -26,7 +26,6 @@ export async function POST(request: NextRequest) {
       voice: voice,
       input: text,
       response_format: responseFormat,
-      instructions: "Please generate a natural-sounding and friendly speech from the provided text.",
     });
     
 
